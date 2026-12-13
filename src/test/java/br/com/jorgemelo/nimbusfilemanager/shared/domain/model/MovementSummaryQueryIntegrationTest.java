@@ -34,6 +34,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLo
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Validates the post-move integrity report's GROUP BY query against a real
@@ -62,6 +63,9 @@ class MovementSummaryQueryIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private PlatformTransactionManager transactionManager;
@@ -107,7 +111,8 @@ class MovementSummaryQueryIntegrationTest {
 		// A movement is an operation on one file and the database says so, so the
 		// summary is asked about rows that name a real one.
 		CatalogFile file = CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
-				catalogFileLocationRepository, Path.of("D:", "src", UUID.randomUUID() + ".jpg"));
+				catalogFileLocationRepository, catalogLifecycleWriter, Path.of("D:", "src",
+						UUID.randomUUID() + ".jpg"));
 
 		movementRepository.save(Movement.builder().execution(execution).catalogFile(file)
 				.requestedSourcePath("D:/src/a").requestedTargetPath("D:/dst/a").status(status).reason(reason)

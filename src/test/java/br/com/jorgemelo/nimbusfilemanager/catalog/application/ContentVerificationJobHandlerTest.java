@@ -208,7 +208,9 @@ class ContentVerificationJobHandlerTest {
 
 			@Override
 			public String sha256(Path path) {
-				write(path, "still going " + reads++);
+				// Longer every time: two writes inside one tick of a coarse filesystem
+				// clock share a modified time, and only the size then tells them apart.
+				write(path, "still going" + ".".repeat(++reads));
 
 				return super.sha256(path);
 			}

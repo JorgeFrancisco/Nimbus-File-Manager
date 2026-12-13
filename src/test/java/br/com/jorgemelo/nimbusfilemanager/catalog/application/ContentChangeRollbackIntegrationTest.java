@@ -31,6 +31,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEv
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * A content change is one thing or nothing.
@@ -70,6 +71,9 @@ class ContentChangeRollbackIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -84,7 +88,7 @@ class ContentChangeRollbackIntegrationTest {
 	@BeforeEach
 	void catalogued() {
 		CatalogFile saved = CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository,
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
 				Path.of("D:", "library", "photo.jpg"));
 
 		file = saved.getId();
@@ -101,7 +105,7 @@ class ContentChangeRollbackIntegrationTest {
 
 	@AfterEach
 	void clean() {
-		jdbcTemplate.update("DELETE FROM catalog_file WHERE id = ?", file);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, file);
 	}
 
 	@Test
@@ -165,8 +169,9 @@ class ContentChangeRollbackIntegrationTest {
 				Integer.class, file);
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private int events() {
-		return jdbcTemplate.queryForObject("SELECT count(*) FROM catalog_file_event WHERE catalog_file_id = ?",
+		return jdbcTemplate.queryForObject("SELECT count(*) FROM catalog_event WHERE catalog_file_id = ? AND seq > 1",
 				Integer.class, file);
 	}
 

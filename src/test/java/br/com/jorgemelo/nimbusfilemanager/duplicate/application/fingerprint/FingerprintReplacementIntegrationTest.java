@@ -48,6 +48,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetricsContext;
 
 /**
@@ -104,6 +105,9 @@ class FingerprintReplacementIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -124,7 +128,7 @@ class FingerprintReplacementIntegrationTest {
 		mediaFingerprintRepository.deleteAll();
 		fingerprintFailureRepository.deleteAll();
 		executionRepository.deleteAll();
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 	}
 
 	/** Everything a successful replacement is responsible for, in one commit. */
@@ -434,11 +438,7 @@ class FingerprintReplacementIntegrationTest {
 
 		assertThat(taskRepository.count()).isZero();
 
-		CatalogFile back = catalogFileRepository.findById(file).orElseThrow();
-
-		back.setLifecycleStatus(LifecycleStatus.ACTIVE);
-
-		catalogFileRepository.saveAndFlush(back);
+		CatalogFiles.foundAgain(catalogLifecycleWriter, catalogFileRepository.findById(file).orElseThrow());
 
 		assertThat(taskRepository.count()).as("no debt is written back").isZero();
 		assertThat(mediaFingerprintRepository.countPendingPhotos(PhashBacklogService.KIND, ALGORITHM,
@@ -504,11 +504,8 @@ class FingerprintReplacementIntegrationTest {
 	}
 
 	private void wentMissing(long catalogFileId) {
-		CatalogFile file = catalogFileRepository.findById(catalogFileId).orElseThrow();
-
-		file.setLifecycleStatus(LifecycleStatus.MISSING);
-
-		catalogFileRepository.saveAndFlush(file);
+		CatalogFiles.lostSince(catalogLifecycleWriter, catalogFileRepository.findById(catalogFileId).orElseThrow(),
+				Instant.now());
 	}
 
 	private long claimedAt(int claimCount) {
@@ -540,7 +537,7 @@ class FingerprintReplacementIntegrationTest {
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
 		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, file).getId();
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, file).getId();
 	}
 
 	private void fingerprinted(long catalogFileId, int samples) {

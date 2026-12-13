@@ -89,8 +89,8 @@ public class Movement {
 	 * a column that can only be filled after the fact would be a second answer to
 	 * "did this happen", and the status is already the first.
 	 */
-	@Column(name = "catalog_file_event_public_id", nullable = false, unique = true, updatable = false)
-	private UUID catalogFileEventPublicId;
+	@Column(name = "catalog_event_public_id", nullable = false, unique = true, updatable = false)
+	private UUID catalogEventPublicId;
 
 	/** Where the caller asked the file to come from - a request, not a record. */
 	@Column(name = "requested_source_path", nullable = false)
@@ -124,8 +124,8 @@ public class Movement {
 			movementPublicId = UuidV7.generate();
 		}
 
-		if (catalogFileEventPublicId == null) {
-			catalogFileEventPublicId = UuidV7.generate();
+		if (catalogEventPublicId == null) {
+			catalogEventPublicId = UuidV7.generate();
 		}
 
 		if (preparedAt == null) {

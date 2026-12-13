@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * What a group may and may not say about the files in it.
@@ -37,6 +39,9 @@ class SimilarityMembershipSchemaIntegrationTest extends SharedPostgresIntegratio
 
 	@Autowired
 	private CatalogFileRepository catalogFileRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Test
 	void refusesTheSameFileTwiceInOneGroup() {
@@ -87,7 +92,8 @@ class SimilarityMembershipSchemaIntegrationTest extends SharedPostgresIntegratio
 
 		member(group, file, "KEEP", 0);
 
-		catalogFileRepository.deleteById(catalogFileRepository.findByCatalogFilePublicId(file).orElseThrow().getId());
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter,
+				catalogFileRepository.findByCatalogFilePublicId(file).orElseThrow().getId());
 		catalogFileRepository.flush();
 
 		assertThat(members(group)).as("the group goes on saying how many files were alike").isEqualTo(1);

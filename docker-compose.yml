@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: docker.io/library/postgres:16
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${NIMBUS_FILE_MANAGER_DB_USER:-nimbus_file_manager}

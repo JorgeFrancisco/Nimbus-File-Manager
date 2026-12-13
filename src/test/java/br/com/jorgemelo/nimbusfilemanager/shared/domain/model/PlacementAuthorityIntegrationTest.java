@@ -3,15 +3,22 @@ package br.com.jorgemelo.nimbusfilemanager.shared.domain.model;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.LocationChange;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -33,13 +40,27 @@ import jakarta.persistence.EntityManager;
  */
 class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 
-	private static final Path CATALOGUED = Path.of("D:", "library", "before.jpg");
+	/**
+	 * Real and absolute, because cataloguing normalises the path: a drive literal
+	 * is relative on Linux and would come back prefixed with the working folder.
+	 * Static, so it exists before the field below is initialised.
+	 */
+	@TempDir
+	static Path root;
+
+	private final Path cataloguedPath = root.resolve("library").resolve("before.jpg");
 
 	@Autowired
 	private CatalogFileRepository catalogFileRepository;
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
+	private CatalogLocationWriter catalogLocationWriter;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -57,7 +78,7 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 		CatalogFile stale = catalogued();
 
 		assertThat(stale.getLocation().getCurrentPath()).as("what the copy believes")
-				.isEqualTo("D:\\library\\before.jpg");
+				.isEqualTo(cataloguedPath.toString());
 
 		// The whole session is gone, which is the shape the defect needed: a plan
 		// built before the move, or a retry carrying what it read. Inside a session,
@@ -65,8 +86,10 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 		// nothing and the door's row was never in danger.
 		entityManager.clear();
 
-		jdbcTemplate.update("UPDATE catalog_file_location SET current_path = ? WHERE catalog_file_id = ?",
-				"D:\\library\\organised\\after.jpg", stale.getId());
+		Path after = root.resolve("library").resolve("organised").resolve("after.jpg");
+
+		catalogLocationWriter.relocate(new LocationChange(stale.getId(), UuidV7.generate(), cataloguedPath, after,
+				new CatalogFactProvenance(Instant.now(), "TEST", "NIMBUS_OPERATION", null)));
 
 		stale.setSizeBytes(2048L);
 
@@ -74,8 +97,7 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 
 		entityManager.clear();
 
-		assertThat(pathOf(stale.getId())).as("the placement the door wrote")
-				.isEqualTo("D:\\library\\organised\\after.jpg");
+		assertThat(pathOf(stale.getId())).as("the placement the door wrote").isEqualTo(after.toString());
 	}
 
 	/** What the aggregate owns: its columns save, the placement is untouched. */
@@ -90,7 +112,7 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 		entityManager.clear();
 
 		assertThat(catalogFileRepository.findById(file.getId()).orElseThrow().getSizeBytes()).isEqualTo(4096L);
-		assertThat(pathOf(file.getId())).isEqualTo("D:\\library\\before.jpg");
+		assertThat(pathOf(file.getId())).isEqualTo(cataloguedPath.toString());
 	}
 
 	/** A file catalogued for the first time is saved with its placement. */
@@ -98,7 +120,7 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 	void aFileCataloguedForTheFirstTimeIsSavedWithItsPlacement() {
 		CatalogFile file = catalogued();
 
-		assertThat(pathOf(file.getId())).isEqualTo("D:\\library\\before.jpg");
+		assertThat(pathOf(file.getId())).isEqualTo(cataloguedPath.toString());
 	}
 
 	/** The placement is a component: the file leaving takes it along. */
@@ -106,7 +128,7 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 	void deletingTheFileTakesThePlacementWithIt() {
 		CatalogFile file = catalogued();
 
-		catalogFileRepository.delete(file);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, file.getId());
 		catalogFileRepository.flush();
 
 		assertThat(jdbcTemplate.queryForObject(
@@ -115,7 +137,8 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 	}
 
 	private CatalogFile catalogued() {
-		CatalogFile file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, CATALOGUED);
+		CatalogFile file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, cataloguedPath);
 
 		entityManager.flush();
 

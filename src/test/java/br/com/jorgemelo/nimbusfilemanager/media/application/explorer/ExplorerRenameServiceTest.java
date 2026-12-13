@@ -86,7 +86,7 @@ class ExplorerRenameServiceTest {
 		service().execute(rename(file, renamed), ownership);
 
 		verify(libraryFileMutations).move(file, renamed, false, EXECUTION_ID);
-		verify(explorerRenamePersistence).rename(file, renamed, prepared.catalogFileEventPublicId(), proven);
+		verify(explorerRenamePersistence).rename(file, renamed, prepared.catalogEventPublicId(), proven);
 		verify(explorerRelocationPlan).settle(any(), eq(List.of(prepared)));
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.FINISHED), eq(ExecutionCounts.one()),
 				carrying("backend.files.renameDone", "holiday.jpg"));
@@ -110,10 +110,10 @@ class ExplorerRenameServiceTest {
 
 		service().execute(rename(file, renamed), ownership);
 
-		Assertions.assertThat(prepared.catalogFileEventPublicId()).isNotEqualTo(EXECUTION_PUBLIC_ID)
+		Assertions.assertThat(prepared.catalogEventPublicId()).isNotEqualTo(EXECUTION_PUBLIC_ID)
 				.isNotEqualTo(prepared.movementPublicId());
 
-		verify(explorerRenamePersistence).rename(eq(file), eq(renamed), eq(prepared.catalogFileEventPublicId()),
+		verify(explorerRenamePersistence).rename(eq(file), eq(renamed), eq(prepared.catalogEventPublicId()),
 				any());
 	}
 
@@ -191,13 +191,13 @@ class ExplorerRenameServiceTest {
 
 		service().execute(rename(folder, renamed), ownership);
 
-		Assertions.assertThat(List.of(first.catalogFileEventPublicId(), second.catalogFileEventPublicId()))
+		Assertions.assertThat(List.of(first.catalogEventPublicId(), second.catalogEventPublicId()))
 				.as("a fact each, and neither of them the run that ordered both")
 				.doesNotHaveDuplicates().doesNotContain(EXECUTION_PUBLIC_ID);
 
 		verify(catalogMutations).repointFolder(eq(PathUtils.normalize(folder)), eq(PathUtils.normalize(renamed)),
 				eq(List.of(11L, 22L)),
-				eq(List.of(first.catalogFileEventPublicId(), second.catalogFileEventPublicId())), any());
+				eq(List.of(first.catalogEventPublicId(), second.catalogEventPublicId())), any());
 
 		verify(explorerRelocationPlan).settle(any(), eq(List.of(first, second)));
 	}

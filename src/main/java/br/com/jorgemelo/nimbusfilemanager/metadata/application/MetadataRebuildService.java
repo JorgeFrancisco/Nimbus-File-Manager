@@ -444,10 +444,6 @@ public class MetadataRebuildService {
 		catalogFile.setMimeType(metadata.getMimeType());
 		catalogFile.setFileType(metadata.getFileType());
 
-		if (MediaProcessingPolicy.isArchiveMasqueradingAsMedia(metadata.getExtension(), metadata.getMimeType())) {
-			catalogFile.setSha256(null);
-		}
-
 		catalogFile.setCreatedAt(metadata.getCreatedAt());
 		catalogFile.setModifiedAt(metadata.getModifiedAt());
 

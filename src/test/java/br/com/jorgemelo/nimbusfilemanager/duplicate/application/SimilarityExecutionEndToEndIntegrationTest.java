@@ -194,6 +194,9 @@ class SimilarityExecutionEndToEndIntegrationTest {
 	@Autowired
 	private PlatformTransactionManager transactionManager;
 
+	@TempDir
+	Path shelf;
+
 	@AfterEach
 	void empty() {
 		jdbcTemplate.update("DELETE FROM similarity_group_member");
@@ -204,7 +207,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 		jdbcTemplate.update("DELETE FROM media_fingerprint");
 		jdbcTemplate.update("DELETE FROM conversion_item_result");
 		jdbcTemplate.update("DELETE FROM movement");
-		jdbcTemplate.update("DELETE FROM catalog_file");
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 		jdbcTemplate.update("DELETE FROM execution");
 
 		// The one exclusion table nothing above reaches: file exclusions go with the
@@ -471,7 +474,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
 		CatalogFile saved = CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, stored);
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, stored);
 
 		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(saved.getId())
 				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
@@ -570,9 +573,10 @@ class SimilarityExecutionEndToEndIntegrationTest {
 	 * the screen says so.
 	 *
 	 * <p>
-	 * Written straight to the column on purpose. It is the shape of a mutation path
-	 * that nothing announces - the state this whole slice exists to remove, and the
-	 * one the digest has to survive if a future one is ever missed.
+	 * Written through the lifecycle door alone, on purpose: the column itself
+	 * refuses any other writer, but the door announces nothing. It is the shape of
+	 * a caller that forgets to - the state this whole slice exists to remove, and
+	 * the one the digest has to survive if a future one is ever missed.
 	 */
 	@Test
 	void aLifecycleChangeNobodyAnnouncedIsStillCaughtByTheDigest() {
@@ -584,7 +588,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 
 		assertThat(similarityViewService.outdated(ExecutionType.SIMILARITY_PHOTO, MINIMUM).orElseThrow()).isFalse();
 
-		jdbcTemplate.update("UPDATE catalog_file SET lifecycle_status = 'DELETED' WHERE id = ?", vanished.getId());
+		CatalogFiles.removedSince(catalogLifecycleWriter, vanished, Instant.now());
 
 		assertThat(similarityViewService.outdated(ExecutionType.SIMILARITY_PHOTO, MINIMUM).orElseThrow())
 				.as("the answer is still served, and it is served as one the library has moved past").isTrue();
@@ -747,7 +751,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
 		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
-				catalogFileLocationRepository, stored);
+				catalogFileLocationRepository, catalogLifecycleWriter, stored);
 	}
 
 	private void fingerprint(CatalogFile video) {
@@ -792,10 +796,19 @@ class SimilarityExecutionEndToEndIntegrationTest {
 		return file.getId();
 	}
 
+	/**
+	 * Written in a transaction of its own, because this test commits: the file,
+	 * its placement and the fact that catalogued it have to reach the database
+	 * together, or the database refuses the file at commit.
+	 */
 	private CatalogFile catalogued(String extension, FileType fileType) {
-		return catalogFileRepository.saveAndFlush(CatalogFile.builder()
-				.extension(extension).sizeBytes(1L)
-				.modifiedAt(Instant.now()).fileType(fileType).build());
+		CatalogFile file = CatalogFile.builder().extension(extension).sizeBytes(1L).modifiedAt(Instant.now())
+				.fileType(fileType).build();
+
+		CatalogFiles.located(file, shelf.resolve(UUID.randomUUID() + "." + extension));
+
+		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
+				catalogFileLocationRepository, catalogLifecycleWriter, file);
 	}
 
 	private SimilarityRunMode modeOf(Execution execution) {

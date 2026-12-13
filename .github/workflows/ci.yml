@@ -12,7 +12,7 @@ jobs:
 
     # The @SpringBootTest integration tests use Testcontainers to start a throwaway
     # PostgreSQL per test class, so no `services:` Postgres is needed - the ubuntu-latest
-    # runner ships with Docker, which Testcontainers drives.
+    # runner ships with Docker, which Testcontainers drives (see the test step).
 
     steps:
       - name: Checkout
@@ -52,10 +52,11 @@ jobs:
           pg_dump --version
           pg_restore --version
 
+      # The build defaults to Podman; this runner has Docker, so it asks for it.
       - name: ./mvnw clean test
         run: |
           chmod +x mvnw
-          ./mvnw -B clean test
+          ./mvnw -B -Dcontainer.engine=docker clean test
 
       # Bytecode analysis, for the security detectors find-sec-bugs adds over the
       # Sonar rules (path traversal, injection, weak crypto). It reads the classes

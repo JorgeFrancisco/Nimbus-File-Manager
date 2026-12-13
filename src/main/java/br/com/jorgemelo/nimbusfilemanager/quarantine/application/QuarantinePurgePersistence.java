@@ -1,15 +1,23 @@
 package br.com.jorgemelo.nimbusfilemanager.quarantine.application;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.constants.QuarantineConstants;
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.dto.MovementPurgeResult;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventEvidence;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventSources;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Movement;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Catalog side of the quarantine retention purge, split into two independent
@@ -33,11 +41,15 @@ public class QuarantinePurgePersistence {
 
 	private final MovementRepository movementRepository;
 	private final CatalogFileRepository catalogFileRepository;
+	private final CatalogLifecycleWriter catalogLifecycleWriter;
+	private final Clock clock;
 
 	public QuarantinePurgePersistence(MovementRepository movementRepository,
-			CatalogFileRepository catalogFileRepository) {
+			CatalogFileRepository catalogFileRepository, CatalogLifecycleWriter catalogLifecycleWriter, Clock clock) {
 		this.movementRepository = movementRepository;
 		this.catalogFileRepository = catalogFileRepository;
+		this.catalogLifecycleWriter = catalogLifecycleWriter;
+		this.clock = clock;
 	}
 
 	/**
@@ -69,8 +81,10 @@ public class QuarantinePurgePersistence {
 	/**
 	 * Removes the catalog row for {@code catalogFileId} only when it is safe: no
 	 * other movement still references it and it is in the {@code DELETED}
-	 * lifecycle. Returns whether it was deleted. Any foreign-key failure propagates
-	 * to the caller, which treats it as "keep the row".
+	 * lifecycle. Returns whether it was deleted. Goes through the purge door, so
+	 * the file's history keeps the fact that it was purged after the row is gone.
+	 * Any foreign-key failure propagates to the caller, which treats it as "keep
+	 * the row".
 	 */
 	@Transactional
 	public boolean deleteCatalogFileIfOrphan(Long catalogFileId) {
@@ -85,8 +99,7 @@ public class QuarantinePurgePersistence {
 			return false;
 		}
 
-		catalogFileRepository.delete(catalogFile);
-
-		return true;
+		return catalogLifecycleWriter.purge(List.of(catalogFileId), new CatalogFactProvenance(Instant.now(clock),
+				CatalogEventSources.QUARANTINE, CatalogEventEvidence.NIMBUS_OPERATION, null)) > 0;
 	}
 }

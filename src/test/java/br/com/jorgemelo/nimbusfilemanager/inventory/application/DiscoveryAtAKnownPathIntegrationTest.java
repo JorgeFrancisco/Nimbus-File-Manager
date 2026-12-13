@@ -115,7 +115,9 @@ class DiscoveryAtAKnownPathIntegrationTest {
 
 		Assertions.assertThat(eventTypesOf(removed))
 				.as("nothing was said about the removed entry by a pass that found somebody else's file")
-				.containsExactly("DELETED");
+				.containsExactly("CATALOGUED", "DELETED");
+		Assertions.assertThat(eventTypesOf(arrived)).as("the newcomer's history begins when the scan met it")
+				.containsExactly("CATALOGUED");
 	}
 
 	/**
@@ -188,13 +190,13 @@ class DiscoveryAtAKnownPathIntegrationTest {
 
 	private List<String> eventTypesOf(long catalogFileId) {
 		return jdbcTemplate.queryForList(
-				"SELECT event_type FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id", String.class,
+				"SELECT event_type FROM catalog_event WHERE catalog_file_id = ? ORDER BY seq", String.class,
 				catalogFileId);
 	}
 
 	private List<Map<String, Object>> historyOf(long catalogFileId) {
 		return jdbcTemplate.queryForList("SELECT event_type AS type, source, evidence_kind AS evidence"
-				+ " FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id", catalogFileId);
+				+ " FROM catalog_event WHERE catalog_file_id = ? ORDER BY seq", catalogFileId);
 	}
 
 	private static Path createWorkspace() {

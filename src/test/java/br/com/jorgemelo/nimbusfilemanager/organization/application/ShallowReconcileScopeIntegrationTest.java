@@ -29,6 +29,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
@@ -68,6 +69,9 @@ class ShallowReconcileScopeIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@PersistenceContext
 	private EntityManager entityManager;
@@ -138,6 +142,7 @@ class ShallowReconcileScopeIntegrationTest {
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(key).currentFolder(folder)
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file).getId();
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file).getId();
 	}
 }

@@ -52,6 +52,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.library.LibraryFile
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
@@ -745,7 +746,7 @@ class QuarantineServiceTest {
 		// Quarantine is not a lifecycle of its own: what says the file is in
 		// quarantine is the operation that put it there, over an entry the catalog
 		// already carries as deleted. Restoring one that is not is refused.
-		catalogFile.markDeleted();
+		catalogFile.setLifecycleStatus(LifecycleStatus.DELETED);
 
 		return Movement.builder().movementPublicId(UUID.randomUUID()).catalogFile(catalogFile)
 				.requestedSourcePath(PathUtils.normalize(original)).requestedTargetPath(PathUtils.normalize(quarantine))

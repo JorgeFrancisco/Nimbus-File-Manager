@@ -80,6 +80,24 @@ public class CatalogLocationWriter {
 			         CAST(:identityValue AS text))::catalog_fact_provenance)
 			""";
 
+	private static final String QUARANTINE = """
+			SELECT event_id, current_path, path_key, current_folder, replayed
+			FROM quarantine_catalog_file(CAST(:catalogFileId AS bigint), CAST(:eventId AS uuid),
+			     CAST(:expectedOldPath AS text), CAST(:newPath AS text), CAST(:pathFlavor AS text),
+			     ROW(CAST(:occurredAt AS timestamptz), CAST(:source AS text), CAST(:evidenceKind AS text),
+			         CAST(:identityKind AS text), CAST(:identityScope AS text),
+			         CAST(:identityValue AS text))::catalog_fact_provenance)
+			""";
+
+	private static final String RESTORE = """
+			SELECT event_id, current_path, path_key, current_folder, replayed
+			FROM restore_catalog_file(CAST(:catalogFileId AS bigint), CAST(:eventId AS uuid),
+			     CAST(:expectedOldPath AS text), CAST(:newPath AS text), CAST(:pathFlavor AS text),
+			     ROW(CAST(:occurredAt AS timestamptz), CAST(:source AS text), CAST(:evidenceKind AS text),
+			         CAST(:identityKind AS text), CAST(:identityScope AS text),
+			         CAST(:identityValue AS text))::catalog_fact_provenance)
+			""";
+
 	private static final String RELOCATE_FOLDER = """
 			SELECT files_relocated, replayed
 			FROM relocate_catalog_folder_contents(CAST(:catalogFileIds AS bigint[]),
@@ -131,6 +149,30 @@ public class CatalogLocationWriter {
 	}
 
 	/**
+	 * The file goes into quarantine and stops being counted, as one fact: the
+	 * reason it went somewhere else is the whole of what happened to it.
+	 *
+	 * @throws LocationChangeException carrying
+	 * {@link LocationChangeFailure#LIFECYCLE_REFUSED} when the file is already
+	 * removed
+	 */
+	public AppliedLocationChange quarantine(LocationChange change) {
+		return apply(QUARANTINE, change);
+	}
+
+	/**
+	 * A removed or lost file is put back by an operation of ours and counted
+	 * again, as one fact.
+	 *
+	 * @throws LocationChangeException carrying
+	 * {@link LocationChangeFailure#LIFECYCLE_REFUSED} when the file was counted
+	 * already
+	 */
+	public AppliedLocationChange restore(LocationChange change) {
+		return apply(RESTORE, change);
+	}
+
+	/**
 	 * Every catalogued file under one folder goes to another, in one statement.
 	 *
 	 * <p>
@@ -150,13 +192,13 @@ public class CatalogLocationWriter {
 	 *
 	 * @return how many files moved with the folder
 	 */
-	public int relocateFolderContents(List<Long> catalogFileIds, List<UUID> catalogFileEventPublicIds,
+	public int relocateFolderContents(List<Long> catalogFileIds, List<UUID> catalogEventPublicIds,
 			FolderRelocation relocation) {
 		if (catalogFileIds.isEmpty()) {
 			return 0;
 		}
 
-		if (catalogFileIds.size() != catalogFileEventPublicIds.size()) {
+		if (catalogFileIds.size() != catalogEventPublicIds.size()) {
 			throw new IllegalArgumentException("Every file relocated with a folder needs exactly one fact identity");
 		}
 
@@ -164,7 +206,7 @@ public class CatalogLocationWriter {
 
 		MapSqlParameterSource parameters = new MapSqlParameterSource()
 				.addValue("catalogFileIds", catalogFileIds.toArray(Long[]::new))
-				.addValue("eventIds", catalogFileEventPublicIds.toArray(UUID[]::new))
+				.addValue("eventIds", catalogEventPublicIds.toArray(UUID[]::new))
 				.addValue("oldRoot", PathUtils.normalize(relocation.oldRoot()))
 				.addValue("newRoot", PathUtils.normalize(relocation.newRoot()))
 				.addValue("pathFlavor", flavor.name());
@@ -245,6 +287,7 @@ public class CatalogLocationWriter {
 			case "NB006" -> LocationChangeFailure.INVALID_ARGUMENT;
 			case "NB007" -> LocationChangeFailure.INVALID_CHANGE;
 			case "NB008" -> LocationChangeFailure.MULTIPLE_PRESENT_FILES;
+			case "NB009" -> LocationChangeFailure.LIFECYCLE_REFUSED;
 			case null, default -> null;
 		};
 	}

@@ -1,7 +1,6 @@
 package br.com.jorgemelo.nimbusfilemanager.catalog.application;
 
 import java.nio.file.Path;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
@@ -9,7 +8,6 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
@@ -17,6 +15,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -55,7 +54,7 @@ class CatalogPurgeCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
-	private JdbcTemplate jdbcTemplate;
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private EntityManager entityManager;
@@ -94,10 +93,13 @@ class CatalogPurgeCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	void anOldFileThatIsStillThereIsNotSomethingToPurge(@TempDir Path library) {
 		boolean withoutIt = anythingMissingBefore(CUTOFF);
 
-		CatalogFile present = catalogued(library.resolve("kept.jpg"));
+		CatalogFile present = CatalogFiles.at(null, library.resolve("kept.jpg"));
 
-		jdbcTemplate.update("UPDATE catalog_file SET lifecycle_changed_at = ? WHERE id = ?",
-				Timestamp.from(NOW.minus(400, ChronoUnit.DAYS)), present.getId());
+		present.setLifecycleChangedAt(NOW.minus(400, ChronoUnit.DAYS));
+
+		entityManager.flush();
+
+		CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, present);
 
 		Assertions.assertThat(anythingMissingBefore(CUTOFF)).as("old, but nobody lost it").isEqualTo(withoutIt);
 	}
@@ -110,16 +112,13 @@ class CatalogPurgeCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	}
 
 	private void missingSince(Path path, Instant since) {
-		CatalogFile file = catalogued(path);
-
-		jdbcTemplate.update(
-				"UPDATE catalog_file SET lifecycle_status = 'MISSING', lifecycle_changed_at = ? WHERE id = ?",
-				Timestamp.from(since), file.getId());
+		CatalogFiles.lostSince(catalogLifecycleWriter, catalogued(path), since);
 	}
 
 	private CatalogFile catalogued(Path path) {
 		entityManager.flush();
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, path);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				path);
 	}
 }

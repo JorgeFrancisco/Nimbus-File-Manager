@@ -5,8 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import static br.com.jorgemelo.nimbusfilemanager.shared.application.constants.ToolFolders.FFMPEG;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,8 +27,6 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegPhotoHas
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegVideoFrameProcessRunner;
 import br.com.jorgemelo.nimbusfilemanager.processing.application.ExternalToolGate;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolPaths;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.ToolsLocation;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.WorkspaceLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.VideoSimilarityProperties;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.ProcessingProperties;
@@ -40,11 +36,10 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetric
 /**
  * End-to-end validation of video similarity against the real ffmpeg binary: it
  * generates synthetic clips, runs the actual frame extraction + pHash pipeline
- * and asserts the robustness targets. Runs only where the bundled Windows
- * ffmpeg is present (like every other external-process glue, it is skipped on
- * the Linux CI, which has no ffmpeg in its workspace); this is the
- * manual/local verification the {@code *ProcessRunner} coverage exclusion
- * refers to.
+ * and asserts the robustness targets. Runs wherever the tools folder holds an
+ * ffmpeg, under the name the application itself would run, and skips
+ * elsewhere, like every other external-process glue; this is the manual/local
+ * verification the {@code *ProcessRunner} coverage exclusion refers to.
  *
  * <p>
  * It also empirically confirms exact per-timestamp sampling: a 10s clip yields
@@ -53,8 +48,11 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetric
 @EnabledIf("ffmpegAvailable")
 class VideoSimilarityFfmpegIntegrationTest {
 
-	private static final Path FFMPEG_EXECUTABLE = ToolsLocation.of(Path.of(WorkspaceLocation.resolve()), FFMPEG)
-			.resolve("ffmpeg.exe");
+	/**
+	 * Resolved as production resolves it, so the binary is found by its name on
+	 * Linux as well as by {@code ffmpeg.exe} on Windows.
+	 */
+	private static final String FFMPEG_EXECUTABLE = new ExternalToolPaths().ffmpeg();
 	private static final int THRESHOLD = 70;
 
 	/** This test's own accumulator: nothing here is shared with another run. */
@@ -64,13 +62,15 @@ class VideoSimilarityFfmpegIntegrationTest {
 	Path tempDir;
 
 	static boolean ffmpegAvailable() {
-		return Files.exists(FFMPEG_EXECUTABLE);
+		// Without an installed copy the answer is the bare command name, which
+		// names no file: the test then skips rather than trust whatever is on PATH.
+		return Files.isRegularFile(Path.of(FFMPEG_EXECUTABLE));
 	}
 
 	private VideoPerceptualHashService hashService() {
 		ExternalToolPaths externalToolPaths = mock(ExternalToolPaths.class);
 
-		when(externalToolPaths.ffmpeg()).thenReturn(FFMPEG_EXECUTABLE.toString());
+		when(externalToolPaths.ffmpeg()).thenReturn(FFMPEG_EXECUTABLE);
 
 		ExternalToolGate gate = new ExternalToolGate(new ProcessingProperties(2, 8, 2, 2, 2, 1));
 
@@ -204,7 +204,7 @@ class VideoSimilarityFfmpegIntegrationTest {
 	private Path run(String name, String... args) throws Exception {
 		Path out = tempDir.resolve(name);
 
-		List<String> command = new ArrayList<>(List.of(FFMPEG_EXECUTABLE.toString(), "-v", "error", "-y"));
+		List<String> command = new ArrayList<>(List.of(FFMPEG_EXECUTABLE, "-v", "error", "-y"));
 
 		command.addAll(Arrays.asList(args));
 		command.add(out.toString());

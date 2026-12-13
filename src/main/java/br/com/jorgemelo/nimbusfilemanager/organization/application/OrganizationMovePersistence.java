@@ -80,7 +80,7 @@ public class OrganizationMovePersistence {
 	public void persistSuccessfulMove(long executionId, PreparedMovement operation, CatalogFile catalogFile,
 			Path source, Path target, MoveBaseline moved) {
 		AppliedLocationChange applied = catalogLocationWriter.relocate(new LocationChange(catalogFile.getId(),
-				operation.catalogFileEventPublicId(), source, target,
+				operation.catalogEventPublicId(), source, target,
 				new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.ORGANIZATION,
 						CatalogEventEvidence.NIMBUS_OPERATION, null)));
 

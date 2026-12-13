@@ -22,6 +22,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocatio
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Video;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The four queries that name a library's files can be handed a whole library.
@@ -67,6 +68,9 @@ class SimilarityIdArrayScaleIntegrationTest extends SharedPostgresIntegrationTes
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaFingerprintRepository mediaFingerprintRepository;
@@ -302,6 +306,7 @@ class SimilarityIdArrayScaleIntegrationTest extends SharedPostgresIntegrationTes
 			file.setVideo(Video.builder().catalogFile(file).durationSeconds(10.0).build());
 		}
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file).getId();
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file).getId();
 	}
 }

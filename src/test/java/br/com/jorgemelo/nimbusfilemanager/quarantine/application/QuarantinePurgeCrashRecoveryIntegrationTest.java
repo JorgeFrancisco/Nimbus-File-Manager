@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
@@ -47,6 +49,9 @@ class QuarantinePurgeCrashRecoveryIntegrationTest extends SharedPostgresIntegrat
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -121,7 +126,7 @@ class QuarantinePurgeCrashRecoveryIntegrationTest extends SharedPostgresIntegrat
 		CatalogFile file = quarantined(Files.writeString(quarantine.resolve("held.jpg"), "bytes"));
 
 		jdbcTemplate.update("DELETE FROM movement WHERE catalog_file_id = ?", file.getId());
-		jdbcTemplate.update("DELETE FROM catalog_file WHERE id = ?", file.getId());
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, file.getId());
 
 		entityManager.clear();
 
@@ -156,9 +161,10 @@ class QuarantinePurgeCrashRecoveryIntegrationTest extends SharedPostgresIntegrat
 	}
 
 	private CatalogFile quarantined(Path at) {
-		CatalogFile file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, at);
+		CatalogFile file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, at);
 
-		jdbcTemplate.update("UPDATE catalog_file SET lifecycle_status = 'DELETED' WHERE id = ?", file.getId());
+		CatalogFiles.removedSince(catalogLifecycleWriter, file, Instant.now());
 
 		jdbcTemplate.update("""
 				INSERT INTO execution (execution_public_id, execution_type, status, created_at, available_at,
@@ -168,7 +174,7 @@ class QuarantinePurgeCrashRecoveryIntegrationTest extends SharedPostgresIntegrat
 
 		jdbcTemplate.update("""
 				INSERT INTO movement (movement_public_id, execution_id, catalog_file_id, requested_source_path,
-						requested_target_path, status, reason, moved_at, catalog_file_event_public_id, prepared_at)
+						requested_target_path, status, reason, moved_at, catalog_event_public_id, prepared_at)
 				VALUES (?, (SELECT max(id) FROM execution), ?, ?, ?, 'MOVED', ?, now(), ?, now())
 				""", UUID.randomUUID(), file.getId(), "D:\\library\\held.jpg", at.toString(),
 				MovementReason.USER_QUARANTINED.name(), UUID.randomUUID());

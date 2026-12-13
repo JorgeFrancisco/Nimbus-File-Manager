@@ -30,6 +30,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Runtime checks that {@link DuplicateRepository}'s always-on exclusion filters
@@ -50,6 +51,9 @@ class DuplicateExclusionRepositoryIntegrationTest extends SharedPostgresIntegrat
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private DuplicateRepository duplicateRepository;
@@ -196,6 +200,7 @@ class DuplicateExclusionRepositoryIntegrationTest extends SharedPostgresIntegrat
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder(folder)
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 }

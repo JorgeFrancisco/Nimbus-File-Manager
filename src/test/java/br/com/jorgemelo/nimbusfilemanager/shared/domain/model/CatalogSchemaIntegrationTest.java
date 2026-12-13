@@ -11,6 +11,7 @@ import javax.sql.DataSource;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 
@@ -26,8 +27,14 @@ import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
  * <p>
  * What it guards is what a reader cannot see by looking at the DDL: that the
  * canonical key is the database's to compute, that two files may legitimately
- * name the same path, and that removing a file takes its location and its
- * history with it while merely changing its lifecycle takes nothing.
+ * name the same path, and that purging a file takes its location but never its
+ * history, while merely changing its lifecycle takes nothing.
+ *
+ * <p>
+ * Where a test changes a path or a flavor by hand, it opens the catalog's door
+ * for that one statement: what it proves is how the projection computes its
+ * columns, and the door that would normally make the change is proved
+ * elsewhere.
  */
 class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 
@@ -55,14 +62,14 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	 */
 	@Test
 	void aWindowsRenameThatOnlyChangesCaseKeepsTheSameKey() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "D:/Fotos/foto.jpg", WINDOWS);
 
 			String before = pathKeyOf(connection, file);
 
-			update(connection, "UPDATE catalog_file_location SET current_path = ? WHERE catalog_file_id = ?",
+			throughTheDoor(connection, "UPDATE catalog_file_location SET current_path = ? WHERE catalog_file_id = ?",
 					"D:/Fotos/FOTO.JPG", file);
 
 			Assertions.assertThat(pathKeyOf(connection, file)).isEqualTo(before);
@@ -134,7 +141,7 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	/** The folder is read off the path, so the two can never disagree. */
 	@Test
 	void theFolderIsDerivedFromThePathAndNeverSupplied() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file,
@@ -155,7 +162,7 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	/** On POSIX a backslash belongs to the name, so it must not cut the path. */
 	@Test
 	void aPosixNameMayContainABackslashWithoutBecomingAFolder() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "/home/a" + backslash() + "b.jpg", POSIX);
@@ -167,14 +174,11 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	/** A volume qualifies an identity; on its own it qualifies nothing. */
 	@Test
 	void aScopeNeverArrivesWithoutTheIdentityItQualifies() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
-			Assertions.assertThatThrownBy(() -> update(connection, """
-					INSERT INTO catalog_file_event (catalog_file_event_public_id, catalog_file_id, event_type, occurred_at, source,
-					        filesystem_identity_scope)
-					VALUES (gen_random_uuid(), ?, 'DISCOVERED', now(), 'INVENTORY', 'VOLUME-1')
-					""", file)).isInstanceOf(SQLException.class);
+			Assertions.assertThatThrownBy(() -> fact(connection, file, "filesystem_identity_scope", "VOLUME-1"))
+					.isInstanceOf(SQLException.class).hasMessageContaining("ck_catalog_event_identity_pairing");
 		}
 	}
 
@@ -185,7 +189,7 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	 */
 	@Test
 	void anUnknownFlavorIsRefusedInsteadOfProducingAKey() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			Assertions.assertThatThrownBy(() -> location(connection, file, "D:/Fotos/a.jpg", "OS_2000"))
@@ -195,7 +199,7 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Test
 	void theKeyIsTheDatabasesToComputeAndNoCallersToSupply() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			Assertions
@@ -209,12 +213,12 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Test
 	void movingTheFileRecomputesTheKey() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "D:/Fotos/a.jpg", WINDOWS);
 
-			update(connection, "UPDATE catalog_file_location SET current_path = ? WHERE catalog_file_id = ?",
+			throughTheDoor(connection, "UPDATE catalog_file_location SET current_path = ? WHERE catalog_file_id = ?",
 					"D:/Arquivo/a.jpg", file);
 
 			Assertions.assertThat(pathKeyOf(connection, file)).isEqualTo("d:/arquivo/a.jpg");
@@ -224,15 +228,15 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	/** The rules the row is read under are data, so changing them re-reads it. */
 	@Test
 	void changingTheFlavorRecomputesTheKey() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "/Fotos/A.jpg", WINDOWS);
 
 			Assertions.assertThat(pathKeyOf(connection, file)).isEqualTo("/fotos/a.jpg");
 
-			update(connection, "UPDATE catalog_file_location SET path_flavor = ? WHERE catalog_file_id = ?", POSIX,
-					file);
+			throughTheDoor(connection, "UPDATE catalog_file_location SET path_flavor = ? WHERE catalog_file_id = ?",
+					POSIX, file);
 
 			Assertions.assertThat(pathKeyOf(connection, file)).isEqualTo("/Fotos/A.jpg");
 		}
@@ -247,13 +251,14 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	 */
 	@Test
 	void twoFilesMayNameTheSamePathWhenOnlyOneOfThemIsThere() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long gone = catalogFile(connection);
 			long arrived = catalogFile(connection);
 
 			location(connection, gone, "D:/Fotos/a.jpg", WINDOWS);
+			catalogue(connection, gone);
 
-			update(connection, "UPDATE catalog_file SET lifecycle_status = 'MISSING' WHERE id = ?", gone);
+			door(connection, "mark_catalog_files_missing", gone);
 
 			location(connection, arrived, "D:/Fotos/a.jpg", WINDOWS);
 
@@ -264,7 +269,7 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Test
 	void oneFileNeverHasTwoLocations() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "D:/Fotos/a.jpg", WINDOWS);
@@ -274,59 +279,78 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 		}
 	}
 
+	/**
+	 * Purging takes the file and its location; the history stays, because it is
+	 * exactly what is left to say the file existed and where it went.
+	 */
 	@Test
-	void removingTheFileTakesItsLocationAndItsHistoryWithIt() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+	void purgingTheFileTakesItsLocationButNotItsHistory() throws SQLException {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "D:/Fotos/a.jpg", WINDOWS);
-			event(connection, file, "DISCOVERED");
+			catalogue(connection, file);
 
-			update(connection, "DELETE FROM catalog_file WHERE id = ?", file);
+			door(connection, "purge_catalog_files", file);
 
 			Assertions.assertThat(count(connection,
 					"SELECT count(*) FROM catalog_file_location WHERE catalog_file_id = ?", file)).isZero();
-			Assertions.assertThat(
-					count(connection, "SELECT count(*) FROM catalog_file_event WHERE catalog_file_id = ?", file))
-					.isZero();
+			Assertions.assertThat(historyOf(connection, file)).isEqualTo("CATALOGUED,PURGED");
 		}
 	}
 
 	/** Soft delete is not removal: nothing cascades until the identity is gone. */
 	@Test
 	void changingTheLifecycleKeepsBothTheLocationAndTheHistory() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
 			location(connection, file, "D:/Fotos/a.jpg", WINDOWS);
-			event(connection, file, "DISCOVERED");
+			catalogue(connection, file);
 
-			update(connection, "UPDATE catalog_file SET lifecycle_status = 'DELETED' WHERE id = ?", file);
+			door(connection, "mark_catalog_files_deleted", file);
 
 			Assertions.assertThat(count(connection,
 					"SELECT count(*) FROM catalog_file_location WHERE catalog_file_id = ?", file)).isEqualTo(1);
-			Assertions.assertThat(
-					count(connection, "SELECT count(*) FROM catalog_file_event WHERE catalog_file_id = ?", file))
-					.isEqualTo(1);
+			Assertions.assertThat(historyOf(connection, file)).isEqualTo("CATALOGUED,DELETED");
 		}
 	}
 
 	/** Half an identity is no evidence at all. */
 	@Test
 	void filesystemEvidenceTravelsWholeOrNotAtAll() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long file = catalogFile(connection);
 
-			Assertions.assertThatThrownBy(() -> update(connection, """
-					INSERT INTO catalog_file_event (catalog_file_event_public_id, catalog_file_id, event_type, occurred_at, source,
-					        filesystem_identity_kind)
-					VALUES (gen_random_uuid(), ?, 'DISCOVERED', now(), 'INVENTORY', 'FRN')
-					""", file)).isInstanceOf(SQLException.class);
+			Assertions.assertThatThrownBy(() -> fact(connection, file, "filesystem_identity_kind", "FRN"))
+					.isInstanceOf(SQLException.class).hasMessageContaining("ck_catalog_event_identity_pairing");
+		}
+	}
+
+	/**
+	 * The control for the two above: the same fact with the whole identity is
+	 * accepted, so what they refuse is the half identity and nothing else about
+	 * the row.
+	 */
+	@Test
+	void aWholeIdentityIsAccepted() throws SQLException {
+		try (Connection connection = connection()) {
+			long file = catalogFile(connection);
+
+			update(connection, """
+					INSERT INTO catalog_event (catalog_event_public_id, catalog_file_id, seq, event_type, path_after,
+					        path_flavor, content_revision, occurred_at, source, evidence_kind, filesystem_identity_kind,
+					        filesystem_identity_scope, filesystem_identity_value)
+					VALUES (gen_random_uuid(), ?, 1, 'CATALOGUED', 'D:/Fotos/a.jpg', 'WINDOWS', 1, now(), 'INVENTORY',
+					        'PATH_FOUND', 'FRN', 'VOLUME-1', '42')
+					""", file);
+
+			Assertions.assertThat(historyOf(connection, file)).isEqualTo("CATALOGUED");
 		}
 	}
 
 	private String canonical(String path, String flavor) throws SQLException {
-		try (Connection connection = dataSource.getConnection();
+		try (Connection connection = connection();
 				PreparedStatement statement = connection
 						.prepareStatement("SELECT canonicalize_catalog_path(?, ?)")) {
 			statement.setString(1, path);
@@ -369,17 +393,55 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 		}
 	}
 
-	private void event(Connection connection, long catalogFileId, String eventType) throws SQLException {
-		try (PreparedStatement statement = connection.prepareStatement("""
-				INSERT INTO catalog_file_event (catalog_file_event_public_id, catalog_file_id, event_type,
-						occurred_at, source, evidence_kind)
-				VALUES (?, ?, ?, now(), 'INVENTORY', 'PATH_FOUND')
-				""")) {
-			statement.setObject(1, UUID.randomUUID());
-			statement.setLong(2, catalogFileId);
-			statement.setString(3, eventType);
+	/** A file's first fact, written through the door that writes it. */
+	private void catalogue(Connection connection, long catalogFileId) throws SQLException {
+		door(connection, "catalogue_catalog_files", catalogFileId);
+	}
 
-			statement.executeUpdate();
+	/** One of the doors that take a set of files and one fact for each. */
+	private void door(Connection connection, String function, long catalogFileId) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("SELECT " + function
+				+ "(ARRAY[?]::bigint[], ARRAY[?]::uuid[], ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)"
+				+ "::catalog_fact_provenance)")) {
+			statement.setLong(1, catalogFileId);
+			statement.setObject(2, UUID.randomUUID());
+
+			statement.executeQuery().close();
+		}
+	}
+
+	/**
+	 * A first fact written by hand, carrying one identity column and none of the
+	 * others - the shape a constraint has to refuse.
+	 */
+	private void fact(Connection connection, long catalogFileId, String identityColumn, String value)
+			throws SQLException {
+		update(connection, "INSERT INTO catalog_event (catalog_event_public_id, catalog_file_id, seq, event_type,"
+				+ " path_after, path_flavor, content_revision, occurred_at, source, evidence_kind, " + identityColumn
+				+ ") VALUES (gen_random_uuid(), ?, 1, 'CATALOGUED', 'D:/Fotos/a.jpg', 'WINDOWS', 1, now(),"
+				+ " 'INVENTORY', 'PATH_FOUND', ?)", catalogFileId, value);
+	}
+
+	/** The file's facts in the order they happened, as one comparable string. */
+	private String historyOf(Connection connection, long catalogFileId) throws SQLException {
+		return single(connection,
+				"SELECT string_agg(event_type, ',' ORDER BY seq) FROM catalog_event WHERE catalog_file_id = ?",
+				catalogFileId);
+	}
+
+	/**
+	 * A change to the projection made by hand, with the door open for exactly
+	 * that statement - the way a door makes it, minus the fact.
+	 */
+	private void throughTheDoor(Connection connection, String sql, Object... arguments) throws SQLException {
+		try (PreparedStatement open = connection.prepareStatement("SELECT catalog_door_open()")) {
+			open.executeQuery().close();
+		}
+
+		update(connection, sql, arguments);
+
+		try (PreparedStatement close = connection.prepareStatement("SELECT catalog_door_close()")) {
+			close.executeQuery().close();
 		}
 	}
 
@@ -433,5 +495,15 @@ class CatalogSchemaIntegrationTest extends SharedPostgresIntegrationTest {
 	 */
 	private String backslash() {
 		return String.valueOf((char) 92);
+	}
+
+	/**
+	 * The test transaction's own connection, so its rollback undoes these writes
+	 * too. One taken straight from the pool commits on its own, into the container
+	 * every other class shares - and closing this one hands it back to the
+	 * transaction instead of ending it.
+	 */
+	private Connection connection() throws SQLException {
+		return new TransactionAwareDataSourceProxy(dataSource).getConnection();
 	}
 }

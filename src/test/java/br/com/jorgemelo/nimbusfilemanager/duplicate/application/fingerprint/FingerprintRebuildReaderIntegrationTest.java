@@ -26,6 +26,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Which question the drain asks, and when.
@@ -66,6 +67,9 @@ class FingerprintRebuildReaderIntegrationTest extends SharedPostgresIntegrationT
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	/**
 	 * The one that matters: a file already fingerprinted is exactly what a rebuild
@@ -162,11 +166,8 @@ class FingerprintRebuildReaderIntegrationTest extends SharedPostgresIntegrationT
 
 		owed(fileId);
 
-		CatalogFile file = catalogFileRepository.findById(fileId).orElseThrow();
-
-		file.setLifecycleStatus(LifecycleStatus.MISSING);
-
-		catalogFileRepository.saveAndFlush(file);
+		CatalogFiles.lostSince(catalogLifecycleWriter, catalogFileRepository.findById(fileId).orElseThrow(),
+				Instant.now());
 
 		assertThat(phashBacklogService.fetchPendingBatch(WHOLE_BATCH)).isEmpty();
 		assertThat(taskRepository.countByKindAndAlgorithm(PhashBacklogService.KIND, ALGORITHM))
@@ -180,7 +181,7 @@ class FingerprintRebuildReaderIntegrationTest extends SharedPostgresIntegrationT
 
 		owed(fileId);
 
-		catalogFileRepository.deleteById(fileId);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, fileId);
 		catalogFileRepository.flush();
 
 		assertThat(phashBacklogService.fetchPendingBatch(WHOLE_BATCH)).isEmpty();
@@ -239,7 +240,8 @@ class FingerprintRebuildReaderIntegrationTest extends SharedPostgresIntegrationT
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder("C:/test")
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file).getId();
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file).getId();
 	}
 
 	private void fingerprinted(long catalogFileId) {

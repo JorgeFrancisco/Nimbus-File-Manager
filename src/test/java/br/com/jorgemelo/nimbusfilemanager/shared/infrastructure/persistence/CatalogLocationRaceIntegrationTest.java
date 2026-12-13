@@ -163,8 +163,14 @@ class CatalogLocationRaceIntegrationTest {
 		}
 	}
 
+	/**
+	 * A catalogued file at a path: the row, its placement and its first fact, in
+	 * one transaction - a file committed without the fact is refused.
+	 */
 	private long seed(String path) throws SQLException {
 		try (Connection connection = connect()) {
+			connection.setAutoCommit(false);
+
 			long file;
 
 			try (PreparedStatement statement = connection.prepareStatement("""
@@ -193,6 +199,18 @@ class CatalogLocationRaceIntegrationTest {
 				statement.executeUpdate();
 			}
 
+			try (PreparedStatement statement = connection.prepareStatement("""
+					SELECT catalogue_catalog_files(ARRAY[?]::bigint[], ARRAY[?]::uuid[],
+					       ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)::catalog_fact_provenance)
+					""")) {
+				statement.setLong(1, file);
+				statement.setObject(2, UUID.randomUUID());
+
+				statement.executeQuery().close();
+			}
+
+			connection.commit();
+
 			return file;
 		}
 	}
@@ -206,7 +224,7 @@ class CatalogLocationRaceIntegrationTest {
 	}
 
 	private long eventsFor(String path) throws SQLException {
-		return count("SELECT count(*) FROM catalog_file_event WHERE new_path = ?", path);
+		return count("SELECT count(*) FROM catalog_event WHERE path_after = ?", path);
 	}
 
 	private long count(String sql, String argument) throws SQLException {

@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -16,6 +17,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.TestPostgres;
@@ -26,12 +29,15 @@ import br.com.jorgemelo.nimbusfilemanager.backup.application.dto.BackupFile;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.dto.DatabaseConnection;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.constants.SettingsConstants;
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.ToolsLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.WorkspaceLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Backup and restore against a real PostgreSQL, because that is the only place
@@ -86,22 +92,42 @@ class CatalogBackupIntegrationTest {
 	private CatalogFileRepository catalogFileRepository;
 
 	@Autowired
+	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
 	private AppSettingService appSettingService;
 
 	@TempDir
 	Path backupFolder;
 
+	@TempDir
+	Path library;
+
 	@BeforeEach
 	void useATemporaryBackupFolder() {
 		appSettingService.update(SettingsConstants.BACKUP_FOLDER, backupFolder.toString(), "system");
 
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 	}
 
+	/**
+	 * Written in a transaction of its own, because this test commits: the file,
+	 * its placement and the fact that catalogued it have to reach the database
+	 * together, or the database refuses the file at commit.
+	 */
 	private CatalogFile catalogued(String fileKey) {
-		return catalogFileRepository.save(CatalogFile.builder().extension("jpg")
-				.sizeBytes(1024L).sha256(fileKey).fileType(FileType.PHOTO).lifecycleStatus(LifecycleStatus.ACTIVE)
-				.modifiedAt(Instant.now()).importedAt(Instant.now()).build());
+		CatalogFile file = CatalogFiles.located(CatalogFile.builder().extension("jpg").sizeBytes(1024L).sha256(fileKey)
+				.fileType(FileType.PHOTO).lifecycleStatus(LifecycleStatus.ACTIVE).modifiedAt(Instant.now())
+				.importedAt(Instant.now()).build(), library.resolve(UUID.randomUUID() + ".jpg"));
+
+		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
+				catalogFileLocationRepository, catalogLifecycleWriter, file);
 	}
 
 	/**
@@ -130,7 +156,7 @@ class CatalogBackupIntegrationTest {
 
 		BackupFile backup = catalogBackupService.create();
 
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 
 		Assertions.assertThat(catalogFileRepository.count()).isZero();
 
@@ -152,7 +178,7 @@ class CatalogBackupIntegrationTest {
 
 		BackupFile backup = catalogBackupService.create();
 
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 
 		catalogBackupService.restore(backup.name());
 

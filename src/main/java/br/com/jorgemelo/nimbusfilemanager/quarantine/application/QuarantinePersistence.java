@@ -17,34 +17,23 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProv
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.LocationChange;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.PreparedMovement;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 
 /**
- * Closing a quarantine: four things that have to be true together.
+ * Closing a quarantine: the fact, and the operation that produced it, together.
  *
  * <p>
- * A quarantined file is four statements at once, and they are about different
- * dimensions. The <em>operation</em> is the movement. The <em>fact</em> is that
- * the bytes went from the library to the quarantine folder - a move, not a
- * deletion. The <em>projection</em> is the file's last known place. The
- * <em>lifecycle</em> is that the catalog now treats it as removed. Collapsing
- * any two of them loses something: recording the fact as a deletion would say
- * the bytes are gone when they are one restore away.
+ * Going into quarantine is one fact - the file went to the quarantine folder
+ * and the catalog stops counting it - and coming back is another. Each is
+ * recorded by its own door, which moves the placement and the lifecycle with
+ * the fact in one statement: a reader of the history never meets a file that
+ * was moved to quarantine but still counted, or counted again while still in
+ * quarantine. What is left here is settling the movement that carried the bytes
+ * and learning what the secure move proved about them.
  *
  * <p>
- * Composed here rather than in a database function on purpose. What the
- * structural door knows is where a file is; teaching it about DELETED, about
- * quarantine reasons and about movements would put this feature's vocabulary
- * inside the one thing every feature shares. Composition costs one transaction
- * boundary and buys that separation - the same trade organization made, with one
- * more write inside the same transaction.
- *
- * <p>
- * Both directions live here because they are the same aggregate seen twice and
- * compose the same three collaborators - splitting them would leave two classes
- * with identical dependencies differing only in which way the lifecycle moves.
+ * Both directions live here because they compose the same collaborators.
  * What they are <em>not</em> is inverses: a restore is its own operation with
  * its own identity, and the quarantine it follows keeps saying, truthfully,
  * that the file was once moved out of the library.
@@ -59,22 +48,19 @@ public class QuarantinePersistence {
 	private final CatalogLocationWriter catalogLocationWriter;
 	private final ContentReconciliation contentReconciliation;
 	private final MovementWriter movementWriter;
-	private final CatalogFileRepository catalogFileRepository;
 	private final Clock clock;
 
 	public QuarantinePersistence(CatalogLocationWriter catalogLocationWriter,
-			ContentReconciliation contentReconciliation, MovementWriter movementWriter,
-			CatalogFileRepository catalogFileRepository, Clock clock) {
+			ContentReconciliation contentReconciliation, MovementWriter movementWriter, Clock clock) {
 		this.catalogLocationWriter = catalogLocationWriter;
 		this.contentReconciliation = contentReconciliation;
 		this.movementWriter = movementWriter;
-		this.catalogFileRepository = catalogFileRepository;
 		this.clock = clock;
 	}
 
 	/**
-	 * The file is in quarantine: record the move, follow it with the placement, mark
-	 * the catalog entry removed and settle the operation - all or none.
+	 * The file is in quarantine: record the fact, settle the operation and learn
+	 * what the move proved - all or none.
 	 *
 	 * <p>
 	 * The fact is recorded under the identity the operation reserved before the
@@ -86,33 +72,15 @@ public class QuarantinePersistence {
 	@Transactional
 	public void persistQuarantine(long executionId, PreparedMovement operation, CatalogFile catalogFile, Path original,
 			Path quarantine, MoveBaseline moved) {
-		AppliedLocationChange applied = catalogLocationWriter.relocate(new LocationChange(catalogFile.getId(),
-				operation.catalogFileEventPublicId(), original, quarantine,
-				new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.QUARANTINE,
-						CatalogEventEvidence.NIMBUS_OPERATION, null)));
+		AppliedLocationChange applied = catalogLocationWriter.quarantine(new LocationChange(catalogFile.getId(),
+				operation.catalogEventPublicId(), original, quarantine, provenance()));
 
-		// Where the file is now, so the save below does not merge the old place back
-		// over it - a restore reads this to know where the file is coming from, and
-		// would find it still listed in the library it was taken out of.
-		catalogFile.getLocation().placedAt(applied.currentPath(), applied.pathKey(), applied.currentFolder());
-
-		// A separate dimension from where the file is: the bytes moved, and the catalog
-		// stops counting the entry among the files it has. Saying either one of those
-		// twice - a DELETED event, or a lifecycle inferred from the path - would make
-		// two answers out of one truth.
-		catalogFile.markDeleted();
-
-		catalogFileRepository.save(catalogFile);
-
-		movementWriter.markMoved(executionId, List.of(operation.movementPublicId()));
-
-		learn(catalogFile, moved);
+		settle(executionId, operation, catalogFile, applied, moved);
 	}
 
 	/**
-	 * The file is back in the library: record the move out of quarantine, follow it
-	 * with the placement, let the catalog count the entry again and settle the
-	 * operation - all or none.
+	 * The file is back in the library: record the fact, settle the operation and
+	 * learn what the move proved - all or none.
 	 *
 	 * <p>
 	 * The quarantine operation that put the file there is deliberately untouched.
@@ -125,16 +93,25 @@ public class QuarantinePersistence {
 	@Transactional
 	public void persistRestore(long executionId, PreparedMovement operation, CatalogFile catalogFile, Path quarantine,
 			Path destination, MoveBaseline moved) {
-		AppliedLocationChange applied = catalogLocationWriter.relocate(new LocationChange(catalogFile.getId(),
-				operation.catalogFileEventPublicId(), quarantine, destination,
-				new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.QUARANTINE,
-						CatalogEventEvidence.NIMBUS_OPERATION, null)));
+		AppliedLocationChange applied = catalogLocationWriter.restore(new LocationChange(catalogFile.getId(),
+				operation.catalogEventPublicId(), quarantine, destination, provenance()));
 
+		settle(executionId, operation, catalogFile, applied, moved);
+	}
+
+	private CatalogFactProvenance provenance() {
+		return new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.QUARANTINE,
+				CatalogEventEvidence.NIMBUS_OPERATION, null);
+	}
+
+	/**
+	 * Where the file is now is copied onto the entry the caller holds, so whatever
+	 * it does with that entry next reads the placement the door wrote rather than
+	 * the one it read before.
+	 */
+	private void settle(long executionId, PreparedMovement operation, CatalogFile catalogFile,
+			AppliedLocationChange applied, MoveBaseline moved) {
 		catalogFile.getLocation().placedAt(applied.currentPath(), applied.pathKey(), applied.currentFolder());
-
-		catalogFile.markActive();
-
-		catalogFileRepository.save(catalogFile);
 
 		movementWriter.markMoved(executionId, List.of(operation.movementPublicId()));
 

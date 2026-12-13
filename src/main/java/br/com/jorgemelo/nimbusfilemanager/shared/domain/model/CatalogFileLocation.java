@@ -70,8 +70,12 @@ public class CatalogFileLocation {
 	@ToString.Exclude
 	private CatalogFile catalogFile;
 
-	/** Spelled the way the filesystem spells it, and already normalized. */
-	@Column(name = "current_path", nullable = false)
+	/**
+	 * Spelled the way the filesystem spells it, and already normalized. Written
+	 * with the first placement and afterwards only by a door that records the
+	 * move; an update from here never carries it.
+	 */
+	@Column(name = "current_path", nullable = false, updatable = false)
 	private String currentPath;
 
 	/**
@@ -80,7 +84,7 @@ public class CatalogFileLocation {
 	 * with.
 	 */
 	@Enumerated(EnumType.STRING)
-	@Column(name = "path_flavor", nullable = false, length = 16)
+	@Column(name = "path_flavor", nullable = false, length = 16, updatable = false)
 	private PathFlavor pathFlavor;
 
 	/**

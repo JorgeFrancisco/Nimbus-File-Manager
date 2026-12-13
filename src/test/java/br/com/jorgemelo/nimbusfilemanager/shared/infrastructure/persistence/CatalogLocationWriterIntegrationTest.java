@@ -311,28 +311,43 @@ class CatalogLocationWriterIntegrationTest extends SharedPostgresIntegrationTest
 		return new LocationChange(catalogFileId, UUID.randomUUID(), from, to, provenance());
 	}
 
+	/**
+	 * A file catalogued at a path, and then taken to the lifecycle asked for by
+	 * the door that records it - a file never enters the catalog already lost.
+	 */
 	private long seed(Path path, String lifecycleStatus) {
-		long file = seedWithoutLocation(lifecycleStatus);
+		long file = seedWithoutLocation();
 
 		jdbcTemplate.update("""
 				INSERT INTO catalog_file_location (catalog_file_id, current_path, path_flavor)
 				VALUES (?, ?, ?)
 				""", file, PathUtils.normalize(path), PathFlavor.of(path).name());
 
+		fact("catalogue_catalog_files", file);
+
+		switch (lifecycleStatus) {
+			case "MISSING" -> fact("mark_catalog_files_missing", file);
+			case "DELETED" -> fact("mark_catalog_files_deleted", file);
+			default -> {
+			}
+		}
+
 		return file;
 	}
 
-	private long seedWithoutLocation() {
-		return seedWithoutLocation("ACTIVE");
+	private void fact(String door, long file) {
+		jdbcTemplate.queryForObject("SELECT " + door + "(ARRAY[?]::bigint[], ARRAY[?]::uuid[],"
+				+ " ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)::catalog_fact_provenance)",
+				Integer.class, file, UUID.randomUUID());
 	}
 
-	private long seedWithoutLocation(String lifecycleStatus) {
+	private long seedWithoutLocation() {
 		return jdbcTemplate.queryForObject("""
 				INSERT INTO catalog_file (catalog_file_public_id, extension, size_bytes, modified_at, file_type,
 				        lifecycle_status)
-				VALUES (?, 'jpg', 1024, now(), 'PHOTO', ?)
+				VALUES (?, 'jpg', 1024, now(), 'PHOTO', 'ACTIVE')
 				RETURNING id
-				""", Long.class, UUID.randomUUID(), lifecycleStatus);
+				""", Long.class, UUID.randomUUID());
 	}
 
 	private String currentPathOf(long catalogFileId) {
@@ -340,16 +355,16 @@ class CatalogLocationWriterIntegrationTest extends SharedPostgresIntegrationTest
 	}
 
 	private String eventTypeOf(UUID event) {
-		return text("SELECT event_type FROM catalog_file_event WHERE catalog_file_event_public_id = ?", event);
+		return text("SELECT event_type FROM catalog_event WHERE catalog_event_public_id = ?", event);
 	}
 
 	private String oldPathOf(UUID event) {
-		return text("SELECT old_path FROM catalog_file_event WHERE catalog_file_event_public_id = ?", event);
+		return text("SELECT path_before FROM catalog_event WHERE catalog_event_public_id = ?", event);
 	}
 
 	private long eventCountOf(UUID event) {
 		return jdbcTemplate.queryForObject(
-				"SELECT count(*) FROM catalog_file_event WHERE catalog_file_event_public_id = ?", Long.class, event);
+				"SELECT count(*) FROM catalog_event WHERE catalog_event_public_id = ?", Long.class, event);
 	}
 
 	/** Null rather than an exception where the row is what the case is about. */

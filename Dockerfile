@@ -3,7 +3,7 @@
 # ---- Build stage -----------------------------------------------------------
 # Builds the executable Spring Boot jar. Kept separate from the runtime stage so
 # the final image doesn't carry Maven, the JDK, or the source tree.
-FROM maven:3.9-eclipse-temurin-25 AS build
+FROM docker.io/library/maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 
 # Copy only the POM first so this dependency download is cached by Docker and
@@ -15,7 +15,7 @@ COPY src ./src
 RUN mvn -B -q -DskipTests clean package
 
 # ---- Runtime stage -----------------------------------------------------------
-FROM eclipse-temurin:25-jre-jammy
+FROM docker.io/library/eclipse-temurin:25-jre-jammy
 
 # ffmpeg provides both ffmpeg and ffprobe - the same tools the Windows setup downloads
 # manually (see README, "External Tools"), here from Debian's package repos instead.

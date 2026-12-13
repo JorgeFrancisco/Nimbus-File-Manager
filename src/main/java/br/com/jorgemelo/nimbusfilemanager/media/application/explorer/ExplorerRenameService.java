@@ -215,14 +215,14 @@ public class ExplorerRenameService {
 				return;
 			}
 
-			explorerRenamePersistence.rename(source, target, reserved.getFirst().catalogFileEventPublicId(), moved);
+			explorerRenamePersistence.rename(source, target, reserved.getFirst().catalogEventPublicId(), moved);
 
 			return;
 		}
 
 		int repointed = catalogMutations.repointFolder(PathUtils.normalize(source), PathUtils.normalize(target),
 				reserved.stream().map(PreparedMovement::catalogFileId).toList(),
-				reserved.stream().map(PreparedMovement::catalogFileEventPublicId).toList(), provenance);
+				reserved.stream().map(PreparedMovement::catalogEventPublicId).toList(), provenance);
 
 		log.info("Execution {} renamed a folder and moved {} catalogued file(s) with it", execution.getId(),
 				repointed);

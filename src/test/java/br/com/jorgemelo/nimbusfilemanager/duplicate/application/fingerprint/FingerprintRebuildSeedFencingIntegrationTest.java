@@ -41,6 +41,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Opening a rebuild without emptying the library.
@@ -89,6 +90,9 @@ class FingerprintRebuildSeedFencingIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -103,7 +107,7 @@ class FingerprintRebuildSeedFencingIntegrationTest {
 		mediaFingerprintRepository.deleteAll();
 		fingerprintFailureRepository.deleteAll();
 		executionRepository.deleteAll();
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 	}
 
 	/**
@@ -286,7 +290,7 @@ class FingerprintRebuildSeedFencingIntegrationTest {
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
 		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, file).getId();
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, file).getId();
 	}
 
 	private void fingerprinted(long catalogFileId) {

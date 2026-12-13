@@ -13,10 +13,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.FingerprintAlgorithm;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.RelationParameters;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.SimilarityRelationRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * What identifies a relation, proved against the database that enforces it.
@@ -56,6 +58,9 @@ class SimilarityRelationIdentityIntegrationTest extends SharedPostgresIntegratio
 
 	@Autowired
 	private CatalogFileRepository catalogFileRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -227,7 +232,7 @@ class SimilarityRelationIdentityIntegrationTest extends SharedPostgresIntegratio
 
 		writer.save(video(VIDEO_DIGEST), new int[] { 0 }, new int[] { 1 }, new int[] { 88 }, 1, ids, ids);
 
-		catalogFileRepository.deleteById(second);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, second);
 		catalogFileRepository.flush();
 
 		assertThat(count()).isZero();

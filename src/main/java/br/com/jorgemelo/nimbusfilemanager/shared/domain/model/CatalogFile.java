@@ -68,9 +68,13 @@ public class CatalogFile {
 	 * digest that disagrees with the one held. Learning a first digest does not
 	 * move it - nothing was proved to have happened - and neither does a change
 	 * of address.
+	 *
+	 * <p>
+	 * Never written by an update from here: the content door advances it, with
+	 * the fact that says why, and the database refuses anyone else.
 	 */
 	@Builder.Default
-	@Column(name = "content_revision", nullable = false)
+	@Column(name = "content_revision", nullable = false, updatable = false)
 	private Long contentRevision = 1L;
 
 	@Column(name = "catalog_file_public_id", nullable = false, unique = true, updatable = false)
@@ -104,20 +108,25 @@ public class CatalogFile {
 	/**
 	 * Lifecycle state, replacing the former {@code exists_flag} + {@code deleted}
 	 * booleans. See {@link LifecycleStatus} for the invariants.
+	 *
+	 * <p>
+	 * Inserted as {@code ACTIVE} and never updated from here: every change of
+	 * lifecycle is a fact, and the doors that record the fact are the only
+	 * writers the database accepts.
 	 */
 	@Enumerated(EnumType.STRING)
-	@Column(name = "lifecycle_status", nullable = false, length = 30)
+	@Column(name = "lifecycle_status", nullable = false, length = 30, updatable = false)
 	@Builder.Default
 	private LifecycleStatus lifecycleStatus = LifecycleStatus.ACTIVE;
 
 	/**
-	 * When {@link #lifecycleStatus} last changed. Stamped only on a real transition
-	 * (see the {@code mark*} methods and the bulk lifecycle door), so it
-	 * anchors the retention window the catalog purge uses to age MISSING records -
-	 * a file that stays MISSING across successive reconciles keeps its original
-	 * timestamp instead of having the clock reset on every pass.
+	 * When {@link #lifecycleStatus} last changed. Stamped only on a real
+	 * transition, by the door that records it, so it anchors the retention window
+	 * the catalog purge uses to age MISSING records - a file that stays MISSING
+	 * across successive reconciles keeps its original timestamp instead of having
+	 * the clock reset on every pass.
 	 */
-	@Column(name = "lifecycle_changed_at")
+	@Column(name = "lifecycle_changed_at", updatable = false)
 	private Instant lifecycleChangedAt;
 
 	@Column(name = "last_analysis")
@@ -201,23 +210,5 @@ public class CatalogFile {
 	/** True in {@link LifecycleStatus#DELETED} - explicitly removed. */
 	public boolean isDeleted() {
 		return lifecycleStatus == LifecycleStatus.DELETED;
-	}
-
-	/** Promote back to ACTIVE (file found/re-found on disk). */
-	public void markActive() {
-		if (this.lifecycleStatus != LifecycleStatus.ACTIVE) {
-			this.lifecycleStatus = LifecycleStatus.ACTIVE;
-
-			this.lifecycleChangedAt = Instant.now(ClockHolder.clock());
-		}
-	}
-
-	/** Mark as explicitly DELETED (soft delete). */
-	public void markDeleted() {
-		if (this.lifecycleStatus != LifecycleStatus.DELETED) {
-			this.lifecycleStatus = LifecycleStatus.DELETED;
-
-			this.lifecycleChangedAt = Instant.now(ClockHolder.clock());
-		}
 	}
 }

@@ -28,6 +28,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * What the calibration reads, and what it refuses to read.
@@ -67,6 +68,9 @@ class CalibrationVideoSignaturesIntegrationTest extends SharedPostgresIntegratio
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaFingerprintRepository mediaFingerprintRepository;
@@ -162,7 +166,8 @@ class CalibrationVideoSignaturesIntegrationTest extends SharedPostgresIntegratio
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder(folder)
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		CatalogFile catalogued = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		CatalogFile catalogued = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, file);
 
 		Connection connection = DataSourceUtils.getConnection(dataSource);
 

@@ -23,6 +23,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
@@ -52,6 +53,9 @@ class ReconcilePathMatchingRepositoryIntegrationTest extends SharedPostgresInteg
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private OrganizationCandidateRepository organizationCandidateRepository;
@@ -243,6 +247,6 @@ class ReconcilePathMatchingRepositoryIntegrationTest extends SharedPostgresInteg
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder(folder)
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, file);
 	}
 }

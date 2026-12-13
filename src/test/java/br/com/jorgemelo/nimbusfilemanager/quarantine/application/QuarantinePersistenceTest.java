@@ -30,19 +30,18 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 
 /**
- * Four statements about one quarantined file, and none of them may stand in for
- * another.
+ * One quarantined file is one fact - it went to quarantine - and the operation
+ * that carried it.
  *
  * <p>
- * The one this guards hardest is the fact: the bytes were <em>moved</em>, and
+ * The one this guards hardest is the fact: the bytes went somewhere else, and
  * recording that as a deletion would say they are gone when they are one restore
- * away. That the catalog stops counting the file is a different statement, on a
- * different column.
+ * away. That the catalog stops counting the file is part of the same fact,
+ * written by the same door.
  */
 class QuarantinePersistenceTest {
 
@@ -52,10 +51,9 @@ class QuarantinePersistenceTest {
 	private final CatalogLocationWriter catalogLocationWriter = mock(CatalogLocationWriter.class);
 	private final ContentReconciliation contentReconciliation = mock(ContentReconciliation.class);
 	private final MovementWriter movementWriter = mock(MovementWriter.class);
-	private final CatalogFileRepository catalogFileRepository = mock(CatalogFileRepository.class);
 
 	private final QuarantinePersistence persistence = new QuarantinePersistence(catalogLocationWriter,
-			contentReconciliation, movementWriter, catalogFileRepository, Clock.fixed(NOW, ZoneOffset.UTC));
+			contentReconciliation, movementWriter, Clock.fixed(NOW, ZoneOffset.UTC));
 
 	@Test
 	void recordsTheMoveUnderTheIdentityTheOperationReserved(@TempDir Path folder) {
@@ -66,9 +64,9 @@ class QuarantinePersistenceTest {
 
 		persistence.persistQuarantine(EXECUTION_ID, operation, active(), original, quarantine, moved());
 
-		LocationChange change = relocation();
+		LocationChange change = quarantined();
 
-		assertThat(change.eventId()).isEqualTo(operation.catalogFileEventPublicId());
+		assertThat(change.eventId()).isEqualTo(operation.catalogEventPublicId());
 		assertThat(change.expectedCurrentPath()).isEqualTo(original);
 		assertThat(change.newPath()).isEqualTo(quarantine);
 		assertThat(change.provenance().source()).isEqualTo(CatalogEventSources.QUARANTINE);
@@ -76,9 +74,12 @@ class QuarantinePersistenceTest {
 		assertThat(change.provenance().occurredAt()).isEqualTo(NOW);
 	}
 
-	/** Where the file is and whether the catalog counts it are two questions. */
+	/**
+	 * The entry the caller holds learns where the door put the file, so whatever it
+	 * does with the entry next reads the placement the row now has.
+	 */
 	@Test
-	void marksTheEntryRemovedWithoutSayingTheBytesWere(@TempDir Path folder) {
+	void theEntryFollowsThePlacementTheDoorWrote(@TempDir Path folder) {
 		CatalogFile catalogFile = active();
 
 		Path original = folder.resolve("a.jpg");
@@ -87,13 +88,11 @@ class QuarantinePersistenceTest {
 		persistence.persistQuarantine(EXECUTION_ID, operation(original, quarantine), catalogFile, original,
 				quarantine, moved());
 
-		assertThat(catalogFile.getLifecycleStatus()).isEqualTo(LifecycleStatus.DELETED);
+		assertThat(catalogFile.getLocation().getCurrentPath()).isEqualTo(quarantine.toString());
 
-		verify(catalogFileRepository).save(catalogFile);
-
-		// The one fact is the move. A second one saying the file was deleted would
-		// claim the bytes are gone when they are one restore away.
-		assertThat(relocation().newPath()).isEqualTo(quarantine);
+		// The one fact is the quarantine. A relocation beside it would be a second
+		// fact about the same move.
+		verify(catalogLocationWriter, never()).relocate(any());
 	}
 
 	@Test
@@ -115,9 +114,11 @@ class QuarantinePersistenceTest {
 	 */
 	@Test
 	void restoringIsItsOwnOperationAndLeavesTheQuarantineOneAlone(@TempDir Path folder) {
-		CatalogFile catalogFile = active();
+		CatalogFile catalogFile = CatalogFile.builder().id(7L).lifecycleStatus(LifecycleStatus.DELETED).build();
 
-		catalogFile.markDeleted();
+		catalogFile.setLocation(CatalogFileLocation.builder().catalogFile(catalogFile)
+				.currentPath(folder.resolve("q").resolve("7__a.jpg").toString()).pathFlavor(PathFlavor.of(folder))
+				.build());
 
 		Path quarantine = folder.resolve("q").resolve("7__a.jpg");
 		Path destination = folder.resolve("library").resolve("a.jpg");
@@ -127,15 +128,15 @@ class QuarantinePersistenceTest {
 
 		persistence.persistRestore(EXECUTION_ID, restore, catalogFile, quarantine, destination, moved());
 
-		LocationChange change = relocation();
+		ArgumentCaptor<LocationChange> restored = ArgumentCaptor.forClass(LocationChange.class);
 
-		assertThat(change.eventId()).isEqualTo(restore.catalogFileEventPublicId());
+		verify(catalogLocationWriter).restore(restored.capture());
+
+		LocationChange change = restored.getValue();
+
+		assertThat(change.eventId()).isEqualTo(restore.catalogEventPublicId());
 		assertThat(change.expectedCurrentPath()).isEqualTo(quarantine);
 		assertThat(change.newPath()).isEqualTo(destination);
-
-		// The catalog counts the entry again, and what explains that in the history is
-		// this operation's own move - not a lifecycle written on its own.
-		assertThat(catalogFile.getLifecycleStatus()).isEqualTo(LifecycleStatus.ACTIVE);
 
 		verify(movementWriter).markMoved(EXECUTION_ID, List.of(restore.movementPublicId()));
 		verify(movementWriter, never()).markUndone(List.of(quarantined.movementPublicId()));
@@ -160,10 +161,10 @@ class QuarantinePersistenceTest {
 				CatalogEventSources.QUARANTINE, NOW);
 	}
 
-	private LocationChange relocation() {
+	private LocationChange quarantined() {
 		ArgumentCaptor<LocationChange> change = ArgumentCaptor.forClass(LocationChange.class);
 
-		verify(catalogLocationWriter).relocate(change.capture());
+		verify(catalogLocationWriter).quarantine(change.capture());
 
 		return change.getValue();
 	}
@@ -180,8 +181,10 @@ class QuarantinePersistenceTest {
 
 	/** The placement as the row now holds it, which the entry has to agree with. */
 	@BeforeEach
-	void thePlacementDoorAnswers() {
-		when(catalogLocationWriter.relocate(any()))
+	void thePlacementDoorsAnswer() {
+		when(catalogLocationWriter.quarantine(any()))
+				.thenAnswer(invocation -> AppliedLocationChanges.applying(invocation.getArgument(0)));
+		when(catalogLocationWriter.restore(any()))
 				.thenAnswer(invocation -> AppliedLocationChanges.applying(invocation.getArgument(0)));
 	}
 

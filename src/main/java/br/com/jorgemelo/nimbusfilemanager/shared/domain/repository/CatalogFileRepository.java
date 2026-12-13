@@ -9,7 +9,6 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -42,36 +41,29 @@ public interface CatalogFileRepository extends JpaRepository<CatalogFile, Long> 
 	List<CatalogExportRow> findCatalogExportRows(@Param("lastId") Long lastId, Pageable pageable);
 
 	/**
-	 * Permanently removes {@code catalog_file} rows that have been MISSING since
-	 * before {@code cutoff}, anchored on {@code lifecycle_changed_at}. Set-based
-	 * and reliant on the database foreign keys to handle dependents: location,
-	 * metadata, photo and video rows cascade away ({@code ON DELETE CASCADE}),
-	 * while movement audit rows are detached, not deleted
-	 * ({@code ON DELETE SET NULL}), so history survives. DELETED rows are
-	 * intentionally excluded - their removal is owned by the quarantine retention
-	 * purge, which also clears the quarantined file and its movement.
+	 * The files MISSING since before {@code cutoff}, anchored on
+	 * {@code lifecycle_changed_at}: what the catalog retention purges. Only ids,
+	 * because the purge itself is a door - it records the fact before the row goes.
+	 * DELETED rows are intentionally excluded: their removal is owned by the
+	 * quarantine retention purge, which also clears the quarantined file and its
+	 * movement.
 	 */
-	@Modifying(clearAutomatically = true)
 	@Query("""
-			delete from CatalogFile mf
+			select mf.id from CatalogFile mf
 			 where mf.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.MISSING
 			   and mf.lifecycleChangedAt < :cutoff
+			 order by mf.id
 			""")
-	int deleteMissingBefore(@Param("cutoff") Instant cutoff);
+	List<Long> findIdsMissingBefore(@Param("cutoff") Instant cutoff);
 
 	/**
-	 * Bulk-removes every {@code catalog_file} placed at or under a library root,
-	 * matched case-insensitively against the location's current or inventory path
-	 * (exact root or prefixed with {@code root + separator}). Native and set-based
-	 * on purpose: it deletes by subquery over {@code catalog_file_location} without
-	 * loading entities, relies on the {@code ON DELETE CASCADE} foreign keys to
-	 * wipe the dependent rows, and uses {@code left()/length()} which have no JPQL
-	 * equivalent. Used when switching/clearing a library, so it can drop the whole
-	 * catalog in one statement.
+	 * Every file placed at or under a library root - the root itself, or anything
+	 * below it followed by a separator - compared by canonical key under the
+	 * root's own flavor. Native for {@code canonicalize_catalog_path}, which has no
+	 * JPQL equivalent. Only ids, for the purge door that forgets the library.
 	 */
-	@Modifying(clearAutomatically = true)
 	@Query(value = """
-			DELETE FROM catalog_file mf
+			SELECT mf.id FROM catalog_file mf
 			WHERE mf.id IN (
 			    SELECT l.catalog_file_id
 			    FROM catalog_file_location l
@@ -79,8 +71,9 @@ public interface CatalogFileRepository extends JpaRepository<CatalogFile, Long> 
 			      AND (l.path_key = canonicalize_catalog_path(:root, :flavor)
 			           OR starts_with(l.path_key, canonicalize_catalog_path(:root, :flavor) || '/'))
 			)
+			ORDER BY mf.id
 			""", nativeQuery = true)
-	int deleteWithinLibrary(@Param("root") String root, @Param("flavor") String flavor);
+	List<Long> findIdsWithinLibrary(@Param("root") String root, @Param("flavor") String flavor);
 
 	/**
 	 * Whether anything at all is past the retention window - the cheap question the

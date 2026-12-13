@@ -350,11 +350,14 @@ class MetadataRebuildServiceTest {
 	}
 
 	/**
-	 * A ZIP package wearing a media extension must not keep content hashes: they
-	 * would let it be paired as a visual duplicate of a real image.
+	 * A ZIP package wearing a media extension stops being media, but the digest
+	 * of its bytes is still the digest of its bytes. Forgetting it would be a
+	 * change of content nobody observed - the one write the catalog refuses
+	 * outside the door that records it - and its type already keeps it out of
+	 * visual pairing.
 	 */
 	@Test
-	void rebuildShouldClearHashesForAnArchiveMasqueradingAsMedia() throws Exception {
+	void rebuildShouldKeepTheDigestOfAnArchiveMasqueradingAsMedia() throws Exception {
 		Path file = Files.writeString(tempDir.resolve("sticker.webp"), "not really a webp");
 
 		CatalogFile catalogFile = catalogFile(1L, file);
@@ -368,7 +371,7 @@ class MetadataRebuildServiceTest {
 
 		service().rebuild(request(false, List.of(MetadataRebuildField.MIME)));
 
-		Assertions.assertThat(catalogFile.getSha256()).isNull();
+		Assertions.assertThat(catalogFile.getSha256()).isEqualTo("sha-before");
 	}
 
 	/**

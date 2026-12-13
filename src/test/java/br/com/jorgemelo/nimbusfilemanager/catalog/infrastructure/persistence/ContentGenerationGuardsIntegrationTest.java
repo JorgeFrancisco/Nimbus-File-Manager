@@ -16,6 +16,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The two doors that refuse an answer about bytes the catalog has replaced.
@@ -47,6 +48,9 @@ class ContentGenerationGuardsIntegrationTest extends SharedPostgresIntegrationTe
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
 	private CatalogFile file;
@@ -54,7 +58,7 @@ class ContentGenerationGuardsIntegrationTest extends SharedPostgresIntegrationTe
 	@BeforeEach
 	void catalogued() {
 		file = CatalogFiles.catalogued(catalogFileRepository,
-				catalogFileLocationRepository, Path.of("D:", "library", "photo.jpg"));
+				catalogFileLocationRepository, catalogLifecycleWriter, Path.of("D:", "library", "photo.jpg"));
 	}
 
 	@Test
@@ -121,10 +125,17 @@ class ContentGenerationGuardsIntegrationTest extends SharedPostgresIntegrationTe
 				file.getId());
 	}
 
-	/** What a content change does to the row, without going through the door. */
+	/** The file's bytes replaced, through the door that records the change. */
 	private void replaced() {
-		jdbcTemplate.update("UPDATE catalog_file SET content_revision = content_revision + 1 WHERE id = ?",
-				file.getId());
+		String outcome = jdbcTemplate.queryForObject("""
+				SELECT change.outcome
+				  FROM catalog_file f,
+				       apply_content_change(f.id, f.content_revision, f.sha256, 'other bytes', NULL, NULL,
+				           gen_random_uuid(), ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)) change
+				 WHERE f.id = ?
+				""", String.class, file.getId());
+
+		Assertions.assertThat(outcome).isEqualTo("APPLIED");
 	}
 
 	private MediaFingerprint fingerprint(int sampleIndex) {

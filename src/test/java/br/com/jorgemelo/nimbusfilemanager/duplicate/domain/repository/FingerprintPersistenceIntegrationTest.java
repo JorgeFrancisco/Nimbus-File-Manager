@@ -19,6 +19,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Persistence of the fingerprint/failure tables, which are linked to
@@ -36,6 +37,9 @@ class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTes
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaFingerprintRepository mediaFingerprintRepository;
@@ -58,7 +62,7 @@ class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTes
 		Assertions.assertThat(fingerprintFailureRepository.findByCatalogFileIdAndKindAndAlgorithm(id,
 				FingerprintKind.PHOTO_PHASH, ALGORITHM)).isPresent();
 
-		catalogFileRepository.deleteById(id);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, id);
 		catalogFileRepository.flush();
 
 		Assertions.assertThat(mediaFingerprintRepository.existsByCatalogFileIdAndKindAndAlgorithmAndSampleIndex(id,
@@ -93,6 +97,7 @@ class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTes
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder("C:/test")
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 }

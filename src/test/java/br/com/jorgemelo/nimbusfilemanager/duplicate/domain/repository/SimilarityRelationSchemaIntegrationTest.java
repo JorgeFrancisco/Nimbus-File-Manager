@@ -10,10 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The invariants of {@code similarity_relation} that the database enforces
@@ -38,6 +40,9 @@ class SimilarityRelationSchemaIntegrationTest extends SharedPostgresIntegrationT
 
 	@Autowired
 	private CatalogFileRepository catalogFileRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Test
 	void storesACanonicalRelationAndReadsItBack() {
@@ -115,7 +120,7 @@ class SimilarityRelationSchemaIntegrationTest extends SharedPostgresIntegrationT
 
 		insert(ordered(first.getId(), second), 97);
 
-		catalogFileRepository.delete(first);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, first.getId());
 		catalogFileRepository.flush();
 
 		assertThat(count()).isZero();

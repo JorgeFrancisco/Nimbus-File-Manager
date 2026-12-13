@@ -42,6 +42,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
@@ -78,6 +79,9 @@ class OrganizationUndoHistoryIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -95,8 +99,7 @@ class OrganizationUndoHistoryIntegrationTest {
 	@AfterEach
 	void clean() {
 		jdbcTemplate.update("DELETE FROM movement");
-		jdbcTemplate.update("DELETE FROM catalog_file_event");
-		jdbcTemplate.update("DELETE FROM catalog_file");
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 		jdbcTemplate.update("DELETE FROM execution");
 	}
 
@@ -108,7 +111,7 @@ class OrganizationUndoHistoryIntegrationTest {
 		Path organised = Files.createDirectories(library.resolve("2024")).resolve("holiday.jpg");
 
 		CatalogFile file = CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, original);
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, original);
 
 		Execution organisation = execution(ExecutionType.ORGANIZATION, ExecutionStatus.FINISHED, library,
 				organised.getParent());
@@ -135,7 +138,7 @@ class OrganizationUndoHistoryIntegrationTest {
 		// One fact each, in the order they happened, each naming where the file went
 		// from and to - the second is not the first rewritten.
 		Assertions.assertThat(facts).hasSize(2);
-		Assertions.assertThat(facts.getFirst()).containsEntry("id", move.catalogFileEventPublicId())
+		Assertions.assertThat(facts.getFirst()).containsEntry("id", move.catalogEventPublicId())
 				.containsEntry("old", PathUtils.normalize(original))
 				.containsEntry("new", PathUtils.normalize(organised))
 				.containsEntry("source", CatalogEventSources.ORGANIZATION)
@@ -146,7 +149,7 @@ class OrganizationUndoHistoryIntegrationTest {
 				.containsEntry("evidence", CatalogEventEvidence.NIMBUS_OPERATION);
 
 		Assertions.assertThat(facts.getLast()).as("its own identity, not the one it is reversing")
-				.doesNotContainEntry("id", move.catalogFileEventPublicId());
+				.doesNotContainEntry("id", move.catalogEventPublicId());
 
 		// A fact is something that happened; a run is something somebody asked for.
 		// Naming one after the other would give many facts one identity.
@@ -196,11 +199,12 @@ class OrganizationUndoHistoryIntegrationTest {
 		return jdbcTemplate.queryForList("SELECT execution_public_id FROM execution", UUID.class);
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private List<Map<String, Object>> factsOf(CatalogFile file) {
 		return jdbcTemplate.queryForList("""
-				SELECT catalog_file_event_public_id AS id, old_path AS old, new_path AS new, source,
+				SELECT catalog_event_public_id AS id, path_before AS old, path_after AS new, source,
 				       evidence_kind AS evidence, recorded_at AS "recordedAt"
-				FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id
+				FROM catalog_event WHERE catalog_file_id = ? AND seq > 1 ORDER BY seq
 				""", file.getId());
 	}
 

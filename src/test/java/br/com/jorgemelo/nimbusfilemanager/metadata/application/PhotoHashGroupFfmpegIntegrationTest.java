@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import static br.com.jorgemelo.nimbusfilemanager.shared.application.constants.ToolFolders.FFMPEG;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -21,8 +19,6 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.PhotoPerceptu
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegPhotoHashProcessRunner;
 import br.com.jorgemelo.nimbusfilemanager.processing.application.ExternalToolGate;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolPaths;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.ToolsLocation;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.WorkspaceLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.ProcessingProperties;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetricsContext;
@@ -35,16 +31,19 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetric
  *
  * <p>
  * Everything else about the group is decided from that count, and a unit test
- * with a stubbed runner can only assume it. Runs where the bundled Windows
- * ffmpeg is present and skips elsewhere, like every other external-process glue;
- * this is the manual/local verification the {@code *ProcessRunner} coverage
- * exclusion refers to.
+ * with a stubbed runner can only assume it. Runs wherever the tools folder holds
+ * an ffmpeg, under the name the application itself would run, and skips
+ * elsewhere, like every other external-process glue; this is the manual/local
+ * verification the {@code *ProcessRunner} coverage exclusion refers to.
  */
 @EnabledIf("ffmpegAvailable")
 class PhotoHashGroupFfmpegIntegrationTest {
 
-	private static final Path FFMPEG_EXECUTABLE = ToolsLocation.of(Path.of(WorkspaceLocation.resolve()), FFMPEG)
-			.resolve("ffmpeg.exe");
+	/**
+	 * Resolved as production resolves it, so the binary is found by its name on
+	 * Linux as well as by {@code ffmpeg.exe} on Windows.
+	 */
+	private static final String FFMPEG_EXECUTABLE = new ExternalToolPaths().ffmpeg();
 
 	/** This test's own accumulator: nothing here is shared with another run. */
 	private final ProcessingMetrics metrics = new ExecutionMetricsContext().processing();
@@ -53,7 +52,9 @@ class PhotoHashGroupFfmpegIntegrationTest {
 	Path tempDir;
 
 	static boolean ffmpegAvailable() {
-		return Files.exists(FFMPEG_EXECUTABLE);
+		// Without an installed copy the answer is the bare command name, which
+		// names no file: the test then skips rather than trust whatever is on PATH.
+		return Files.isRegularFile(Path.of(FFMPEG_EXECUTABLE));
 	}
 
 	/**
@@ -124,7 +125,7 @@ class PhotoHashGroupFfmpegIntegrationTest {
 	private PhotoPerceptualHashService service() {
 		ExternalToolPaths externalToolPaths = mock(ExternalToolPaths.class);
 
-		when(externalToolPaths.ffmpeg()).thenReturn(FFMPEG_EXECUTABLE.toString());
+		when(externalToolPaths.ffmpeg()).thenReturn(FFMPEG_EXECUTABLE);
 
 		WorkspaceManager workspaceManager = mock(WorkspaceManager.class);
 
@@ -145,7 +146,7 @@ class PhotoHashGroupFfmpegIntegrationTest {
 
 	/** A frame of a moving test pattern, so each second is a different picture. */
 	private Path photo(Path destination, String second, String size) throws Exception {
-		List<String> command = new ArrayList<>(List.of(FFMPEG_EXECUTABLE.toString(), "-v", "error", "-y", "-f", "lavfi",
+		List<String> command = new ArrayList<>(List.of(FFMPEG_EXECUTABLE, "-v", "error", "-y", "-f", "lavfi",
 				"-i", "testsrc2=size=" + size + ":rate=30", "-ss", second, "-frames:v", "1", destination.toString()));
 
 		Process process = new ProcessBuilder(command).redirectErrorStream(true).start();

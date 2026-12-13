@@ -4,8 +4,10 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -157,7 +160,83 @@ class InventoryPersistenceServiceTest {
 				InventoryPersistenceAction.UPDATED);
 
 		verify(inventoryCatalogResolver).catalogue(existing, file, metadata);
-		verify(catalogFileRepository).save(existing);
+		verify(catalogFileRepository).saveAndFlush(existing);
+	}
+
+	/**
+	 * A known file whose bytes the reading found different. Rewriting the entry
+	 * from this reading would put metadata of the new bytes beside the digest of
+	 * the old ones; the change goes to the door that records it, through a
+	 * verification, and the entry is left as it was.
+	 */
+	@Test
+	void saveHandsAKnownFileHoldingOtherBytesToVerificationInsteadOfRewritingIt() {
+		Path file = Path.of("C:/input/photo.jpg");
+
+		CatalogFile existing = CatalogFile.builder().id(1L).sha256("old-digest").build();
+
+		MetadataResult metadata = MetadataResult.builder().sha256("new-digest").build();
+
+		when(inventoryCatalogResolver.existing(file, true)).thenReturn(Optional.of(existing));
+
+		var result = service().save(file, metadata, new MetadataOptions(false, true));
+
+		Assertions.assertThat(result.action()).isEqualTo(InventoryPersistenceAction.UPDATED);
+		Assertions.assertThat(existing.getSha256()).isEqualTo("old-digest");
+
+		verify(contentVerificationLauncher).verifyAll(eq(List.of(new ContentSuspect(1L, pathKey(file)))), any(),
+				eq(ExecutionTrigger.TIMER));
+		verify(inventoryCatalogResolver, never()).catalogue(any(), any(), any());
+		verify(catalogFileRepository, never()).saveAndFlush(any());
+	}
+
+	/**
+	 * The same digest again is no change at all, and the entry is refreshed as
+	 * usual: only a digest that disagrees is a question for the content door.
+	 */
+	@Test
+	void saveRefreshesAKnownFileWhoseBytesAreTheOnesOnRecord() {
+		Path file = Path.of("C:/input/photo.jpg");
+
+		CatalogFile existing = CatalogFile.builder().id(1L).sha256("same-digest").build();
+
+		MetadataResult metadata = MetadataResult.builder().sha256("same-digest").build();
+
+		when(inventoryCatalogResolver.existing(file, true)).thenReturn(Optional.of(existing));
+
+		catalogues(existing, file);
+
+		service().save(file, metadata, new MetadataOptions(false, true));
+
+		verify(inventoryCatalogResolver).catalogue(existing, file, metadata);
+		verify(contentVerificationLauncher, never()).verifyAll(any(), any(), any());
+	}
+
+	/**
+	 * A file inserted without the fact that catalogued it is refused when the
+	 * transaction commits, so the fact is written in that transaction - for the
+	 * file just placed, and only for it.
+	 */
+	@Test
+	void saveCataloguesTheFileItInserted() {
+		Path file = Path.of("C:/input/photo.jpg");
+
+		CatalogFile entity = CatalogFiles.at(2L, file);
+
+		MetadataResult metadata = MetadataResult.builder().build();
+
+		when(inventoryCatalogResolver.existing(file, false)).thenReturn(Optional.empty());
+		when(inventoryCatalogResolver.catalogue(null, file, metadata))
+				.thenReturn(new ResolvedCatalogFile(entity, false, true));
+
+		service().save(file, metadata, new MetadataOptions(false, false));
+
+		// The door reads the tables, so what it records has to be there first.
+		InOrder order = inOrder(catalogFileLocationRepository, catalogFileRepository, catalogLifecycleWriter);
+
+		order.verify(catalogFileLocationRepository).saveAll(List.of(entity.getLocation()));
+		order.verify(catalogFileRepository).flush();
+		order.verify(catalogLifecycleWriter).catalogue(eq(List.of(2L)), any());
 	}
 
 	@Test
@@ -344,6 +423,62 @@ class InventoryPersistenceServiceTest {
 		verify(catalogFileRepository).saveAll(List.of(firstEntity, secondEntity));
 	}
 
+	/**
+	 * Every file a batch placed for the first time gets its first fact, in one call
+	 * and in the batch's own transaction; a file already placed is not catalogued
+	 * again.
+	 */
+	@Test
+	void saveOrCacheBatchCataloguesOnlyTheFilesItPlaced() {
+		Path fresh = Path.of("C:/input/fresh.jpg");
+		Path known = Path.of("C:/input/known.jpg");
+
+		CatalogFile freshEntity = CatalogFiles.at(5L, fresh);
+		CatalogFile knownEntity = CatalogFiles.at(6L, known);
+
+		knownEntity.getLocation().setId(6L);
+
+		MetadataResult metadata = MetadataResult.builder().build();
+
+		when(inventoryCatalogResolver.existing(List.of(fresh, known), true)).thenReturn(Map.of(pathKey(known),
+				knownEntity));
+		when(inventoryCatalogResolver.catalogue(null, fresh, metadata))
+				.thenReturn(new ResolvedCatalogFile(freshEntity, false, true));
+		when(inventoryCatalogResolver.catalogue(knownEntity, known, metadata))
+				.thenReturn(new ResolvedCatalogFile(knownEntity, false, false));
+
+		service().saveOrCacheBatch(List.of(scanned(fresh), scanned(known)), new MetadataOptions(false, true),
+				_ -> metadata, context);
+
+		verify(catalogLifecycleWriter).catalogue(eq(List.of(5L)), any());
+	}
+
+	/**
+	 * The batch form of the same refusal: the file whose bytes moved is verified,
+	 * once, together with the ones the stat already made suspect, and its entry
+	 * is not rewritten from a reading of bytes the catalog has not accepted yet.
+	 */
+	@Test
+	void saveOrCacheBatchHandsAKnownFileHoldingOtherBytesToVerification() {
+		Path file = Path.of("C:/input/a.jpg");
+
+		CatalogFile existing = CatalogFile.builder().id(1L).sha256("old-digest").build();
+
+		MetadataResult metadata = MetadataResult.builder().sha256("new-digest").build();
+
+		when(inventoryCatalogResolver.existing(List.of(file), true)).thenReturn(Map.of(pathKey(file), existing));
+
+		var results = service().saveOrCacheBatch(List.of(scanned(file)), new MetadataOptions(false, true),
+				_ -> metadata, context);
+
+		Assertions.assertThat(results.get(0).result().action()).isEqualTo(InventoryPersistenceAction.UPDATED);
+
+		verify(contentVerificationLauncher).verifyAll(eq(List.of(new ContentSuspect(1L, pathKey(file)))), any(),
+				eq(ExecutionTrigger.TIMER));
+		verify(inventoryCatalogResolver, never()).catalogue(any(), any(), any());
+		verify(catalogFileRepository, never()).saveAll(any());
+	}
+
 	@Test
 	void saveOrCacheBatchShouldUpdateExistingFilesWhenForceAnalysisIsEnabled() {
 		Path file = Path.of("C:/input/a.jpg");
@@ -396,7 +531,7 @@ class InventoryPersistenceServiceTest {
 		Assertions.assertThat(results.get(0).result().action())
 				.isEqualTo(InventoryPersistenceAction.REACTIVATED);
 
-		verify(catalogLifecycleWriter).recordPresent(eq(List.of(9L)), any());
+		verify(catalogLifecycleWriter).reappear(eq(List.of(9L)), any());
 	}
 
 	/**
@@ -420,7 +555,7 @@ class InventoryPersistenceServiceTest {
 		service().saveOrCacheBatch(List.of(scanned(file)), new MetadataOptions(false, false),
 				_ -> metadata, context);
 
-		verify(catalogLifecycleWriter, never()).recordPresent(any(), any());
+		verify(catalogLifecycleWriter, never()).reappear(argThat(ids -> ids.contains(4L)), any());
 	}
 
 	@Test
@@ -595,7 +730,7 @@ class InventoryPersistenceServiceTest {
 		Assertions.assertThat(service.save(file, MetadataResult.builder().build(),
 				new MetadataOptions(false, true)).result()).isEqualTo(ProcessResult.ANALYZED);
 
-		verify(catalogFileRepository).save(existing);
+		verify(catalogFileRepository).saveAndFlush(existing);
 	}
 
 	@Test

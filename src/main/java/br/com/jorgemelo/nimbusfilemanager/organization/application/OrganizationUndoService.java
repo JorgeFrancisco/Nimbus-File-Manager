@@ -395,23 +395,22 @@ public class OrganizationUndoService extends LocalizedComponent {
 			throw new IllegalStateException("Movement has no media file: " + movement.getId());
 		}
 
-		// The reversal is a location change like any other, recorded under the identity
-		// its own operation reserved - the fact the original produced is untouched and
-		// stays true.
-		AppliedLocationChange applied = catalogLocationWriter.relocate(new LocationChange(catalogFile.getId(),
-				reversal.catalogFileEventPublicId(), target, source,
-				new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.ORGANIZATION,
-						CatalogEventEvidence.NIMBUS_OPERATION, null)));
+		// The reversal is recorded under the identity its own operation reserved - the
+		// fact the original produced is untouched and stays true. A file the catalog
+		// no longer counted, a quarantined duplicate above all, is put back as well as
+		// moved, and that is one fact rather than two.
+		LocationChange change = new LocationChange(catalogFile.getId(), reversal.catalogEventPublicId(), target,
+				source, new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.ORGANIZATION,
+						CatalogEventEvidence.NIMBUS_OPERATION, null));
+
+		AppliedLocationChange applied = catalogFile.isActive() ? catalogLocationWriter.relocate(change)
+				: catalogLocationWriter.restore(change);
 
 		// The entry still names where the file was before the reversal, and the save
 		// below is a merge that cascades to the placement.
 		catalogFile.getLocation().placedAt(applied.currentPath(), applied.pathKey(), applied.currentFolder());
 
 		catalogFile.setModifiedAt(readLastModifiedTime(source, catalogFile.getModifiedAt()));
-
-		// Restores a quarantined duplicate to ACTIVE; a no-op for an already-active
-		// organization file.
-		catalogFile.markActive();
 
 		catalogFileRepository.save(catalogFile);
 

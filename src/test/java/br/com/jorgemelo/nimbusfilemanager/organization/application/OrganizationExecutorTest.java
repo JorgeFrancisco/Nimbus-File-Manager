@@ -732,7 +732,7 @@ class OrganizationExecutorTest {
 		verify(catalogLocationWriter).relocate(change.capture());
 		verify(movementWriter).markMoved(anyLong(), eq(List.of(interrupted.movementPublicId())));
 
-		Assertions.assertThat(change.getValue().eventId()).isEqualTo(interrupted.catalogFileEventPublicId());
+		Assertions.assertThat(change.getValue().eventId()).isEqualTo(interrupted.catalogEventPublicId());
 	}
 
 	@SuppressWarnings("unchecked")

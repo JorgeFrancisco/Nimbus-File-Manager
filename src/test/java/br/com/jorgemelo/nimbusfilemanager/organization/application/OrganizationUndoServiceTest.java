@@ -151,7 +151,7 @@ class OrganizationUndoServiceTest {
 
 		// The reversing operation settles as itself; the movement it reverses records
 		// that its effect no longer stands, and nothing else about it is rewritten.
-		Assertions.assertThat(change.eventId()).isEqualTo(reversalOf(10L).catalogFileEventPublicId());
+		Assertions.assertThat(change.eventId()).isEqualTo(reversalOf(10L).catalogEventPublicId());
 
 		verify(movementWriter).markMoved(500L, List.of(reversalOf(10L).movementPublicId()));
 		verify(movementWriter).markUndone(List.of(movement.getMovementPublicId()));
@@ -587,9 +587,11 @@ class OrganizationUndoServiceTest {
 		Assertions.assertThat(undo(service(), 1L).moved()).isEqualTo(1);
 
 		// The file is in the analysed set again because it is ACTIVE again, and what
-		// explains that in the history is the reversing operation's own move - no
-		// separate lifecycle write, and no second fact.
-		Assertions.assertThat(catalogFile.getLifecycleStatus()).isEqualTo(LifecycleStatus.ACTIVE);
+		// explains that in the history is the one fact the restore door wrote for
+		// the reversing operation's own move - not a move followed by a lifecycle
+		// write.
+		verify(catalogLocationWriter).restore(any());
+		verify(catalogLocationWriter, never()).relocate(any());
 
 		verify(eligibilityAnnouncer).announce("organization undo");
 	}
@@ -827,6 +829,8 @@ class OrganizationUndoServiceTest {
 	@BeforeEach
 	void thePlacementDoorAnswers() {
 		lenient().when(catalogLocationWriter.relocate(any()))
+				.thenAnswer(invocation -> AppliedLocationChanges.applying(invocation.getArgument(0)));
+		lenient().when(catalogLocationWriter.restore(any()))
 				.thenAnswer(invocation -> AppliedLocationChanges.applying(invocation.getArgument(0)));
 	}
 

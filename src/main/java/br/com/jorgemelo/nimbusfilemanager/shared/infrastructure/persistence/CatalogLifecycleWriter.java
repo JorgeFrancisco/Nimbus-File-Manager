@@ -11,9 +11,11 @@ import org.springframework.stereotype.Repository;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
+import jakarta.persistence.EntityManager;
 
 /**
- * The door for a file the catalog can no longer find.
+ * The doors for the facts about a whole file: that it was catalogued, lost,
+ * removed, met again, or purged.
  *
  * <p>
  * One statement for the whole batch, because a drive going offline takes a
@@ -21,6 +23,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
  * one photo at a time. The identities are minted here rather than by the
  * database: they are UUIDv7, which carry the moment they were made, and the
  * ordering that buys is worth more than saving a round trip.
+ *
+ * <p>
+ * Each door reads the tables directly, so whatever the caller still has pending
+ * through JPA must be flushed first: a file inserted and not yet flushed is a
+ * file the door cannot see.
  */
 @Repository
 public class CatalogLifecycleWriter {
@@ -37,16 +44,46 @@ public class CatalogLifecycleWriter {
 			         NULL, NULL, NULL)::catalog_fact_provenance)
 			""";
 
-	private static final String RECORD_PRESENT = """
-			SELECT record_catalog_files_present(CAST(:catalogFileIds AS bigint[]), CAST(:eventIds AS uuid[]),
+	private static final String CATALOGUE = """
+			SELECT catalogue_catalog_files(CAST(:catalogFileIds AS bigint[]), CAST(:eventIds AS uuid[]),
+			     ROW(CAST(:occurredAt AS timestamptz), CAST(:source AS text), CAST(:evidenceKind AS text),
+			         NULL, NULL, NULL)::catalog_fact_provenance)
+			""";
+
+	private static final String PURGE = """
+			SELECT purge_catalog_files(CAST(:catalogFileIds AS bigint[]), CAST(:eventIds AS uuid[]),
+			     ROW(CAST(:occurredAt AS timestamptz), CAST(:source AS text), CAST(:evidenceKind AS text),
+			         NULL, NULL, NULL)::catalog_fact_provenance)
+			""";
+
+	private static final String REAPPEAR = """
+			SELECT reappear_catalog_files(CAST(:catalogFileIds AS bigint[]), CAST(:eventIds AS uuid[]),
 			     ROW(CAST(:occurredAt AS timestamptz), CAST(:source AS text), CAST(:evidenceKind AS text),
 			         NULL, NULL, NULL)::catalog_fact_provenance)
 			""";
 
 	private final NamedParameterJdbcTemplate jdbcTemplate;
+	private final EntityManager entityManager;
 
-	public CatalogLifecycleWriter(NamedParameterJdbcTemplate jdbcTemplate) {
+	public CatalogLifecycleWriter(NamedParameterJdbcTemplate jdbcTemplate, EntityManager entityManager) {
 		this.jdbcTemplate = jdbcTemplate;
+		this.entityManager = entityManager;
+	}
+
+	/**
+	 * Records that files were catalogued: the first fact of each, saying where it
+	 * was found and what it held. A file inserted without it is refused when its
+	 * transaction commits.
+	 *
+	 * @return how many were catalogued now; one that already has a history is not
+	 * catalogued twice
+	 */
+	public int catalogue(List<Long> catalogFileIds, CatalogFactProvenance provenance) {
+		if (catalogFileIds.isEmpty()) {
+			return 0;
+		}
+
+		return jdbcTemplate.queryForObject(CATALOGUE, parameters(catalogFileIds, provenance), Integer.class);
 	}
 
 	/**
@@ -78,19 +115,52 @@ public class CatalogLifecycleWriter {
 	}
 
 	/**
-	 * Records that files the catalog had lost were met again.
-	 *
-	 * <p>
-	 * Called from the transaction that promoted them, and only for the ones that
-	 * really were promoted: a walk that finds an entry already present reports no
-	 * reappearance and nothing reaches here.
+	 * Records that files the catalog had lost or removed were met again where it
+	 * placed them, and counts them again. The door decides which of them that is
+	 * true of: a file already present is left alone and produces no fact.
 	 */
-	public int recordPresent(List<Long> catalogFileIds, CatalogFactProvenance provenance) {
+	public int reappear(List<Long> catalogFileIds, CatalogFactProvenance provenance) {
 		if (catalogFileIds.isEmpty()) {
 			return 0;
 		}
 
-		return jdbcTemplate.queryForObject(RECORD_PRESENT, parameters(catalogFileIds, provenance), Integer.class);
+		return jdbcTemplate.queryForObject(REAPPEAR, parameters(catalogFileIds, provenance), Integer.class);
+	}
+
+	/**
+	 * Removes files from the catalog for good, after recording that they were
+	 * purged. Everything that cascades from a file goes with it; its history does
+	 * not, and is what remains to say it existed.
+	 *
+	 * <p>
+	 * The only door that removes rows the persistence context may be holding, so
+	 * it settles with the context on both sides: what is pending is written
+	 * first, and what was loaded is forgotten after - an entry for a row that no
+	 * longer exists is one that a later read would return and a later flush would
+	 * fail on.
+	 *
+	 * @return how many were purged now; one already gone is not purged twice
+	 */
+	public int purge(List<Long> catalogFileIds, CatalogFactProvenance provenance) {
+		if (catalogFileIds.isEmpty()) {
+			return 0;
+		}
+
+		// Outside a transaction there is no context to settle with: every read
+		// before and after is a fresh one of its own.
+		boolean holdsAContext = entityManager.isJoinedToTransaction();
+
+		if (holdsAContext) {
+			entityManager.flush();
+		}
+
+		int purged = jdbcTemplate.queryForObject(PURGE, parameters(catalogFileIds, provenance), Integer.class);
+
+		if (holdsAContext) {
+			entityManager.clear();
+		}
+
+		return purged;
 	}
 
 	/**

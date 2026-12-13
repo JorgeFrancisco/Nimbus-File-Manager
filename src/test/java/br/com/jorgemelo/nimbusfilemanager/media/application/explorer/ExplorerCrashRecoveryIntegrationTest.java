@@ -41,6 +41,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
@@ -81,6 +82,9 @@ class ExplorerCrashRecoveryIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -100,7 +104,7 @@ class ExplorerCrashRecoveryIntegrationTest {
 		appSettingService.update(SettingsConstants.WATCH_FOLDER, library.toString(), "system");
 
 		CatalogFile file = CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, before);
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, before);
 
 		Execution rename = execution(before, after);
 
@@ -117,7 +121,7 @@ class ExplorerCrashRecoveryIntegrationTest {
 		Assertions.assertThat(currentPathOf(file)).isEqualTo(PathUtils.normalize(after));
 
 		Assertions.assertThat(factsOf(file)).singleElement()
-				.isEqualTo(Map.of("id", reserved.catalogFileEventPublicId(), "old", PathUtils.normalize(before),
+				.isEqualTo(Map.of("id", reserved.catalogEventPublicId(), "old", PathUtils.normalize(before),
 						"new", PathUtils.normalize(after)));
 
 		Assertions.assertThat(statusOf(file)).isEqualTo(MovementStatus.MOVED.name());
@@ -143,9 +147,9 @@ class ExplorerCrashRecoveryIntegrationTest {
 		appSettingService.update(SettingsConstants.WATCH_FOLDER, library.toString(), "system");
 
 		CatalogFile first = CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
-				catalogFileLocationRepository, before.resolve("a.jpg"));
+				catalogFileLocationRepository, catalogLifecycleWriter, before.resolve("a.jpg"));
 		CatalogFile second = CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
-				catalogFileLocationRepository, before.resolve("b.jpg"));
+				catalogFileLocationRepository, catalogLifecycleWriter, before.resolve("b.jpg"));
 
 		Execution rename = execution(before, after);
 
@@ -161,7 +165,7 @@ class ExplorerCrashRecoveryIntegrationTest {
 
 		catalogMutations.repointFolder(PathUtils.normalize(before), PathUtils.normalize(after),
 				reserved.stream().map(PreparedMovement::catalogFileId).toList(),
-				reserved.stream().map(PreparedMovement::catalogFileEventPublicId).toList(),
+				reserved.stream().map(PreparedMovement::catalogEventPublicId).toList(),
 				new CatalogFactProvenance(Instant.now(), CatalogEventSources.EXPLORER,
 						CatalogEventEvidence.NIMBUS_OPERATION, null));
 
@@ -179,7 +183,7 @@ class ExplorerCrashRecoveryIntegrationTest {
 
 		Assertions.assertThat(List.of(factsOf(first).getFirst().get("id"), factsOf(second).getFirst().get("id")))
 				.containsExactlyInAnyOrderElementsOf(
-						reserved.stream().map(PreparedMovement::catalogFileEventPublicId).toList());
+						reserved.stream().map(PreparedMovement::catalogEventPublicId).toList());
 
 		Assertions.assertThat(statusOf(first)).isEqualTo(MovementStatus.MOVED.name());
 		Assertions.assertThat(statusOf(second)).isEqualTo(MovementStatus.MOVED.name());
@@ -190,8 +194,7 @@ class ExplorerCrashRecoveryIntegrationTest {
 		// This drives the real worker path, which commits: nothing here is undone
 		// by a rollback, and the next case would meet it.
 		jdbcTemplate.update("DELETE FROM movement");
-		jdbcTemplate.update("DELETE FROM catalog_file_event");
-		jdbcTemplate.update("DELETE FROM catalog_file");
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 		jdbcTemplate.update("DELETE FROM execution");
 	}
 
@@ -211,10 +214,11 @@ class ExplorerCrashRecoveryIntegrationTest {
 				file.getId());
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private List<Map<String, Object>> factsOf(CatalogFile file) {
 		return jdbcTemplate.queryForList("""
-				SELECT catalog_file_event_public_id AS id, old_path AS old, new_path AS new
-				FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id
+				SELECT catalog_event_public_id AS id, path_before AS old, path_after AS new
+				FROM catalog_event WHERE catalog_file_id = ? AND seq > 1 ORDER BY seq
 				""", file.getId());
 	}
 }

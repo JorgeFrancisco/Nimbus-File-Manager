@@ -103,7 +103,7 @@ class DuplicateExclusionSchemaIntegrationTest extends SharedPostgresIntegrationT
 
 		judgement(file, 1L);
 
-		update("DELETE FROM catalog_file WHERE id = ?", file);
+		door("purge_catalog_files", file);
 
 		Assertions.assertThat(judgementsAbout(file)).isZero();
 	}
@@ -119,7 +119,7 @@ class DuplicateExclusionSchemaIntegrationTest extends SharedPostgresIntegrationT
 
 		judgement(file, 1L);
 
-		update("UPDATE catalog_file SET lifecycle_status = 'DELETED' WHERE id = ?", file);
+		door("mark_catalog_files_deleted", file);
 
 		Assertions.assertThat(judgementsAbout(file)).isOne();
 	}
@@ -138,7 +138,13 @@ class DuplicateExclusionSchemaIntegrationTest extends SharedPostgresIntegrationT
 				""")).contains("(catalog_file_id, content_revision)");
 	}
 
+	/**
+	 * A file as the catalogue pass leaves one: the row, the place it was found
+	 * at, and the fact that it was catalogued.
+	 */
 	private long catalogFile() throws SQLException {
+		long file;
+
 		try (PreparedStatement statement = connection.prepareStatement("""
 				INSERT INTO catalog_file (catalog_file_public_id, extension, size_bytes, modified_at, file_type,
 						lifecycle_status)
@@ -150,7 +156,27 @@ class DuplicateExclusionSchemaIntegrationTest extends SharedPostgresIntegrationT
 			try (ResultSet rows = statement.executeQuery()) {
 				rows.next();
 
-				return rows.getLong(1);
+				file = rows.getLong(1);
+			}
+		}
+
+		update("INSERT INTO catalog_file_location (catalog_file_id, current_path, path_flavor) VALUES (?, ?, 'POSIX')",
+				file, "/library/" + file + ".jpg");
+
+		door("catalogue_catalog_files", file);
+
+		return file;
+	}
+
+	/** One of the doors that take a set of files and record one fact for each. */
+	private void door(String function, long file) throws SQLException {
+		try (PreparedStatement statement = connection.prepareStatement("SELECT " + function
+				+ "(ARRAY[?]::bigint[], ARRAY[gen_random_uuid()],"
+				+ " ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)::catalog_fact_provenance)")) {
+			statement.setLong(1, file);
+
+			try (ResultSet rows = statement.executeQuery()) {
+				rows.next();
 			}
 		}
 	}

@@ -20,6 +20,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * What a similarity run is about, against a real PostgreSQL: every eligible
@@ -56,6 +57,9 @@ class SimilarityEligibleSelectionIntegrationTest extends SharedPostgresIntegrati
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaFingerprintRepository mediaFingerprintRepository;
@@ -188,7 +192,8 @@ class SimilarityEligibleSelectionIntegrationTest extends SharedPostgresIntegrati
 			file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder(folder)
 					.pathFlavor(PathFlavor.WINDOWS).build());
 
-			CatalogFile saved = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+			CatalogFile saved = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+					catalogLifecycleWriter, file);
 
 			mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(saved.getId())
 					.kind(FingerprintKind.PHOTO_PHASH).algorithm(PHOTO_ALGORITHM).sampleIndex(0).hashBytes(new byte[32])

@@ -21,6 +21,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The folder-exclusion predicate of the similarity count, against a real
@@ -51,6 +52,9 @@ class SimilarityEligibilityExclusionIntegrationTest extends SharedPostgresIntegr
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaFingerprintRepository mediaFingerprintRepository;
@@ -158,7 +162,8 @@ class SimilarityEligibilityExclusionIntegrationTest extends SharedPostgresIntegr
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder(folder)
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		CatalogFile saved = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		CatalogFile saved = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, file);
 
 		mediaFingerprintRepository.saveAll(List.of(MediaFingerprint.builder().catalogFileId(saved.getId()).kind(kind)
 				.algorithm(algorithmOf(kind)).sampleIndex(0).hashBytes(new byte[32]).sampleBytes(new byte[1024])

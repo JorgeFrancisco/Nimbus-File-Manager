@@ -24,6 +24,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The table that will hold what a rebuild still owes, before anything asks it.
@@ -54,6 +55,9 @@ class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTes
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
@@ -123,7 +127,7 @@ class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTes
 
 		taskRepository.saveAndFlush(owed(fileId, FingerprintKind.PHOTO_PHASH, PHOTO_ALGORITHM));
 
-		catalogFileRepository.deleteById(fileId);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, fileId);
 		catalogFileRepository.flush();
 
 		assertThat(taskRepository.countByKindAndAlgorithm(FingerprintKind.PHOTO_PHASH, PHOTO_ALGORITHM)).isZero();
@@ -191,6 +195,7 @@ class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTes
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder("C:/test")
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file).getId();
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file).getId();
 	}
 }

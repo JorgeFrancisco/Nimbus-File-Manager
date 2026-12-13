@@ -15,6 +15,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Runs every {@code @EntityGraph} of the catalog repository against the real
@@ -35,6 +36,9 @@ class CatalogFileEntityGraphIntegrationTest extends SharedPostgresIntegrationTes
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
 	@BeforeEach
 	void seed() {
 		CatalogFile file = CatalogFile.builder().extension("jpg")
@@ -43,7 +47,7 @@ class CatalogFileEntityGraphIntegrationTest extends SharedPostgresIntegrationTes
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(PATH)
 				.currentFolder("D:\\Media").pathFlavor(PathFlavor.WINDOWS).build());
 
-		CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, file);
 	}
 
 	@Test

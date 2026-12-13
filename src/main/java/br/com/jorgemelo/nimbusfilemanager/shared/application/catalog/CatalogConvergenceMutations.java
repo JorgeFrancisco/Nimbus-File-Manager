@@ -63,5 +63,5 @@ public interface CatalogConvergenceMutations {
 	 * would leave a retry unable to recognise its own work.
 	 */
 	int repointFolder(String oldFolder, String newFolder, List<Long> catalogFileIds,
-			List<UUID> catalogFileEventPublicIds, CatalogFactProvenance provenance);
+			List<UUID> catalogEventPublicIds, CatalogFactProvenance provenance);
 }

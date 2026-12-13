@@ -187,7 +187,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 
 		jdbcTemplate.update("""
 				INSERT INTO movement (movement_public_id, execution_id, catalog_file_id, requested_source_path,
-						requested_target_path, status, reason, moved_at, catalog_file_event_public_id, prepared_at)
+						requested_target_path, status, reason, moved_at, catalog_event_public_id, prepared_at)
 				VALUES (?, ?, ?, 'D:\\library\\holiday.jpg', 'D:\\quarantine\\holiday.jpg', 'MOVED', ?, now(),
 						gen_random_uuid(), now())
 				""", movement, execution, file.getId(), reason.name());

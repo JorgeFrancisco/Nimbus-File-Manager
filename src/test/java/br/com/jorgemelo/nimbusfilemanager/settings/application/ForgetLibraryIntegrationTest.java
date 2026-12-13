@@ -28,6 +28,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLo
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -51,6 +52,9 @@ class ForgetLibraryIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MovementRepository movementRepository;
@@ -198,8 +202,9 @@ class ForgetLibraryIntegrationTest extends SharedPostgresIntegrationTest {
 
 		saved.setLocation(CatalogFileLocation.builder().catalogFile(saved).currentPath(file.toString())
 				.currentFolder(file.getParent().toString())
-				.pathFlavor(PathFlavor.WINDOWS).build());
+				.pathFlavor(PathFlavor.of(file)).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, saved);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				saved);
 	}
 }

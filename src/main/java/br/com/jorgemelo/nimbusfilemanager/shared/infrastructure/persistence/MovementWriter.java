@@ -42,20 +42,20 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 public class MovementWriter {
 
 	private static final String PREPARE = """
-			INSERT INTO movement (movement_public_id, execution_id, catalog_file_id, catalog_file_event_public_id,
+			INSERT INTO movement (movement_public_id, execution_id, catalog_file_id, catalog_event_public_id,
 					requested_source_path, requested_target_path, status, reason, prepared_at)
-			SELECT i.movement_public_id, :executionId, i.catalog_file_id, i.catalog_file_event_public_id,
+			SELECT i.movement_public_id, :executionId, i.catalog_file_id, i.catalog_event_public_id,
 			       i.requested_source_path, i.requested_target_path, 'PENDING', i.reason, CURRENT_TIMESTAMP
 			FROM unnest(CAST(:catalogFileIds AS bigint[]), CAST(:movementPublicIds AS uuid[]),
-			     CAST(:catalogFileEventPublicIds AS uuid[]), CAST(:requestedSourcePaths AS text[]),
+			     CAST(:catalogEventPublicIds AS uuid[]), CAST(:requestedSourcePaths AS text[]),
 			     CAST(:requestedTargetPaths AS text[]), CAST(:reasons AS varchar[]))
-			     AS i(catalog_file_id, movement_public_id, catalog_file_event_public_id, requested_source_path,
+			     AS i(catalog_file_id, movement_public_id, catalog_event_public_id, requested_source_path,
 			          requested_target_path, reason)
 			ON CONFLICT (execution_id, catalog_file_id) DO NOTHING
 			""";
 
 	private static final String READ_PREPARED = """
-			SELECT m.id, m.movement_public_id, m.catalog_file_event_public_id, m.catalog_file_id,
+			SELECT m.id, m.movement_public_id, m.catalog_event_public_id, m.catalog_file_id,
 			       m.requested_source_path, m.requested_target_path, m.status
 			FROM movement m
 			WHERE m.execution_id = :executionId
@@ -74,7 +74,7 @@ public class MovementWriter {
 	 * anything moved for exactly this reason.
 	 */
 	private static final String READ_RESERVED = """
-			SELECT m.id, m.movement_public_id, m.catalog_file_event_public_id, m.catalog_file_id,
+			SELECT m.id, m.movement_public_id, m.catalog_event_public_id, m.catalog_file_id,
 			       m.requested_source_path, m.requested_target_path, m.status
 			FROM movement m
 			WHERE m.execution_id = :executionId
@@ -136,7 +136,7 @@ public class MovementWriter {
 		MapSqlParameterSource parameters = new MapSqlParameterSource().addValue("executionId", executionId)
 				.addValue("catalogFileIds", catalogFileIds)
 				.addValue("movementPublicIds", identities(requests.size()))
-				.addValue("catalogFileEventPublicIds", identities(requests.size()))
+				.addValue("catalogEventPublicIds", identities(requests.size()))
 				.addValue("requestedSourcePaths", paths(requests, true))
 				.addValue("requestedTargetPaths", paths(requests, false)).addValue("reasons", reasons(requests));
 
@@ -232,7 +232,7 @@ public class MovementWriter {
 	private static PreparedMovement readPrepared(ResultSet resultSet, int rowNumber) throws SQLException {
 		return new PreparedMovement(resultSet.getLong("id"),
 				resultSet.getObject("movement_public_id", UUID.class),
-				resultSet.getObject("catalog_file_event_public_id", UUID.class),
+				resultSet.getObject("catalog_event_public_id", UUID.class),
 				resultSet.getObject("catalog_file_id", Long.class), resultSet.getString("requested_source_path"),
 				resultSet.getString("requested_target_path"),
 				MovementStatus.valueOf(resultSet.getString("status")));

@@ -28,6 +28,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
@@ -57,6 +58,9 @@ class QuarantineHistoryIntegrationTest extends SharedPostgresIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private ExecutionRepository executionRepository;
 
 	@Autowired
@@ -72,7 +76,8 @@ class QuarantineHistoryIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@BeforeEach
 	void catalogued() {
-		file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, LIBRARY);
+		file = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				LIBRARY);
 	}
 
 	@Test
@@ -98,16 +103,16 @@ class QuarantineHistoryIntegrationTest extends SharedPostgresIntegrationTest {
 		// Each fact under the identity its own operation reserved before the file
 		// moved, and each naming where the file went from and to.
 		Assertions.assertThat(facts()).containsExactly(
-				Map.of("id", removal.catalogFileEventPublicId(), "old", PathUtils.normalize(LIBRARY), "new",
+				Map.of("id", removal.catalogEventPublicId(), "old", PathUtils.normalize(LIBRARY), "new",
 						PathUtils.normalize(QUARANTINE), "source", CatalogEventSources.QUARANTINE, "evidence",
 						CatalogEventEvidence.NIMBUS_OPERATION),
-				Map.of("id", restore.catalogFileEventPublicId(), "old", PathUtils.normalize(QUARANTINE), "new",
+				Map.of("id", restore.catalogEventPublicId(), "old", PathUtils.normalize(QUARANTINE), "new",
 						PathUtils.normalize(LIBRARY), "source", CatalogEventSources.QUARANTINE, "evidence",
 						CatalogEventEvidence.NIMBUS_OPERATION));
 
-		Assertions.assertThat(removal.catalogFileEventPublicId())
+		Assertions.assertThat(removal.catalogEventPublicId())
 				.as("two facts, two identities - neither borrowed from a run").isNotEqualTo(
-						restore.catalogFileEventPublicId());
+						restore.catalogEventPublicId());
 		Assertions.assertThat(removal.movementPublicId()).isNotEqualTo(restore.movementPublicId());
 
 		// The operation that took the file out did take it out. A restore is another
@@ -152,11 +157,12 @@ class QuarantineHistoryIntegrationTest extends SharedPostgresIntegrationTest {
 				String.class, file.getId());
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private List<Map<String, Object>> facts() {
 		return jdbcTemplate.queryForList("""
-				SELECT catalog_file_event_public_id AS id, old_path AS old, new_path AS new, source,
+				SELECT catalog_event_public_id AS id, path_before AS old, path_after AS new, source,
 				       evidence_kind AS evidence
-				FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id
+				FROM catalog_event WHERE catalog_file_id = ? AND seq > 1 ORDER BY seq
 				""", file.getId());
 	}
 

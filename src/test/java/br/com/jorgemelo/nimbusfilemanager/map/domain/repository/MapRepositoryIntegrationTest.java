@@ -24,7 +24,6 @@ import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileCategory;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LocationConfidence;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MediaSubcategory;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
@@ -33,6 +32,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocatio
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.MediaMetadata;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Runtime checks that {@link MapRepository}'s native aggregate queries behave
@@ -52,6 +52,9 @@ class MapRepositoryIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaGeoLocationRepository geoLocationRepository;
@@ -74,8 +77,7 @@ class MapRepositoryIntegrationTest extends SharedPostgresIntegrationTest {
 		// An inactive EXIF media at the busy coordinate must be excluded everywhere.
 		CatalogFile deleted = exif(FileType.PHOTO, -23.55050, -46.63330, LocalDateTime.of(2024, Month.JUNE, 1, 0, 0),
 				null, null);
-		deleted.setLifecycleStatus(LifecycleStatus.DELETED);
-		catalogFileRepository.saveAndFlush(deleted);
+		CatalogFiles.removedSince(catalogLifecycleWriter, deleted, Instant.now());
 
 		// Coordinate-less media resolved only to an administrative region.
 		administrative(FileType.PHOTO, LocalDateTime.of(2023, Month.AUGUST, 1, 0, 0), "BR", "Paraná", "Londrina");
@@ -192,7 +194,8 @@ class MapRepositoryIntegrationTest extends SharedPostgresIntegrationTest {
 				.subcategory(MediaSubcategory.CAMERA).captureDate(captureDate).latitude(latitude).longitude(longitude)
 				.build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 
 	private void resolvePlace(CatalogFile file, String countryCode, String stateName, String cityName) {

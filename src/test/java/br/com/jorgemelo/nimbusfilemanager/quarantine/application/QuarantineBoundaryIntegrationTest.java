@@ -3,7 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.quarantine.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
-import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -18,6 +18,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
@@ -49,6 +50,9 @@ class QuarantineBoundaryIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private CatalogCollectionMutations catalogMutations;
@@ -121,10 +125,7 @@ class QuarantineBoundaryIntegrationTest extends SharedPostgresIntegrationTest {
 	void theRetentionOfMissingFilesStillRemovesOneNothingHolds() {
 		CatalogFile lost = catalogued(LIBRARY.resolve("gone.jpg"));
 
-		jdbcTemplate.update("""
-				UPDATE catalog_file SET lifecycle_status = 'MISSING', lifecycle_changed_at = now() - interval '400 days'
-				 WHERE id = ?
-				""", lost.getId());
+		CatalogFiles.lostSince(catalogLifecycleWriter, lost, Instant.now().minus(Duration.ofDays(400)));
 
 		catalogMutations.purgeMissingBefore(Instant.now().minusSeconds(3600));
 
@@ -138,8 +139,7 @@ class QuarantineBoundaryIntegrationTest extends SharedPostgresIntegrationTest {
 	private CatalogFile quarantined() {
 		CatalogFile file = catalogued(Path.of("Q:", "quarantine", "exec-1", "held.jpg"));
 
-		jdbcTemplate.update("UPDATE catalog_file SET lifecycle_status = 'DELETED', lifecycle_changed_at = ? WHERE id = ?",
-				Timestamp.from(Instant.now().minusSeconds(400L * 24 * 3600)), file.getId());
+		CatalogFiles.removedSince(catalogLifecycleWriter, file, Instant.now().minus(Duration.ofDays(400)));
 
 		jdbcTemplate.update("""
 				INSERT INTO execution (execution_public_id, execution_type, status, created_at, available_at,
@@ -149,7 +149,7 @@ class QuarantineBoundaryIntegrationTest extends SharedPostgresIntegrationTest {
 
 		jdbcTemplate.update("""
 				INSERT INTO movement (movement_public_id, execution_id, catalog_file_id, requested_source_path,
-						requested_target_path, status, reason, moved_at, catalog_file_event_public_id, prepared_at)
+						requested_target_path, status, reason, moved_at, catalog_event_public_id, prepared_at)
 				VALUES (?, (SELECT max(id) FROM execution), ?, ?, ?, 'MOVED', ?, now(), ?, now())
 				""", UUID.randomUUID(), file.getId(), LIBRARY.resolve("held.jpg").toString(),
 				"Q:\\quarantine\\exec-1\\held.jpg", MovementReason.USER_QUARANTINED.name(), UUID.randomUUID());
@@ -162,7 +162,8 @@ class QuarantineBoundaryIntegrationTest extends SharedPostgresIntegrationTest {
 	}
 
 	private CatalogFile catalogued(Path path) {
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, path);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				path);
 	}
 
 	private boolean exists(CatalogFile file) {

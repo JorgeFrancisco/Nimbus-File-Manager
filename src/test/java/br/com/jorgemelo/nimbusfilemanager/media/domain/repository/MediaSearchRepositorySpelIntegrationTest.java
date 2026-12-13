@@ -25,6 +25,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Video;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.FilterBuilder;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * Runtime checks that {@code MediaSearchRepository.search} binds its
@@ -43,6 +44,9 @@ class MediaSearchRepositorySpelIntegrationTest extends SharedPostgresIntegration
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MediaSearchRepository mediaSearchRepository;
@@ -64,7 +68,8 @@ class MediaSearchRepositorySpelIntegrationTest extends SharedPostgresIntegration
 
 		file.setVideo(Video.builder().catalogFile(file).videoCodec("h265").build());
 
-		persisted = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		persisted = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, file);
 	}
 
 	@Test

@@ -12,7 +12,7 @@
 	</parent>
 	<groupId>br.com.jorgemelo</groupId>
 	<artifactId>nimbus-file-manager</artifactId>
-	<version>9.0.1.228</version>
+	<version>10.0.0.229</version>
 	<name>Nimbus File Manager</name>
 	<description>Local-first file management application for continuously inventorying,
     monitoring, enriching, organizing and auditing personal files.</description>
@@ -50,6 +50,15 @@
 		-->
 		<installer.worker.initial-heap>512m</installer.worker.initial-heap>
 		<installer.worker.max-heap>4g</installer.worker.max-heap>
+		<!--
+		     Where the integration tests reach Podman on Windows. The default is the
+		     machine Podman creates first; another machine is -Dpodman.machine=<name>,
+		     and an engine somewhere else - a Linux VM on a host-only network, say - is
+		     -Dpodman.host=tcp://<address>:<port>. The VM case needs an address Windows
+		     reaches directly, because every container publishes a random port there.
+		-->
+		<podman.machine>podman-machine-default</podman.machine>
+		<podman.host>npipe:////./pipe/${podman.machine}</podman.host>
 		<springdoc.version>2.8.14</springdoc.version>
 		<lombok.version>1.18.46</lombok.version>
 		<metadata-extractor.version>2.19.0</metadata-extractor.version>
@@ -174,7 +183,8 @@
 		<!-- Testcontainers: the @SpringBootTest integration tests spin up a throwaway
 		     PostgreSQL container (via @ServiceConnection) instead of a shared external DB,
 		     so each test class is isolated and they can run in parallel. Versions come from
-		     the Spring Boot BOM. Requires Docker on the machine/CI runner. -->
+		     the Spring Boot BOM. Requires a container engine - Podman by default, Docker
+		     with -Dcontainer.engine=docker (see the container-* profiles). -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-testcontainers</artifactId>
@@ -920,6 +930,81 @@
 								</configuration>
 							</execution>
 						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<!--
+		     Which container engine the integration tests drive. Podman is the default;
+		     -Dcontainer.engine=docker hands the choice back to Testcontainers, which finds
+		     Docker on its own, so the docker case needs no profile at all.
+
+		     The default lives in the activation rather than in a <properties> value
+		     because profile activation only sees properties given on the command line:
+		     "!docker" is true both when the property is absent and when it names Podman.
+
+		     Podman is reached through its Docker-compatible API, so all Testcontainers
+		     needs is where that API listens (DOCKER_HOST). Ryuk, the container that
+		     removes the others when the JVM exits, mounts the engine's socket from
+		     inside the Podman machine - a different path from Docker's - and needs
+		     privileges to use it.
+		-->
+		<profile>
+			<id>container-podman-windows</id>
+			<activation>
+				<os>
+					<family>windows</family>
+				</os>
+				<property>
+					<name>container.engine</name>
+					<value>!docker</value>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<environmentVariables>
+								<DOCKER_HOST>${podman.host}</DOCKER_HOST>
+								<!-- The rootful engine's socket, as seen from inside its machine. -->
+								<TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE>/run/podman/podman.sock</TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE>
+								<TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED>true</TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED>
+							</environmentVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+		<profile>
+			<id>container-podman-unix</id>
+			<activation>
+				<os>
+					<family>unix</family>
+				</os>
+				<property>
+					<name>container.engine</name>
+					<value>!docker</value>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<environmentVariables>
+								<!-- Rootless Podman's socket, opened by the podman.socket user unit.
+								     Rootless, Ryuk cannot use that socket from inside its container, so
+								     it stays off. What it would have removed - the shared container,
+								     never stopped by design, and any left by a JVM killed mid-run - all
+								     carry the nimbus-it- prefix TestPostgres gives them, which is what
+								     scripts/test-in-vm removes after a run. -->
+								<DOCKER_HOST>unix://${env.XDG_RUNTIME_DIR}/podman/podman.sock</DOCKER_HOST>
+								<TESTCONTAINERS_RYUK_DISABLED>true</TESTCONTAINERS_RYUK_DISABLED>
+							</environmentVariables>
+						</configuration>
 					</plugin>
 				</plugins>
 			</build>

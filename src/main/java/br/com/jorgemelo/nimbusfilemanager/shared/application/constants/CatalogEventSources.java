@@ -47,6 +47,18 @@ public final class CatalogEventSources {
 	 */
 	public static final String RECONCILE = "RECONCILE";
 
+	/**
+	 * The catalog's own retention: a file missing for longer than the window it
+	 * keeps such files for, forgotten for good.
+	 */
+	public static final String RETENTION = "RETENTION";
+
+	/**
+	 * A library the user switched away from or cleared, whose files the catalog
+	 * forgets with it.
+	 */
+	public static final String LIBRARY = "LIBRARY";
+
 	private CatalogEventSources() {
 	}
 }

@@ -1,6 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.duplicate.application;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 import jakarta.persistence.EntityManager;
@@ -57,6 +59,9 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private CatalogCollectionMutations catalogMutations;
@@ -124,10 +129,7 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 		entityManager.flush();
 		entityManager.clear();
 
-		jdbcTemplate.update("""
-				UPDATE catalog_file SET lifecycle_status = 'MISSING', lifecycle_changed_at = now() - interval '400 days'
-				 WHERE id = ?
-				""", lost.getId());
+		CatalogFiles.lostSince(catalogLifecycleWriter, lost, SEEN_AT.minus(Duration.ofDays(400)));
 
 		Assertions.assertThat(catalogMutations.purgeMissingBefore(SEEN_AT)).isOne();
 
@@ -208,7 +210,7 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 		entityManager.flush();
 		entityManager.clear();
 
-		jdbcTemplate.update("DELETE FROM catalog_file WHERE id = ?", photo.getId());
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, photo.getId());
 
 		Assertions.assertThat(judgementsAbout(photo)).isZero();
 		Assertions.assertThat(orphanedJudgements()).isZero();
@@ -216,32 +218,20 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 
 	/**
 	 * What quarantine intake does to the catalog: the placement moves and the
-	 * entry is counted as removed. The movement and the bytes on disk belong to
-	 * the operation rather than to what is being proved here.
+	 * entry is counted as removed, as one fact. The movement and the bytes on disk
+	 * belong to the operation rather than to what is being proved here.
 	 */
 	private void quarantine(CatalogFile photo, Path from, Path to) {
-		CatalogFile held = reload(photo);
+		catalogLocationWriter.quarantine(change(reload(photo), from, to));
 
-		relocate(held, from, to);
-
-		held.markDeleted();
-
-		catalogFileRepository.save(held);
-
-		learn(held);
+		learn(reload(photo));
 	}
 
-	/** And the way back, which is the same three statements reversed. */
+	/** And the way back, which is the same fact reversed. */
 	private void restore(CatalogFile photo, Path from, Path to) {
-		CatalogFile back = reload(photo);
+		catalogLocationWriter.restore(change(reload(photo), from, to));
 
-		relocate(back, from, to);
-
-		back.markActive();
-
-		catalogFileRepository.save(back);
-
-		learn(back);
+		learn(reload(photo));
 	}
 
 	/**
@@ -256,10 +246,9 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 				.isEqualTo(ContentOutcome.ALREADY_CONVERGED);
 	}
 
-	private void relocate(CatalogFile file, Path from, Path to) {
-		catalogLocationWriter.relocate(new LocationChange(file.getId(), UuidV7.generate(), from, to,
-				new CatalogFactProvenance(SEEN_AT, CatalogEventSources.QUARANTINE,
-						CatalogEventEvidence.NIMBUS_OPERATION, null)));
+	private LocationChange change(CatalogFile file, Path from, Path to) {
+		return new LocationChange(file.getId(), UuidV7.generate(), from, to, new CatalogFactProvenance(SEEN_AT,
+				CatalogEventSources.QUARANTINE, CatalogEventEvidence.NIMBUS_OPERATION, null));
 	}
 
 	/**
@@ -282,7 +271,7 @@ class DuplicateExclusionSurvivalIntegrationTest extends SharedPostgresIntegratio
 				.sizeBytes(1024L).fileType(FileType.PHOTO).lifecycleStatus(LifecycleStatus.ACTIVE).sha256(BYTES)
 				.modifiedAt(Instant.EPOCH).importedAt(Instant.EPOCH).build();
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
 				CatalogFiles.located(file, path));
 	}
 

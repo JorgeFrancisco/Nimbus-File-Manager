@@ -31,6 +31,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLo
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The purge is the one of these four that cannot be undone.
@@ -78,6 +79,9 @@ class CatalogPurgeFencingIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private MovementRepository movementRepository;
@@ -218,7 +222,8 @@ class CatalogPurgeFencingIntegrationTest extends SharedPostgresIntegrationTest {
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder("C:/test")
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 
 	private Movement movedBySomeEarlierRun(CatalogFile file) {

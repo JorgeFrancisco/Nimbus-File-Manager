@@ -24,6 +24,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -54,6 +55,9 @@ class DuplicateExclusionContentRevisionIntegrationTest extends SharedPostgresInt
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private DuplicateExclusionService duplicateExclusionService;
 
 	@Autowired
@@ -73,7 +77,7 @@ class DuplicateExclusionContentRevisionIntegrationTest extends SharedPostgresInt
 				.sizeBytes(1024L).fileType(FileType.PHOTO).lifecycleStatus(LifecycleStatus.ACTIVE).sha256(JUDGED)
 				.modifiedAt(Instant.EPOCH).importedAt(Instant.EPOCH).build();
 
-		photo = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+		photo = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
 				CatalogFiles.located(file, library.resolve("photo.jpg")));
 	}
 

@@ -42,6 +42,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLo
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
@@ -72,6 +73,9 @@ class UndoCrashRecoveryIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private PlatformTransactionManager transactionManager;
@@ -105,7 +109,7 @@ class UndoCrashRecoveryIntegrationTest {
 		appSettingService.update(SettingsConstants.WATCH_FOLDER, library.toString(), "system");
 
 		CatalogFile file = CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, organised);
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, organised);
 
 		Execution organisation = execution(ExecutionType.ORGANIZATION, ExecutionStatus.FINISHED, library,
 				organised.getParent());
@@ -133,7 +137,7 @@ class UndoCrashRecoveryIntegrationTest {
 		// The fact carries the identity reserved before any of it happened, so the
 		// history reads as one undo that took two attempts rather than as two undos.
 		Assertions.assertThat(factsOf(file)).singleElement()
-				.isEqualTo(Map.of("id", reversal.catalogFileEventPublicId(), "type", "MOVED", "old",
+				.isEqualTo(Map.of("id", reversal.catalogEventPublicId(), "type", "MOVED", "old",
 						PathUtils.normalize(organised), "new", PathUtils.normalize(original)));
 
 		Assertions.assertThat(statusOf(reversal.movementPublicId())).as("the reversal settled under its own identity")
@@ -150,8 +154,7 @@ class UndoCrashRecoveryIntegrationTest {
 		// This drives the real worker path, which commits: nothing here is undone
 		// by a rollback, and the next case would meet it.
 		jdbcTemplate.update("DELETE FROM movement");
-		jdbcTemplate.update("DELETE FROM catalog_file_event");
-		jdbcTemplate.update("DELETE FROM catalog_file");
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 		jdbcTemplate.update("DELETE FROM execution");
 	}
 
@@ -163,7 +166,7 @@ class UndoCrashRecoveryIntegrationTest {
 
 	private Movement moved(Execution execution, CatalogFile file, Path source, Path target) {
 		return movementRepository.saveAndFlush(Movement.builder().execution(execution).catalogFile(file)
-				.movementPublicId(UUID.randomUUID()).catalogFileEventPublicId(UUID.randomUUID())
+				.movementPublicId(UUID.randomUUID()).catalogEventPublicId(UUID.randomUUID())
 				.requestedSourcePath(PathUtils.normalize(source)).requestedTargetPath(PathUtils.normalize(target))
 				.status(MovementStatus.MOVED).reason(MovementReason.NONE).movedAt(Instant.now()).build());
 	}
@@ -178,10 +181,11 @@ class UndoCrashRecoveryIntegrationTest {
 				movementPublicId);
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private List<Map<String, Object>> factsOf(CatalogFile file) {
 		return jdbcTemplate.queryForList("""
-				SELECT catalog_file_event_public_id AS id, event_type AS type, old_path AS old, new_path AS new
-				FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id
+				SELECT catalog_event_public_id AS id, event_type AS type, path_before AS old, path_after AS new
+				FROM catalog_event WHERE catalog_file_id = ? AND seq > 1 ORDER BY seq
 				""", file.getId());
 	}
 }

@@ -45,12 +45,13 @@ class ConversionCommitServiceTest {
 	private final ProcessingMetrics metrics = new ExecutionMetricsContext().processing();
 
 	/**
-	 * A real directory, because a prepared movement carries paths that other
-	 * capabilities normalise and act on - a relative one would resolve against the
-	 * project itself.
+	 * A real directory, because the catalogued file and a prepared movement carry
+	 * paths that other capabilities normalise and act on - a drive literal is a
+	 * relative path on Linux and would resolve against the project itself. Static,
+	 * so it is in place before the fields below are initialised.
 	 */
 	@TempDir
-	Path tempDir;
+	static Path root;
 
 	private final ConversionFilePlacement conversionFilePlacement = mock(ConversionFilePlacement.class);
 	private final QuarantineIntakeService quarantineIntakeService = mock(QuarantineIntakeService.class);
@@ -64,10 +65,10 @@ class ConversionCommitServiceTest {
 	private final ConversionOptions options = ConversionOptions.defaults();
 
 	private final Execution execution = mock(Execution.class);
-	private final Path source = Path.of("D:", "library", "clip.mp4");
-	private final Path converted = Path.of("D:", "workspace", "conversion", "clip.mp4");
-	private final Path placed = Path.of("D:", "library", "clip (H.265).mp4");
-	private final Path quarantineRoot = Path.of("D:", "trash");
+	private final Path source = root.resolve("library").resolve("clip.mp4");
+	private final Path converted = root.resolve("workspace").resolve("conversion").resolve("clip.mp4");
+	private final Path placed = root.resolve("library").resolve("clip (H.265).mp4");
+	private final Path quarantineRoot = root.resolve("trash");
 
 	/**
 	 * Catalogued and placed, because the commit reads where the original is to
@@ -101,7 +102,7 @@ class ConversionCommitServiceTest {
 
 	@Test
 	void quarantinesTheOriginalOnlyAfterTheConvertedFileIsInPlaceAndThenTakesItsName() throws Exception {
-		Path renamed = Path.of("D:", "library", "clip.mp4");
+		Path renamed = root.resolve("library").resolve("clip.mp4");
 
 		when(conversionFilePlacement.place(converted, source, options, execution.getId())).thenReturn(placement(placed));
 		// The movement is minted inside the commit, so a stub cannot name the instance:
@@ -166,8 +167,8 @@ class ConversionCommitServiceTest {
 	 */
 	@Test
 	void handsTheIntakeTheOperationItReservedAndAbidesByARefusal() throws Exception {
-		PreparedMovement settled = PreparedMovements.settled(1L, file.getId(), tempDir.resolve("clip.mp4"),
-				tempDir.resolve("trash").resolve("7__clip.mp4"));
+		PreparedMovement settled = PreparedMovements.settled(1L, file.getId(), root.resolve("clip.mp4"),
+				root.resolve("trash").resolve("7__clip.mp4"));
 
 		when(conversionFilePlacement.place(converted, source, options, execution.getId()))
 				.thenReturn(placement(placed));

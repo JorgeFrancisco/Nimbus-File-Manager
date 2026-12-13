@@ -79,7 +79,7 @@ public class ExplorerRenamePersistence {
 	 * @return whether a catalogued file was repointed
 	 */
 	@Transactional
-	public boolean rename(Path source, Path target, UUID catalogFileEventPublicId, MoveBaseline moved) {
+	public boolean rename(Path source, Path target, UUID catalogEventPublicId, MoveBaseline moved) {
 		Optional<CatalogFile> stored = catalogFileLocationRepository.findPresentByPath(PathUtils.normalize(source),
 				PathFlavor.of(source).name());
 
@@ -90,7 +90,7 @@ public class ExplorerRenamePersistence {
 		CatalogFile file = stored.get();
 
 		AppliedLocationChange applied = catalogLocationWriter
-				.rename(new LocationChange(file.getId(), catalogFileEventPublicId, source, target,
+				.rename(new LocationChange(file.getId(), catalogEventPublicId, source, target,
 						new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.EXPLORER,
 								CatalogEventEvidence.NIMBUS_OPERATION, null)));
 

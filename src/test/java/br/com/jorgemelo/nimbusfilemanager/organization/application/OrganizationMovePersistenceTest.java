@@ -91,7 +91,7 @@ class OrganizationMovePersistenceTest {
 
 		verify(catalogLocationWriter).relocate(change.capture());
 
-		assertThat(change.getValue().eventId()).isEqualTo(operation.catalogFileEventPublicId());
+		assertThat(change.getValue().eventId()).isEqualTo(operation.catalogEventPublicId());
 		assertThat(change.getValue().catalogFileId()).isEqualTo(7L);
 		assertThat(change.getValue().expectedCurrentPath()).isEqualTo(source);
 		assertThat(change.getValue().newPath()).isEqualTo(target);

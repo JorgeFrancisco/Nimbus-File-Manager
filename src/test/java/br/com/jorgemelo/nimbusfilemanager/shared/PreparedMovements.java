@@ -103,8 +103,8 @@ public final class PreparedMovements {
 	 * follow it through the door and back.
 	 */
 	public static PreparedMovement pending(long id, Long catalogFileId, Path source, Path target,
-			UUID catalogFileEventPublicId) {
-		return new PreparedMovement(id, UuidV7.generate(), catalogFileEventPublicId, catalogFileId, real(source),
+			UUID catalogEventPublicId) {
+		return new PreparedMovement(id, UuidV7.generate(), catalogEventPublicId, catalogFileId, real(source),
 				real(target), MovementStatus.PENDING);
 	}
 

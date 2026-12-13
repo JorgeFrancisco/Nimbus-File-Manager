@@ -75,7 +75,6 @@ public class CatalogFileLocationMapper {
 			return;
 		}
 
-		location.setPathFlavor(PathFlavor.of(file));
 		location.setUpdatedAt(Instant.now(clock));
 	}
 }

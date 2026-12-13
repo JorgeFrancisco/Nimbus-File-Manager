@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -138,17 +139,25 @@ public class InventoryPersistenceService {
 
 			MetadataResult metadata = metadataSupplier.get();
 
+			if (holdsOtherBytes(existing, metadata)) {
+				ContentSuspect suspect = new ContentSuspect(existing.getId(), PathUtils.normalize(file));
+
+				writeTransaction.executeWithoutResult(_ -> requestVerification(List.of(suspect)));
+
+				return new InventoryPersistenceResult(ProcessResult.ANALYZED, InventoryPersistenceAction.UPDATED);
+			}
+
 			boolean reactivated = inventoryCatalogResolver.catalogue(existing, file, metadata).reactivated();
 
+			// The promotion and its fact are one write: the door that counts the file
+			// again is the one that says so.
 			writeTransaction.executeWithoutResult(_ -> {
-				catalogFileRepository.save(existing);
+				catalogFileRepository.saveAndFlush(existing);
 
-				placeNewlyCatalogued(List.of(existing));
+				recordReappearance(reactivated ? List.of(existing) : List.of());
 			});
 
 			resolveLocationsQuietly(List.of(existing));
-
-			recordReappearance(reactivated ? List.of(existing) : List.of());
 
 			return new InventoryPersistenceResult(ProcessResult.ANALYZED, actionOf(reactivated));
 		}).orElseGet(() -> {
@@ -164,7 +173,12 @@ public class InventoryPersistenceService {
 			writeTransaction.executeWithoutResult(_ -> {
 				catalogFileRepository.save(entity);
 
-				placeNewlyCatalogued(List.of(entity));
+				List<CatalogFile> catalogued = placeNewlyCatalogued(List.of(entity));
+
+				// The door reads the tables, not the persistence context.
+				catalogFileRepository.flush();
+
+				recordCatalogued(catalogued);
 			});
 
 			resolveLocationsQuietly(List.of(entity));
@@ -259,9 +273,13 @@ public class InventoryPersistenceService {
 		// behind requests about a state nothing confirmed. This is the same boundary
 		// the reconcile already uses for the identical decision.
 		List<InventoryBatchItemResult> results = writeTransaction.execute(_ -> {
-			requestVerification(cacheCheck.suspects());
+			List<ContentSuspect> changed = new ArrayList<>();
 
-			return persist(files, options, cachedKeys, extracted);
+			List<InventoryBatchItemResult> persisted = persist(files, options, cachedKeys, extracted, changed);
+
+			requestVerification(suspectsOf(cacheCheck.suspects(), changed));
+
+			return persisted;
 		});
 
 		executionPhaseTimings.addNanos(ExecutionPhaseType.PERSISTENCE, System.nanoTime() - persistenceStart);
@@ -291,6 +309,38 @@ public class InventoryPersistenceService {
 	 */
 	private void requestVerification(List<ContentSuspect> suspects) {
 		contentVerificationLauncher.verifyAll(suspects, Instant.now(clock), ExecutionTrigger.TIMER);
+	}
+
+	/**
+	 * The files the stat already made suspect and the ones whose bytes the reading
+	 * found different, each once: a file can be both, and is verified once.
+	 */
+	private static List<ContentSuspect> suspectsOf(List<ContentSuspect> byStat, List<ContentSuspect> byDigest) {
+		Map<Long, ContentSuspect> suspects = new LinkedHashMap<>();
+
+		for (ContentSuspect suspect : byStat) {
+			suspects.putIfAbsent(suspect.catalogFileId(), suspect);
+		}
+
+		for (ContentSuspect suspect : byDigest) {
+			suspects.putIfAbsent(suspect.catalogFileId(), suspect);
+		}
+
+		return List.copyOf(suspects.values());
+	}
+
+	/**
+	 * Whether the reading found other bytes than the catalog records for this
+	 * file. Not the walk's to settle: a change of content is a fact with a door
+	 * of its own, which clears what was derived from the old bytes and refuses an
+	 * observation somebody else already overtook. The walk hands the file to that
+	 * door through a verification, and writes nothing about it meanwhile -
+	 * metadata read from the new bytes beside a digest of the old ones would be a
+	 * catalog that is wrong rather than one that is behind.
+	 */
+	private static boolean holdsOtherBytes(CatalogFile existing, MetadataResult metadata) {
+		return existing.getSha256() != null && metadata.getSha256() != null
+				&& !existing.getSha256().equals(metadata.getSha256());
 	}
 
 	/**
@@ -401,7 +451,7 @@ public class InventoryPersistenceService {
 	}
 
 	private List<InventoryBatchItemResult> persist(List<Path> files, MetadataOptions options,
-			Set<String> cachedKeys, List<Outcome<Path, MetadataResult>> extracted) {
+			Set<String> cachedKeys, List<Outcome<Path, MetadataResult>> extracted, List<ContentSuspect> changed) {
 		Map<Path, Outcome<Path, MetadataResult>> outcomeByPath = new HashMap<>();
 
 		for (Outcome<Path, MetadataResult> outcome : extracted) {
@@ -431,7 +481,7 @@ public class InventoryPersistenceService {
 				} else if (outcome.failed()) {
 					results.add(InventoryBatchItemResult.error(file, outcome.error()));
 				} else {
-					results.add(persistExtracted(file, existing, outcome.value(), toPersist, reappeared));
+					results.add(persistExtracted(file, existing, outcome.value(), toPersist, reappeared, changed));
 				}
 			}
 		}
@@ -439,7 +489,12 @@ public class InventoryPersistenceService {
 		if (!toPersist.isEmpty()) {
 			catalogFileRepository.saveAll(toPersist);
 
-			placeNewlyCatalogued(toPersist);
+			List<CatalogFile> catalogued = placeNewlyCatalogued(toPersist);
+
+			// The doors below read the tables, not the persistence context.
+			catalogFileRepository.flush();
+
+			recordCatalogued(catalogued);
 
 			recordReappearance(reappeared);
 
@@ -471,8 +526,15 @@ public class InventoryPersistenceService {
 		return inventoryCatalogResolver.existing(wanted, options.forceAnalysis());
 	}
 
-	private InventoryBatchItemResult persistExtracted(Path file, CatalogFile existing,
-			MetadataResult metadata, List<CatalogFile> toPersist, List<CatalogFile> reappeared) {
+	private InventoryBatchItemResult persistExtracted(Path file, CatalogFile existing, MetadataResult metadata,
+			List<CatalogFile> toPersist, List<CatalogFile> reappeared, List<ContentSuspect> changed) {
+		if (existing != null && holdsOtherBytes(existing, metadata)) {
+			changed.add(new ContentSuspect(existing.getId(), PathUtils.normalize(file)));
+
+			return InventoryBatchItemResult.of(file,
+					new InventoryPersistenceResult(ProcessResult.ANALYZED, InventoryPersistenceAction.UPDATED));
+		}
+
 		if (existing != null) {
 			boolean reactivated = inventoryCatalogResolver.catalogue(existing, file, metadata).reactivated();
 
@@ -495,22 +557,28 @@ public class InventoryPersistenceService {
 	}
 
 	/**
-	 * A file the catalog had lost and has just met again, said out loud.
-	 *
-	 * <p>
-	 * Written here rather than where the entry is promoted, because this is the
-	 * transaction the promotion commits in and the two have to arrive together. The
+	 * The first fact of every file this pass catalogued: where it was found and
+	 * what it held. In the transaction that inserted them, which is the only place
+	 * the database accepts it from - a file that reaches commit without it is
+	 * refused.
+	 */
+	private void recordCatalogued(List<CatalogFile> catalogued) {
+		catalogLifecycleWriter.catalogue(catalogued.stream().map(CatalogFile::getId).toList(), walkProvenance());
+	}
+
+	/**
+	 * A file the catalog had lost and has just met again, counted again and said
+	 * out loud by the same door, in the transaction of the pass that met it. The
 	 * evidence is exactly what a walk establishes and no more: there was a file at
 	 * the place the catalog expected one.
 	 */
 	private void recordReappearance(List<CatalogFile> reappeared) {
-		if (reappeared.isEmpty()) {
-			return;
-		}
+		catalogLifecycleWriter.reappear(reappeared.stream().map(CatalogFile::getId).toList(), walkProvenance());
+	}
 
-		catalogLifecycleWriter.recordPresent(reappeared.stream().map(CatalogFile::getId).toList(),
-				new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.INVENTORY,
-						CatalogEventEvidence.PATH_FOUND, null));
+	private CatalogFactProvenance walkProvenance() {
+		return new CatalogFactProvenance(Instant.now(clock), CatalogEventSources.INVENTORY,
+				CatalogEventEvidence.PATH_FOUND, null);
 	}
 
 	/**
@@ -543,13 +611,15 @@ public class InventoryPersistenceService {
 	 * for the same reason the files above are: a library is catalogued in
 	 * thousands.
 	 */
-	private void placeNewlyCatalogued(List<CatalogFile> catalogued) {
+	private List<CatalogFile> placeNewlyCatalogued(List<CatalogFile> catalogued) {
 		List<CatalogFileLocation> placements = catalogued.stream().map(CatalogFile::getLocation)
 				.filter(placement -> placement != null && placement.getId() == null).toList();
 
 		if (!placements.isEmpty()) {
 			catalogFileLocationRepository.saveAll(placements);
 		}
+
+		return placements.stream().map(CatalogFileLocation::getCatalogFile).toList();
 	}
 
 	/**

@@ -1,12 +1,13 @@
 package br.com.jorgemelo.nimbusfilemanager.settings.application;
 
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -15,12 +16,13 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
-import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.EligibilityAnnouncer;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.SimilarityPurgeWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.catalog.CollectionCatalogMutations;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,6 +47,9 @@ class LibraryCatalogCleanupServiceTest {
 	private CatalogLocationWriter catalogLocationWriter;
 
 	@Mock
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Mock
 	private SimilarityPurgeWriter similarityPurgeWriter;
 
 	@Test
@@ -55,7 +60,7 @@ class LibraryCatalogCleanupServiceTest {
 		Path nestedDir = Files.createDirectories(cache.resolve("2024"));
 		Path nestedThumb = Files.writeString(nestedDir.resolve("b.webp"), "y");
 
-		when(catalogFileRepository.deleteWithinLibrary(anyString(), anyString())).thenReturn(42);
+		when(catalogLifecycleWriter.purge(any(), any())).thenReturn(42);
 		when(workspaceManager.getWorkspacePath()).thenReturn(workspace);
 		when(workspaceManager.resolve("cache", "thumbnails")).thenReturn(cache);
 
@@ -73,7 +78,7 @@ class LibraryCatalogCleanupServiceTest {
 	void clearShouldSkipCacheWipeWhenCacheIsOutsideWorkspace() {
 		Path workspace = tempDir.resolve("workspace");
 
-		when(catalogFileRepository.deleteWithinLibrary(anyString(), anyString())).thenReturn(0);
+		when(catalogLifecycleWriter.purge(any(), any())).thenReturn(0);
 		when(workspaceManager.getWorkspacePath()).thenReturn(workspace);
 		when(workspaceManager.resolve("cache", "thumbnails")).thenReturn(tempDir.resolve("outside"));
 
@@ -94,7 +99,7 @@ class LibraryCatalogCleanupServiceTest {
 		Path cluster = Files.createDirectories(cache.resolve("cluster"));
 		Path data = Files.writeString(cluster.resolve("PG_VERSION"), "17");
 
-		when(catalogFileRepository.deleteWithinLibrary(anyString(), anyString())).thenReturn(7);
+		when(catalogLifecycleWriter.purge(any(), any())).thenReturn(7);
 		when(workspaceManager.getWorkspacePath()).thenReturn(workspace);
 		when(workspaceManager.resolve("cache", "thumbnails")).thenReturn(cache);
 
@@ -110,7 +115,7 @@ class LibraryCatalogCleanupServiceTest {
 	 */
 	@Test
 	void clearShouldAskForOneRegroupWhenRowsWereReallyForgotten() {
-		when(catalogFileRepository.deleteWithinLibrary(anyString(), anyString())).thenReturn(7);
+		when(catalogLifecycleWriter.purge(any(), any())).thenReturn(7);
 		when(workspaceManager.getWorkspacePath()).thenReturn(tempDir);
 		when(workspaceManager.resolve("cache", "thumbnails")).thenReturn(tempDir.resolve("cache"));
 
@@ -122,7 +127,7 @@ class LibraryCatalogCleanupServiceTest {
 	/** A root nothing was catalogued under leaves nothing to bring up to date. */
 	@Test
 	void clearShouldAskForNothingWhenNoRowWasForgotten() {
-		when(catalogFileRepository.deleteWithinLibrary(anyString(), anyString())).thenReturn(0);
+		when(catalogLifecycleWriter.purge(any(), any())).thenReturn(0);
 		when(workspaceManager.getWorkspacePath()).thenReturn(tempDir);
 		when(workspaceManager.resolve("cache", "thumbnails")).thenReturn(tempDir.resolve("cache"));
 
@@ -134,7 +139,8 @@ class LibraryCatalogCleanupServiceTest {
 	private LibraryCatalogCleanupService service() {
 		return new LibraryCatalogCleanupService(
 				new CollectionCatalogMutations(catalogFileRepository, catalogFileLocationRepository,
-						catalogLocationWriter, similarityPurgeWriter, eligibilityAnnouncer), workspaceManager,
-				eligibilityAnnouncer);
+						catalogLocationWriter, catalogLifecycleWriter, similarityPurgeWriter, eligibilityAnnouncer,
+						Clock.systemDefaultZone()),
+				workspaceManager, eligibilityAnnouncer);
 	}
 }

@@ -22,6 +22,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Movement;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 
@@ -56,25 +57,34 @@ class CatalogCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private MovementRepository movementRepository;
 
 	@Autowired
 	private ExecutionRepository executionRepository;
 
 	/**
-	 * The retention purge. What it removes is gone for good, so the row on the
-	 * near side of the cutoff surviving is the whole point of the boundary.
+	 * What the retention purge takes. Whatever it names is gone for good, so the
+	 * file on the near side of the cutoff staying out is the whole point of the
+	 * boundary.
 	 */
 	@Test
-	void thePurgeRemovesWhatWentMissingBeforeTheCutoffAndKeepsTheRest() {
+	void thePurgeTakesWhatWentMissingBeforeTheCutoffAndNothingAfterIt() {
 		Long overdue = missingSince(WELL_BEFORE).getId();
-		Long recent = missingSince(WELL_AFTER).getId();
 
-		int removed = catalogFileRepository.deleteMissingBefore(CUTOFF);
+		missingSince(WELL_AFTER);
 
-		Assertions.assertThat(removed).isEqualTo(1);
-		Assertions.assertThat(catalogFileRepository.findById(overdue)).isEmpty();
-		Assertions.assertThat(catalogFileRepository.findById(recent)).isPresent();
+		Assertions.assertThat(catalogFileRepository.findIdsMissingBefore(CUTOFF)).containsExactly(overdue);
+	}
+
+	/** Missing exactly at the cutoff is not missing before it. */
+	@Test
+	void aFileMissingSinceTheCutoffItselfIsNotYetThePurges() {
+		missingSince(CUTOFF);
+
+		Assertions.assertThat(catalogFileRepository.findIdsMissingBefore(CUTOFF)).isEmpty();
 	}
 
 	/**
@@ -83,11 +93,20 @@ class CatalogCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	 */
 	@Test
 	void thePurgeLeavesAnActiveFileAloneEvenWhenItsStampIsOld() {
-		Long active = catalogued("ativo.jpg", LifecycleStatus.ACTIVE, WELL_BEFORE).getId();
+		catalogued("ativo.jpg", LifecycleStatus.ACTIVE, WELL_BEFORE);
 
-		catalogFileRepository.deleteMissingBefore(CUTOFF);
+		Assertions.assertThat(catalogFileRepository.findIdsMissingBefore(CUTOFF)).isEmpty();
+	}
 
-		Assertions.assertThat(catalogFileRepository.findById(active)).isPresent();
+	/**
+	 * Nor is a file the user removed: its removal belongs to the quarantine
+	 * retention, which also clears the bytes and the movement.
+	 */
+	@Test
+	void thePurgeLeavesARemovedFileToTheQuarantineRetention() {
+		catalogued("removido.jpg", LifecycleStatus.DELETED, WELL_BEFORE);
+
+		Assertions.assertThat(catalogFileRepository.findIdsMissingBefore(CUTOFF)).isEmpty();
 	}
 
 	/**
@@ -169,7 +188,8 @@ class CatalogCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(folder + backslash() + name)
 				.currentFolder(folder).pathFlavor(PathFlavor.WINDOWS).build());
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 
 	private Movement quarantined(String name, Instant movedAt) {

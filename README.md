@@ -162,7 +162,8 @@ Requirements:
 
 - Java 25
 - Maven 3.9+
-- Docker (only for the integration tests, which use Testcontainers - the app itself does not need it)
+- Podman (default) or Docker, only for the integration tests, which use Testcontainers - the app
+  itself does not need either. See [Choosing the container engine](#choosing-the-container-engine).
 - FFmpeg and FFprobe, for video conversion, video thumbnails and perceptual hashing. Nothing to do
   on Windows, where the application installs them on the first start that finds them missing; on
   Linux and macOS install them with the package manager. See [External Tools](#external-tools).
@@ -361,11 +362,51 @@ The commands in this section are destructive. Run them as `postgres` or another 
 
 The `@SpringBootTest` integration tests start throwaway PostgreSQL containers via
 Testcontainers (`@ServiceConnection`), so **no manual test database is required** - only
-a running Docker engine. They run in parallel and need no shared test DB or
+a running container engine. They run in parallel and need no shared test DB or
 `NIMBUS_FILE_MANAGER_TEST_DB_*` variables. A class either owns its container, or extends
 `SharedPostgresIntegrationTest` and shares one container - and, what actually costs the
 build time, one Spring context - with every other class that does. Only tests whose every
 write is undone by the test transaction may share; that class comment says why.
+
+#### Choosing the container engine
+
+**Podman is the default.** The build points Testcontainers at Podman's Docker-compatible API,
+so nothing else needs configuring once a Podman machine is running:
+
+```powershell
+winget install RedHat.Podman RedHat.Podman-Desktop
+podman machine init --rootful --now
+```
+
+The machine has to be **rootful**: Ryuk, the container Testcontainers uses to remove the
+others when the JVM exits, mounts the engine's socket from inside the machine. The build
+expects the machine Podman creates first (`podman-machine-default`); for another one, pass
+`-Dpodman.machine=<name>`. On Linux, rootless Podman works once its socket is open
+(`systemctl --user enable --now podman.socket`).
+
+**Docker** is one flag away, and then Testcontainers finds the engine on its own:
+
+```powershell
+./mvnw "-Dcontainer.engine=docker" test
+```
+
+**No engine on Windows?** A machine that keeps Hyper-V off - VirtualBox needs it off - cannot run
+a Podman machine. `scripts/test-in-vm.ps1` then runs the build inside a Linux VM that has rootless
+Podman with its socket open (`systemctl --user enable --now podman.socket`) and is reachable by
+ssh. It copies the working tree to `~/nimbus-file-manager` in the VM, builds there with a JDK 25
+kept in `~/.local/share/nimbus/jdk-25`, removes the containers the suite leaves behind, and brings
+the Surefire and JaCoCo reports back to `target/vm`. Nothing in the VM's own configuration changes.
+
+```powershell
+scripts\test-in-vm.ps1                                   # clean test, ssh host poc-vm
+scripts\test-in-vm.ps1 -Goals test -MavenArgs '-Dtest=CatalogLocationWriterIntegrationTest'
+scripts\test-in-vm.ps1 -VmHost other-vm -Parallelism 2   # fewer classes at once on a small VM
+```
+
+To make Docker your permanent choice, put `-Dcontainer.engine=docker` in
+`.mvn/maven.config`, or in a profile of your `~/.m2/settings.xml`. CI passes the flag,
+because its runner has Docker. The wiring lives in the `container-podman-*` profiles of
+`pom.xml`.
 
 Run only one PostgreSQL integration-test class:
 
@@ -655,16 +696,17 @@ Disable Google login with:
 NIMBUS_FILE_MANAGER_GOOGLE_LOGIN_ENABLED=false
 ```
 
-## Running with Docker
+## Running in a container
 
 An alternative to installing Java/Maven/Postgres/FFmpeg manually: `Dockerfile` builds the app
 (multi-stage: Maven+JDK to build, a slim JRE image with `ffmpeg` installed from apt to run), and
-`docker-compose.yml` wires it up with a Postgres container.
+`docker-compose.yml` wires it up with a Postgres container. Both work under Podman and Docker:
+the images are named in full (`docker.io/...`), which Podman requires and Docker ignores.
 
 ```bash
 cp .env.example .env
 # edit .env: at minimum set NIMBUS_FILE_MANAGER_ADMIN_PASSWORD and NIMBUS_FILE_MANAGER_LIBRARY_PATH
-docker compose up --build
+podman compose up --build    # or: docker compose up --build
 ```
 
 Application: `http://localhost:8088` (or `NIMBUS_FILE_MANAGER_PORT` from `.env`).
@@ -679,8 +721,8 @@ to start rather than silently booting with the well-known `admin`/`admin` bootst
 (see "Security" below).
 
 App data (Postgres data, and the app's own workspace folder - database migration lock files,
-logs, exports, temp, backup) is kept in named Docker volumes, so it survives `docker compose down`
-(but not `docker compose down -v`).
+logs, exports, temp, backup) is kept in named volumes, so it survives `compose down` (but not
+`compose down -v`).
 
 ## Email Sending
 
@@ -1438,6 +1480,16 @@ recorded may reset them and let the next update rebuild — at the cost of one i
 perceptual hashes and the resolved locations are the opposite: nothing outside this installation can
 produce them again, and they are always carried across.
 
+Twice the catalog itself was not carried, both times on the persistence-model refactor this
+version is part of: `V30` split the catalog into a file, its location and the facts about it, and
+`V59` turned those facts into a journal that every change of place, lifecycle and content goes
+through ([ADR 0011](docs/adr/0011-journal-do-catalogo.md)). Each has to begin from a database
+where every file was catalogued by the rules it enforces, so neither tries to rewrite an old
+catalog into the new shape. `V59` **refuses to start on a populated catalog** rather than emptying
+it: recreate the database (see [Recreate a clean local environment](#recreate-a-clean-local-environment))
+and let the next inventory catalogue the library again. Fingerprints, metadata and resolved
+locations are computed again with it.
+
 Check applied migrations with:
 
 ```sql
@@ -2012,7 +2064,8 @@ single thread, at ~50% of available cores (dynamic factor `0.5`). Execution is t
 (one JVM), so the single JaCoCo agent still aggregates coverage correctly. Each
 `@SpringBootTest` class starts its own throwaway PostgreSQL container
 (Testcontainers + `@ServiceConnection`), so they are fully isolated and run in parallel with
-no shared database - which requires a running Docker engine locally and in CI. The suite was
+no shared database - which requires a running container engine locally (Podman by default)
+and in CI (Docker). The suite was
 run back-to-back with no flaky tests, and coverage is reproducible run to run. It used to
 move by about 0.02 percentage point on the `@PreDestroy` hook of `QuarantinePurgeScheduler`,
 recorded only when a `@SpringBootTest` context happened to close before the JaCoCo agent

@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * What a published analysis says after a file is destroyed for good.
@@ -40,6 +42,9 @@ class SimilarityPurgeIntegrationTest extends SharedPostgresIntegrationTest {
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private SimilarityPurgeWriter similarityPurgeWriter;
@@ -127,7 +132,7 @@ class SimilarityPurgeIntegrationTest extends SharedPostgresIntegrationTest {
 
 		CatalogFile held = member(group, "DELETE_CANDIDATE", 2);
 
-		jdbcTemplate.update("UPDATE catalog_file SET lifecycle_status = 'DELETED' WHERE id = ?", held.getId());
+		CatalogFiles.removedSince(catalogLifecycleWriter, held, Instant.now());
 
 		similarityPurgeWriter.forgetPurgedFiles();
 
@@ -193,13 +198,13 @@ class SimilarityPurgeIntegrationTest extends SharedPostgresIntegrationTest {
 	 * writer answers to.
 	 */
 	private void hardPurge(CatalogFile file) {
-		jdbcTemplate.update("DELETE FROM catalog_file WHERE id = ?", file.getId());
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, file.getId());
 
 		similarityPurgeWriter.forgetPurgedFiles();
 	}
 
 	private CatalogFile catalogued() {
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
 				Path.of("S:", "library", UUID.randomUUID() + ".jpg"));
 	}
 

@@ -13,6 +13,7 @@ import javax.sql.DataSource;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 
@@ -43,7 +44,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 	 */
 	@Test
 	void anAggregateMustNameTheAttemptThatProducedIt() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long execution = execution(connection);
 
 			Assertions
@@ -57,7 +58,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 	/** Consolidation replaces, so a phase can only be there once. */
 	@Test
 	void anExecutionCannotHaveTheSamePhaseTwice() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long execution = execution(connection);
 
 			phase(connection, execution, "EXTRACTION", 10);
@@ -69,7 +70,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 
 	@Test
 	void anExecutionCannotHaveTheSameCategoryTwice() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long execution = execution(connection);
 
 			category(connection, execution, "FFMPEG_PHOTO_HASH", 1);
@@ -85,7 +86,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 	 */
 	@Test
 	void twoExecutionsMeasureTheSamePhasesAndCategoriesIndependently() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long first = execution(connection);
 			long second = execution(connection);
 
@@ -109,7 +110,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 	 */
 	@Test
 	void deletingAnExecutionTakesEveryPieceOfItsTelemetry() throws SQLException {
-		try (Connection connection = dataSource.getConnection()) {
+		try (Connection connection = connection()) {
 			long execution = execution(connection);
 
 			aggregate(connection, execution, 1);
@@ -218,7 +219,7 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 	private List<String> query(String sql) throws SQLException {
 		List<String> values = new ArrayList<>();
 
-		try (Connection connection = dataSource.getConnection();
+		try (Connection connection = connection();
 				Statement statement = connection.createStatement();
 				ResultSet rows = statement.executeQuery(sql)) {
 			while (rows.next()) {
@@ -227,5 +228,15 @@ class ExecutionTelemetrySchemaIntegrationTest extends SharedPostgresIntegrationT
 		}
 
 		return values;
+	}
+
+	/**
+	 * The test transaction's own connection, so its rollback undoes these writes
+	 * too. One taken straight from the pool commits on its own, into the container
+	 * every other class shares - and closing this one hands it back to the
+	 * transaction instead of ending it.
+	 */
+	private Connection connection() throws SQLException {
+		return new TransactionAwareDataSourceProxy(dataSource).getConnection();
 	}
 }

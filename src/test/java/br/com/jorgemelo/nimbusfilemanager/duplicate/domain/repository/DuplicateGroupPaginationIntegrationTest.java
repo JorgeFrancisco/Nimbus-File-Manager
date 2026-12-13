@@ -26,6 +26,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import jakarta.persistence.EntityManager;
 
 /**
@@ -73,6 +74,9 @@ class DuplicateGroupPaginationIntegrationTest extends SharedPostgresIntegrationT
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private DuplicateRepository duplicateRepository;
@@ -189,7 +193,7 @@ class DuplicateGroupPaginationIntegrationTest extends SharedPostgresIntegrationT
 					.sizeBytes(sizeBytes).fileType(FileType.AUDIO).lifecycleStatus(LifecycleStatus.ACTIVE)
 					.sha256(sha).modifiedAt(Instant.EPOCH).importedAt(Instant.EPOCH).build();
 
-			CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+			CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
 					CatalogFiles.located(file, library.resolve(name + "-" + copy + ".mp3")));
 		}
 	}

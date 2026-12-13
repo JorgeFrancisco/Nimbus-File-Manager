@@ -49,7 +49,7 @@ class MovementWriterIntegrationTest extends SharedPostgresIntegrationTest {
 		Assertions.assertThat(prepared).hasSize(2)
 				.allSatisfy(movement -> Assertions.assertThat(movement.status()).isEqualTo(MovementStatus.PENDING));
 		Assertions.assertThat(prepared).extracting(PreparedMovement::movementPublicId).doesNotContainNull();
-		Assertions.assertThat(prepared).extracting(PreparedMovement::catalogFileEventPublicId).doesNotContainNull();
+		Assertions.assertThat(prepared).extracting(PreparedMovement::catalogEventPublicId).doesNotContainNull();
 	}
 
 	/** Prepared means recorded, whatever the caller does with the answer. */
@@ -79,7 +79,7 @@ class MovementWriterIntegrationTest extends SharedPostgresIntegrationTest {
 		PreparedMovement second = movementWriter.prepare(execution, List.of(request(file))).getFirst();
 
 		Assertions.assertThat(second.movementPublicId()).isEqualTo(first.movementPublicId());
-		Assertions.assertThat(second.catalogFileEventPublicId()).isEqualTo(first.catalogFileEventPublicId());
+		Assertions.assertThat(second.catalogEventPublicId()).isEqualTo(first.catalogEventPublicId());
 		Assertions.assertThat(second.id()).isEqualTo(first.id());
 		Assertions.assertThat(rowsFor(execution)).isEqualTo(1);
 	}
@@ -154,7 +154,7 @@ class MovementWriterIntegrationTest extends SharedPostgresIntegrationTest {
 
 		Assertions.assertThat(statusOf(execution, file)).isEqualTo("SKIPPED");
 		Assertions.assertThat(movedAtOf(execution, file)).isNull();
-		Assertions.assertThat(reservedIdentityOf(execution, file)).isEqualTo(prepared.catalogFileEventPublicId());
+		Assertions.assertThat(reservedIdentityOf(execution, file)).isEqualTo(prepared.catalogEventPublicId());
 	}
 
 	@Test
@@ -215,7 +215,7 @@ class MovementWriterIntegrationTest extends SharedPostgresIntegrationTest {
 		PreparedMovement two = movementWriter.prepare(second, List.of(request(file))).getFirst();
 
 		Assertions.assertThat(two.movementPublicId()).isNotEqualTo(one.movementPublicId());
-		Assertions.assertThat(two.catalogFileEventPublicId()).isNotEqualTo(one.catalogFileEventPublicId());
+		Assertions.assertThat(two.catalogEventPublicId()).isNotEqualTo(one.catalogEventPublicId());
 	}
 
 	private MovementRequest request(long catalogFileId) {
@@ -261,7 +261,7 @@ class MovementWriterIntegrationTest extends SharedPostgresIntegrationTest {
 
 	private UUID reservedIdentityOf(long executionId, long catalogFileId) {
 		return single("""
-				SELECT catalog_file_event_public_id FROM movement
+				SELECT catalog_event_public_id FROM movement
 				WHERE execution_id = ? AND catalog_file_id = ?
 				""", executionId, catalogFileId, UUID.class);
 	}

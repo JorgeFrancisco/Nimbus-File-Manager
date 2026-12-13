@@ -1,15 +1,18 @@
 package br.com.jorgemelo.nimbusfilemanager.quarantine.application;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.dto.MovementPurgeResult;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
@@ -19,13 +22,15 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Movement;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 class QuarantinePurgePersistenceTest {
 
 	private final MovementRepository movementRepository = mock(MovementRepository.class);
 	private final CatalogFileRepository catalogFileRepository = mock(CatalogFileRepository.class);
+	private final CatalogLifecycleWriter catalogLifecycleWriter = mock(CatalogLifecycleWriter.class);
 	private final QuarantinePurgePersistence persistence = new QuarantinePurgePersistence(movementRepository,
-			catalogFileRepository);
+			catalogFileRepository, catalogLifecycleWriter, Clock.systemDefaultZone());
 
 	@Test
 	void deletesMovementAndReportsRemovedWithCatalogFileId() {
@@ -71,12 +76,28 @@ class QuarantinePurgePersistenceTest {
 		when(movementRepository.countByCatalogFileIdAndStatusAndReasonIn(9L, MovementStatus.MOVED,
 				QuarantineConstants.QUARANTINED_REASONS)).thenReturn(0L);
 		when(catalogFileRepository.findById(9L)).thenReturn(Optional.of(catalogFile));
+		when(catalogLifecycleWriter.purge(eq(List.of(9L)), any())).thenReturn(1);
 
 		boolean deleted = persistence.deleteCatalogFileIfOrphan(9L);
 
 		Assertions.assertThat(deleted).isTrue();
+	}
 
-		verify(catalogFileRepository).delete(catalogFile);
+	/**
+	 * Another purge got there first: the door finds nothing left to remove, and
+	 * this one does not claim a removal it did not make.
+	 */
+	@Test
+	void reportsNothingDeletedWhenThePurgeDoorRemovedNothing() {
+		CatalogFile catalogFile = mock(CatalogFile.class);
+
+		when(catalogFile.isDeleted()).thenReturn(true);
+		when(movementRepository.countByCatalogFileIdAndStatusAndReasonIn(9L, MovementStatus.MOVED,
+				QuarantineConstants.QUARANTINED_REASONS)).thenReturn(0L);
+		when(catalogFileRepository.findById(9L)).thenReturn(Optional.of(catalogFile));
+		when(catalogLifecycleWriter.purge(eq(List.of(9L)), any())).thenReturn(0);
+
+		Assertions.assertThat(persistence.deleteCatalogFileIfOrphan(9L)).isFalse();
 	}
 
 	@Test
@@ -88,7 +109,7 @@ class QuarantinePurgePersistenceTest {
 
 		Assertions.assertThat(deleted).isFalse();
 
-		verify(catalogFileRepository, never()).delete(ArgumentMatchers.any());
+		verify(catalogLifecycleWriter, never()).purge(any(), any());
 	}
 
 	@Test
@@ -104,6 +125,6 @@ class QuarantinePurgePersistenceTest {
 
 		Assertions.assertThat(deleted).isFalse();
 
-		verify(catalogFileRepository, never()).delete(catalogFile);
+		verify(catalogLifecycleWriter, never()).purge(any(), any());
 	}
 }

@@ -53,6 +53,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWriteOff;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWrittenPathRegistry;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
@@ -353,7 +354,7 @@ class DuplicateDeletionServiceTest {
 
 		CatalogFile file = stubFile(10L, alreadyQuarantined);
 
-		file.markDeleted();
+		file.setLifecycleStatus(LifecycleStatus.DELETED);
 		when(catalogFileRepository.findByCatalogFilePublicIdIn(any())).thenReturn(List.of(file));
 
 		DuplicateDeletionResult result = delete(service, List.of(file.getCatalogFilePublicId()));

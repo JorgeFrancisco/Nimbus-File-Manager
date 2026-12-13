@@ -55,6 +55,14 @@ public enum LocationChangeFailure {
 	INVALID_CHANGE,
 
 	/**
+	 * The file is not in a state this change can happen from: restoring a file
+	 * that was never removed, or quarantining one already removed. Usually a race
+	 * - somebody else settled the file first - and the caller's view is the stale
+	 * one.
+	 */
+	LIFECYCLE_REFUSED,
+
+	/**
 	 * Two files were found present at one path. The catalog is not supposed to be
 	 * able to reach this state, and reaching it means an earlier write bypassed the
 	 * door.

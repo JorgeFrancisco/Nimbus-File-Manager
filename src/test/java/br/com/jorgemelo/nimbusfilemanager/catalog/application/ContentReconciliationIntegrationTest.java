@@ -33,6 +33,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.FilesystemIdentity
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The boundary that decides what a look at a file's bytes means.
@@ -65,6 +66,9 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private SimilarityGroupingWriter similarityGroupingWriter;
 
 	@Autowired
@@ -78,7 +82,7 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 	@BeforeEach
 	void catalogued() {
 		file = CatalogFiles.catalogued(catalogFileRepository,
-				catalogFileLocationRepository, Path.of("D:", "library", "photo.jpg"));
+				catalogFileLocationRepository, catalogLifecycleWriter, Path.of("D:", "library", "photo.jpg"));
 	}
 
 	/**
@@ -140,7 +144,7 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 		seedMetadata();
 
 		CatalogFile other = CatalogFiles.catalogued(catalogFileRepository,
-				catalogFileLocationRepository, Path.of("D:", "library",
+				catalogFileLocationRepository, catalogLifecycleWriter, Path.of("D:", "library",
 				"other.jpg"));
 
 		long group = seedGroupOf(file, other);
@@ -413,10 +417,11 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 		return count("SELECT count(*) FROM execution WHERE execution_type = ?", ExecutionType.METADATA_REBUILD.name());
 	}
 
+	/** The facts since the file was catalogued, which is always the first. */
 	private List<Map<String, Object>> eventsOf(CatalogFile catalogFile) {
 		return jdbcTemplate.queryForList("""
 				SELECT event_type AS type, source, evidence_kind AS evidence
-				FROM catalog_file_event WHERE catalog_file_id = ? ORDER BY id
+				FROM catalog_event WHERE catalog_file_id = ? AND seq > 1 ORDER BY seq
 				""", catalogFile.getId());
 	}
 

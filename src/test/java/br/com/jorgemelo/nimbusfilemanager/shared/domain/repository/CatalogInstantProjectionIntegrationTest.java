@@ -32,6 +32,7 @@ import br.com.jorgemelo.nimbusfilemanager.timeline.domain.repository.projection.
 import br.com.jorgemelo.nimbusfilemanager.timeline.domain.repository.projection.MediaScaleFilter;
 import br.com.jorgemelo.nimbusfilemanager.media.domain.repository.projection.MediaSearchFilter;
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The moment a file was written to, carried whole from the column to every
@@ -70,6 +71,9 @@ class CatalogInstantProjectionIntegrationTest extends SharedPostgresIntegrationT
 
 	@Autowired
 	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
 
 	@Autowired
 	private DuplicateRepository duplicateRepository;
@@ -202,7 +206,8 @@ class CatalogInstantProjectionIntegrationTest extends SharedPostgresIntegrationT
 			file.setVideo(Video.builder().catalogFile(file).durationSeconds(durationSeconds).build());
 		}
 
-		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, file);
+		return CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter,
+				file);
 	}
 
 	private void fingerprint(CatalogFile file, FingerprintKind kind, String algorithm) {

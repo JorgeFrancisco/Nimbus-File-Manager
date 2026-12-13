@@ -41,6 +41,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetricsContext;
 
 /**
@@ -92,6 +93,9 @@ class FingerprintChunkFencingIntegrationTest {
 	private CatalogFileLocationRepository catalogFileLocationRepository;
 
 	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
 	private PlatformTransactionManager transactionManager;
 
 	@Autowired
@@ -108,7 +112,7 @@ class FingerprintChunkFencingIntegrationTest {
 		mediaFingerprintRepository.deleteAll();
 		fingerprintFailureRepository.deleteAll();
 		executionRepository.deleteAll();
-		catalogFileRepository.deleteAll();
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 	}
 
 	/**
@@ -214,7 +218,7 @@ class FingerprintChunkFencingIntegrationTest {
 				.pathFlavor(PathFlavor.WINDOWS).build());
 
 		return CatalogFiles.catalogued(new TransactionTemplate(transactionManager),
-				catalogFileRepository, catalogFileLocationRepository, file).getId();
+				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, file).getId();
 	}
 
 	private void alreadyFailedOnce(long catalogFileId) {

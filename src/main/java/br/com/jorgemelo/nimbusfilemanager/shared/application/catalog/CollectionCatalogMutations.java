@@ -1,6 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.shared.application.catalog;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -11,12 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.EligibilityAnnouncer;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.SimilarityPurgeWriter;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventEvidence;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventSources;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.FolderRelocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.projection.FolderPlacementRow;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLocationWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
@@ -32,8 +36,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
  * same table.
  *
  * <p>
- * Thin on purpose. The set-based statements themselves belong to the repository,
- * where the SQL and the cascade rules are written and tested; what this adds is
+ * Thin on purpose. Which files a purge takes is the repository's to answer, and
+ * removing them is the purge door's, which records the fact before each row
+ * goes and lets the cascade take what hangs from it; what this adds is
  * the boundary - a named, injectable capability that architecture rules can see,
  * where a repository method is indistinguishable from the dozens of others any
  * class may legitimately call. The value is in who is allowed to hold it, not in
@@ -51,24 +56,33 @@ public class CollectionCatalogMutations implements CatalogConvergenceMutations, 
 	private final CatalogFileRepository catalogFileRepository;
 	private final CatalogFileLocationRepository catalogFileLocationRepository;
 	private final CatalogLocationWriter catalogLocationWriter;
+	private final CatalogLifecycleWriter catalogLifecycleWriter;
 	private final SimilarityPurgeWriter similarityPurgeWriter;
 	private final EligibilityAnnouncer eligibilityAnnouncer;
+	private final Clock clock;
 
 	public CollectionCatalogMutations(CatalogFileRepository catalogFileRepository,
 			CatalogFileLocationRepository catalogFileLocationRepository,
-			CatalogLocationWriter catalogLocationWriter, SimilarityPurgeWriter similarityPurgeWriter,
-			EligibilityAnnouncer eligibilityAnnouncer) {
+			CatalogLocationWriter catalogLocationWriter, CatalogLifecycleWriter catalogLifecycleWriter,
+			SimilarityPurgeWriter similarityPurgeWriter, EligibilityAnnouncer eligibilityAnnouncer, Clock clock) {
 		this.catalogFileRepository = catalogFileRepository;
 		this.catalogFileLocationRepository = catalogFileLocationRepository;
 		this.catalogLocationWriter = catalogLocationWriter;
+		this.catalogLifecycleWriter = catalogLifecycleWriter;
 		this.similarityPurgeWriter = similarityPurgeWriter;
 		this.eligibilityAnnouncer = eligibilityAnnouncer;
+		this.clock = clock;
 	}
 
 	@Override
 	@Transactional
 	public int purgeMissingBefore(Instant cutoff) {
-		return forgotten(catalogFileRepository.deleteMissingBefore(cutoff));
+		return purge(catalogFileRepository.findIdsMissingBefore(cutoff), CatalogEventSources.RETENTION);
+	}
+
+	private int purge(List<Long> catalogFileIds, String source) {
+		return forgotten(catalogLifecycleWriter.purge(catalogFileIds,
+				new CatalogFactProvenance(Instant.now(clock), source, CatalogEventEvidence.NIMBUS_OPERATION, null)));
 	}
 
 	/**
@@ -108,8 +122,8 @@ public class CollectionCatalogMutations implements CatalogConvergenceMutations, 
 	public int forgetLibrary(String libraryRoot) {
 		var root = PathUtils.normalizePath(libraryRoot);
 
-		return forgotten(catalogFileRepository.deleteWithinLibrary(PathUtils.normalize(root),
-				PathFlavor.of(root).name()));
+		return purge(catalogFileRepository.findIdsWithinLibrary(PathUtils.normalize(root), PathFlavor.of(root).name()),
+				CatalogEventSources.LIBRARY);
 	}
 
 	/**
@@ -144,8 +158,8 @@ public class CollectionCatalogMutations implements CatalogConvergenceMutations, 
 	@Override
 	@Transactional
 	public int repointFolder(String oldFolder, String newFolder, List<Long> catalogFileIds,
-			List<UUID> catalogFileEventPublicIds, CatalogFactProvenance provenance) {
-		return catalogLocationWriter.relocateFolderContents(catalogFileIds, catalogFileEventPublicIds,
+			List<UUID> catalogEventPublicIds, CatalogFactProvenance provenance) {
+		return catalogLocationWriter.relocateFolderContents(catalogFileIds, catalogEventPublicIds,
 				new FolderRelocation(PathUtils.normalizePath(oldFolder), PathUtils.normalizePath(newFolder),
 						provenance));
 	}

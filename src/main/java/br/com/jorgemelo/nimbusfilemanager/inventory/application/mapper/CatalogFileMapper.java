@@ -48,10 +48,9 @@ public class CatalogFileMapper {
 	 * the gates would give. Comparing before with after is what turns that into a
 	 * recomputation instead of a stale fact.
 	 *
-	 * @return whether this brought the entry back from MISSING or DELETED. Read at
-	 * the end of the pass rather than acted on here: a file returning to the
-	 * catalog returns to what a duplicate analysis may look at, and that is a fact
-	 * about the run rather than about the file
+	 * @return whether the entry was set aside - MISSING or DELETED - and is being
+	 * met again. Not acted on here: counting it again is a fact, and the caller
+	 * hands it to the door that records it
 	 */
 	public boolean updateEntity(CatalogFile catalogFile, Path file, MetadataResult metadata) {
 		VideoComparisonInputs before = VideoComparisonInputs.of(catalogFile);
@@ -60,12 +59,18 @@ public class CatalogFileMapper {
 
 		catalogFile.setExtension(metadata.getExtension());
 		catalogFile.setSizeBytes(metadata.getSizeBytes());
-		catalogFile.setSha256(metadata.getSha256());
+
+		// Only a first digest is learned here. One that replaces another is a change
+		// of content, which has a door and a fact of its own and is never written by
+		// a mapping; the caller does not hand such a file to this method.
+		if (catalogFile.getSha256() == null) {
+			catalogFile.setSha256(metadata.getSha256());
+		}
+
 		catalogFile.setMimeType(metadata.getMimeType());
 		catalogFile.setCreatedAt(metadata.getCreatedAt());
 		catalogFile.setModifiedAt(metadata.getModifiedAt());
 		catalogFile.setFileType(metadata.getFileType());
-		catalogFile.markActive();
 		catalogFile.setLastAnalysis(Instant.now(clock));
 		catalogFile.setAnalysisVersion("1");
 

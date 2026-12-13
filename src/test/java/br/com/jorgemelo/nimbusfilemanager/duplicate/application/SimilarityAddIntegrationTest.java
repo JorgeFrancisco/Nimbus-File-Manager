@@ -2,16 +2,21 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.TestPostgres;
@@ -24,10 +29,12 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.SimilarityRelationRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
-import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileLocationRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
  * The arrival path against a real PostgreSQL, which is the only place several of
@@ -78,14 +85,26 @@ class SimilarityAddIntegrationTest {
 	private CatalogFileRepository catalogFileRepository;
 
 	@Autowired
+	private CatalogFileLocationRepository catalogFileLocationRepository;
+
+	@Autowired
+	private CatalogLifecycleWriter catalogLifecycleWriter;
+
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@TempDir
+	Path library;
 
 	@AfterEach
 	void empty() {
 		jdbcTemplate.update("DELETE FROM similarity_relation_coverage");
 		jdbcTemplate.update("DELETE FROM similarity_relation");
 		jdbcTemplate.update("DELETE FROM media_fingerprint");
-		jdbcTemplate.update("DELETE FROM catalog_file");
+		CatalogFiles.purgedAll(catalogFileRepository, catalogLifecycleWriter);
 	}
 
 	/**
@@ -146,11 +165,8 @@ class SimilarityAddIntegrationTest {
 
 		photoSimilarityService.add(MINIMUM, SILENT);
 
-		catalogFileRepository.findById(first).ifPresent(file -> {
-			file.setLifecycleStatus(LifecycleStatus.DELETED);
-
-			catalogFileRepository.saveAndFlush(file);
-		});
+		CatalogFiles.removedSince(catalogLifecycleWriter, catalogFileRepository.findById(first).orElseThrow(),
+				Instant.now());
 
 		long second = photo(ALPHA);
 
@@ -213,16 +229,17 @@ class SimilarityAddIntegrationTest {
 		photoSimilarityService.add(MINIMUM, SILENT);
 
 		jdbcTemplate.update("DELETE FROM media_fingerprint WHERE catalog_file_id = ?", second);
-		jdbcTemplate.update("DELETE FROM catalog_file WHERE id = ?", second);
+		CatalogFiles.purged(catalogFileRepository, catalogLifecycleWriter, second);
 
 		assertThat(covered()).containsExactly(first);
 		assertThat(relationCount()).as("and its relations, by the same cascade").isZero();
 	}
 
 	private long photo(long look) {
-		CatalogFile file = catalogFileRepository.saveAndFlush(CatalogFile.builder()
-				.extension("jpg").sizeBytes(1L).modifiedAt(Instant.now())
-				.fileType(FileType.PHOTO).build());
+		CatalogFile file = CatalogFiles.catalogued(new TransactionTemplate(transactionManager), catalogFileRepository,
+				catalogFileLocationRepository, catalogLifecycleWriter,
+				CatalogFiles.located(CatalogFile.builder().extension("jpg").sizeBytes(1L).modifiedAt(Instant.now())
+						.fileType(FileType.PHOTO).build(), library.resolve(UUID.randomUUID() + ".jpg")));
 
 		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(file.getId())
 				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)

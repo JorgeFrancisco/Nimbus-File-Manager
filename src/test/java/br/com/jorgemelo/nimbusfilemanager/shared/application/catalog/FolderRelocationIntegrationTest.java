@@ -51,6 +51,10 @@ class FolderRelocationIntegrationTest extends SharedPostgresIntegrationTest {
 	/** What stands behind these facts: an operation of ours moved the folder. */
 	private static final String EVIDENCE = CatalogEventEvidence.NIMBUS_OPERATION;
 
+	/** One column of the newest fact about a file. */
+	private static final String LAST_FACT = "SELECT %s FROM catalog_event WHERE catalog_file_id = ?"
+			+ " ORDER BY seq DESC LIMIT 1";
+
 	@TempDir
 	Path library;
 
@@ -192,6 +196,10 @@ class FolderRelocationIntegrationTest extends SharedPostgresIntegrationTest {
 				VALUES (?, ?, ?)
 				""", file, path, PathFlavor.of(Path.of(path)).name());
 
+		jdbcTemplate.queryForObject("SELECT catalogue_catalog_files(ARRAY[?]::bigint[], ARRAY[?]::uuid[],"
+				+ " ROW(now(), 'TEST', 'NIMBUS_OPERATION', NULL, NULL, NULL)::catalog_fact_provenance)",
+				Integer.class, file, UUID.randomUUID());
+
 		return file;
 	}
 
@@ -203,20 +211,22 @@ class FolderRelocationIntegrationTest extends SharedPostgresIntegrationTest {
 		return text("SELECT current_folder FROM catalog_file_location WHERE catalog_file_id = ?", catalogFileId);
 	}
 
+	/** What the last fact about the file says it was. */
 	private String eventTypeOf(long catalogFileId) {
-		return text("SELECT event_type FROM catalog_file_event WHERE catalog_file_id = ?", catalogFileId);
+		return text(LAST_FACT.formatted("event_type"), catalogFileId);
 	}
 
 	private String oldPathOf(long catalogFileId) {
-		return text("SELECT old_path FROM catalog_file_event WHERE catalog_file_id = ?", catalogFileId);
+		return text(LAST_FACT.formatted("path_before"), catalogFileId);
 	}
 
 	private String newPathOf(long catalogFileId) {
-		return text("SELECT new_path FROM catalog_file_event WHERE catalog_file_id = ?", catalogFileId);
+		return text(LAST_FACT.formatted("path_after"), catalogFileId);
 	}
 
+	/** The facts recorded since the file was catalogued, which is its first. */
 	private long factsFor(long catalogFileId) {
-		return jdbcTemplate.queryForObject("SELECT count(*) FROM catalog_file_event WHERE catalog_file_id = ?",
+		return jdbcTemplate.queryForObject("SELECT count(*) FROM catalog_event WHERE catalog_file_id = ? AND seq > 1",
 				Long.class, catalogFileId);
 	}
 
