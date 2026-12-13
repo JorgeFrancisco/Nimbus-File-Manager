@@ -4,6 +4,7 @@ import java.util.Locale;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -23,6 +24,16 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 class EtaLabelsTest {
 
 	private final EtaLabels labels = labels();
+
+	/**
+	 * The bundle the product falls back to is pt-BR, but the locale a test sees
+	 * when nobody sets one is the machine's: named here, the sentences below hold
+	 * on a runner whose default is English too.
+	 */
+	@BeforeEach
+	void speakPortuguese() {
+		LocaleContextHolder.setLocale(Locale.of("pt", "BR"));
+	}
 
 	@AfterEach
 	void restoreLocale() {
