@@ -52,6 +52,19 @@ jobs:
           pg_dump --version
           pg_restore --version
 
+      # The media tests run only where the tools folder holds an ffmpeg, the way the
+      # application looks for it, and skip elsewhere - which on this runner was every
+      # one of them. The distribution's ffmpeg is linked where the test JVM reads its
+      # tools (the pom's nimbus-file-manager.tools), so they run here as well.
+      - name: Install ffmpeg
+        run: |
+          sudo apt-get install -y ffmpeg
+          BIN="$HOME/Nimbus File Manager/workspace/tools/ffmpeg/bin"
+          mkdir -p "$BIN"
+          ln -s "$(command -v ffmpeg)" "$BIN/ffmpeg"
+          ln -s "$(command -v ffprobe)" "$BIN/ffprobe"
+          "$BIN/ffmpeg" -hide_banner -version | head -1
+
       # The build defaults to Podman; this runner has Docker, so it asks for it.
       - name: ./mvnw clean test
         run: |

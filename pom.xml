@@ -500,9 +500,9 @@
 					     inside target/, which `mvn clean` owns. -->
 					<nimbus-file-manager.workspace>${project.build.directory}/test-workspace</nimbus-file-manager.workspace>
 					<!-- Read from the real workspace, written to never: the backup tests need an
-					     actual pg_dump and the media tests an actual ffmpeg. A machine without
-					     them - the CI runner - simply finds nothing here and falls back to PATH,
-					     which is where the workflow installs the PostgreSQL client. -->
+					     actual pg_dump and the media tests an actual ffmpeg. The CI runner puts
+					     its ffmpeg here, and finds no PostgreSQL client here and falls back to
+					     PATH, which is where the workflow installs it. -->
 					<nimbus-file-manager.tools>${user.home}/Nimbus File Manager/workspace/tools</nimbus-file-manager.tools>
 					</systemPropertyVariables>
 				</configuration>
