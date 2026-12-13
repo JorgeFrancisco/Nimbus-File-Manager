@@ -10,8 +10,28 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants;
  */
 public final class FingerprintAlgorithm {
 
-	/** Current photo fingerprint: 32x32 luminance sample and 256-bit DCT pHash. */
+	/**
+	 * Superseded photo fingerprint: the photo was decoded at full size before
+	 * being scaled down to the sample. Nothing produces these any more -
+	 * {@link #FFMPEG_LANCZOS_PHASH_256_V2} replaced it - and the rows stay a family
+	 * of their own, never compared against V2, until the backlog replaces them.
+	 */
 	public static final String FFMPEG_LANCZOS_PHASH_256_V1 = "FFMPEG_LANCZOS_PHASH_256_V1";
+
+	/**
+	 * Current photo fingerprint: 32x32 luminance sample and 256-bit DCT pHash,
+	 * from a photo the decoder reads at a quarter of its size where it can.
+	 *
+	 * <p>
+	 * Decoding a JPEG at full size was nearly all of what a fingerprint cost, only
+	 * to throw all but 1024 pixels away. Over 400 photos of a real library the
+	 * reduced decode was about twice as fast and moved the hash by a median of
+	 * four bits in 256; the photos that moved most were screenshots and scanned
+	 * documents, whose low contrast leaves most coefficients near the median, so
+	 * that any change of the sample flips many of them. Small, but not nothing,
+	 * which is what makes it a new identifier.
+	 */
+	public static final String FFMPEG_LANCZOS_PHASH_256_V2 = "FFMPEG_LANCZOS_PHASH_256_V2";
 
 	/**
 	 * Superseded video fingerprint: the frames were reached by decoding the file

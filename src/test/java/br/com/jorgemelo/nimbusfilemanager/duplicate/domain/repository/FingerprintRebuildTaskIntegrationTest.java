@@ -45,7 +45,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  */
 class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTest {
 
-	private static final String PHOTO_ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1;
+	private static final String PHOTO_ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2;
 
 	@Autowired
 	private FingerprintRebuildTaskRepository taskRepository;

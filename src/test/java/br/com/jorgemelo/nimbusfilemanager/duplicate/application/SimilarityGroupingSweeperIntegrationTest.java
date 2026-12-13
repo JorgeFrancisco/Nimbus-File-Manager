@@ -255,7 +255,7 @@ class SimilarityGroupingSweeperIntegrationTest {
 	 */
 	private SimilarityGrouping stored(String digest, GroupingStatus status, LocalDateTime computedAt) {
 		return groupingRepository.saveAndFlush(SimilarityGrouping.builder().similarityGroupingPublicId(UUID.randomUUID())
-				.mediaType(FileType.PHOTO).algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.mediaType(FileType.PHOTO).algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(digest(digest))
 				.compositionDigest(digest("composition")).eligibleCount(120).analyzedCount(120).candidateLimit(8000)
 				.selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST).status(status)
@@ -264,7 +264,7 @@ class SimilarityGroupingSweeperIntegrationTest {
 
 	private SimilarityAnalysisResult result(String digest) {
 		return new SimilarityAnalysisResult(
-				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 						SimilarityConstants.GROUPING_VERSION, digest(digest)),
 				new SimilarityComposition(digest("composition"), 120, 120, 8000,
 						SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST),

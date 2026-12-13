@@ -6,7 +6,9 @@ import java.time.LocalDateTime;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.FingerprintAlgorithm;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFailureReason;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.FingerprintFailure;
@@ -30,7 +32,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  */
 class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTest {
 
-	private static final String ALGORITHM = "FFMPEG_LANCZOS_PHASH_256_V1";
+	private static final String ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2;
 
 	@Autowired
 	private CatalogFileRepository catalogFileRepository;
@@ -69,6 +71,24 @@ class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTes
 				FingerprintKind.PHOTO_PHASH, ALGORITHM, 0)).as("fingerprint cascaded away").isFalse();
 		Assertions.assertThat(fingerprintFailureRepository.findByCatalogFileIdAndKindAndAlgorithm(id,
 				FingerprintKind.PHOTO_PHASH, ALGORITHM)).as("failure cascaded away").isEmpty();
+	}
+
+	/**
+	 * The current photo algorithm is held to the payload every pHash row has: a
+	 * hash short of 256 bits would compare as a hash and answer distances that
+	 * mean nothing.
+	 */
+	@Test
+	void aPhotoFingerprintWithAShortHashIsRefused() {
+		Long id = persistCatalogFile("short").getId();
+
+		MediaFingerprint shortHash = MediaFingerprint.builder().catalogFileId(id).kind(FingerprintKind.PHOTO_PHASH)
+				.algorithm(ALGORITHM).sampleIndex(0).hashBytes(new byte[31]).sampleBytes(new byte[1024])
+				.computedAt(LocalDateTime.now()).build();
+
+		Assertions.assertThatThrownBy(() -> mediaFingerprintRepository.saveAndFlush(shortHash))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining("ck_media_fingerprint_phash_payload");
 	}
 
 	@Test

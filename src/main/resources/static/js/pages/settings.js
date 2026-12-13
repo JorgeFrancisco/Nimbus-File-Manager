@@ -204,8 +204,77 @@
 		});
 	}
 
+	/**
+	 * Imports an export of duplicate exclusions. The file is read here and its
+	 * text sent as it is; the server checks every path on this computer and
+	 * answers with one sentence and every path it left out, each with its reason,
+	 * shown in a dialog. Closing it reloads, so the lists show what changed.
+	 */
+	function bindDuplicateExclusionImport() {
+		var opener = document.getElementById("duplicateExclusionImportOpen");
+		var input = document.getElementById("duplicateExclusionImportFile");
+		var dialog = document.getElementById("duplicateExclusionImportDialog");
+		if (!opener || !input || !dialog) return;
+
+		var summary = document.getElementById("duplicateExclusionImportSummary");
+		var skippedBlock = document.getElementById("duplicateExclusionImportSkipped");
+		var skippedList = document.getElementById("duplicateExclusionImportSkippedList");
+		var reloadOnClose = false;
+
+		function show(text, skipped, error) {
+			summary.textContent = text;
+			if (error) window.NimbusErrorDetails.attach(summary, error);
+			skippedList.textContent = "";
+			(skipped || []).forEach(function (item) {
+				var row = document.createElement("li");
+				row.className = "exclusion-row";
+				var path = document.createElement("span");
+				path.className = "path exclusion-path";
+				path.textContent = item.path;
+				var reason = document.createElement("span");
+				reason.className = "muted exclusion-skip-reason";
+				reason.textContent = item.reason;
+				path.appendChild(reason);
+				row.appendChild(path);
+				skippedList.appendChild(row);
+			});
+			skippedBlock.hidden = !skipped || skipped.length === 0;
+			dialog.showModal();
+		}
+
+		opener.addEventListener("click", function () { input.click(); });
+		document.getElementById("duplicateExclusionImportClose").addEventListener("click", function () {
+			dialog.close();
+		});
+		dialog.addEventListener("close", function () {
+			if (reloadOnClose) window.location.reload();
+		});
+
+		input.addEventListener("change", function () {
+			var file = input.files && input.files[0];
+			if (!file) return;
+			var csrf = document.querySelector("input[name='_csrf']");
+			file.text().then(function (text) {
+				return fetch("/app/settings/duplicate-exclusions/import", {
+					method: "POST",
+					headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": csrf ? csrf.value : "" },
+					body: text
+				});
+			}).then(window.NimbusErrorDetails.json).then(function (result) {
+				reloadOnClose = true;
+				show(result.summary, result.skipped, null);
+			}).catch(function (error) {
+				show(error && error.reason ? error.reason : t("js.settings.importFailed"), [],
+						error && error.reason ? null : error);
+			}).finally(function () {
+				input.value = "";
+			});
+		});
+	}
+
 	document.addEventListener("DOMContentLoaded", function () {
 		restoreScrollPosition();
+		bindDuplicateExclusionImport();
 		waitForRestartAfterUpdate();
 		monitorOperationPanels();
 		bindMetadataRebuildPreferences();

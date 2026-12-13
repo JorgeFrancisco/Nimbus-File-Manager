@@ -1,5 +1,10 @@
 package br.com.jorgemelo.nimbusfilemanager.metadata.application.model;
 
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.function.BiConsumer;
+
 /**
  * What a rebuild did, counted while it runs.
  *
@@ -26,6 +31,12 @@ public class MetadataRebuildCounters {
 	 */
 	private int skippedUnsupportedType;
 	private int errors;
+	/**
+	 * Which files the errors were, and why. Kept per batch and handed on only once
+	 * that batch committed, so a batch retried after a conflict names its failures
+	 * once - the same rule the counts follow.
+	 */
+	private final Map<Path, Exception> failures = new LinkedHashMap<>();
 
 	/**
 	 * Folds a batch's counters into this total. Used so that a batch retried after
@@ -62,8 +73,15 @@ public class MetadataRebuildCounters {
 		skippedWithoutLocation++;
 	}
 
-	public void countError() {
+	public void countError(Path file, Exception error) {
 		errors++;
+
+		failures.put(file, error);
+	}
+
+	/** Hands every failed file of this counter to the sink, in failure order. */
+	public void reportFailures(BiConsumer<Path, Exception> sink) {
+		failures.forEach(sink);
 	}
 
 	public int processed() {

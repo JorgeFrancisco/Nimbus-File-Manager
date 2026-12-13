@@ -33,9 +33,21 @@ public class ExecutionErrorService {
 	 * failures and could not say which file they belonged to.
 	 */
 	public void save(Path file, ExecutionErrorType errorType, String errorMessage, Execution execution) {
-		ExecutionError error = ExecutionError.builder().execution(execution)
-				.path(file.toAbsolutePath().normalize().toString()).errorType(errorType).errorMessage(errorMessage)
-				.build();
+		persist(file.toAbsolutePath().normalize().toString(), errorType, errorMessage, execution);
+	}
+
+	/**
+	 * Records a failure that has no file left to name - an item that vanished
+	 * between the listing and the action. It is still listed, because the run
+	 * still counts it.
+	 */
+	public void saveWithoutFile(ExecutionErrorType errorType, String errorMessage, Execution execution) {
+		persist(null, errorType, errorMessage, execution);
+	}
+
+	private void persist(String path, ExecutionErrorType errorType, String errorMessage, Execution execution) {
+		ExecutionError error = ExecutionError.builder().execution(execution).path(path).errorType(errorType)
+				.errorMessage(errorMessage).build();
 
 		executionErrorRepository.save(error);
 	}

@@ -56,7 +56,7 @@ class SimilarityGroupingRepositoryIntegrationTest extends SharedPostgresIntegrat
 
 		Assertions.assertThat(repository.findByStatusOrderByComputedAtAsc(GroupingStatus.BUILDING)).hasSize(2);
 		Assertions.assertThat(repository.findActive(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
 				.isEmpty();
 	}
 
@@ -66,14 +66,14 @@ class SimilarityGroupingRepositoryIntegrationTest extends SharedPostgresIntegrat
 		SimilarityGrouping next = repository.saveAndFlush(grouping("next", GroupingStatus.BUILDING));
 
 		Assertions.assertThat(repository.supersedeActive(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
 				.isEqualTo(1);
 		Assertions.assertThat(repository.publish(next.getId(), NOW)).isEqualTo(1);
 
 		entityManager.clear();
 
 		SimilarityGrouping active = repository.findActive(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS)
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS)
 				.orElseThrow();
 
 		Assertions.assertThat(active.getId()).isEqualTo(next.getId());
@@ -104,7 +104,7 @@ class SimilarityGroupingRepositoryIntegrationTest extends SharedPostgresIntegrat
 		repository.saveAndFlush(grouping("abandoned", GroupingStatus.BUILDING));
 
 		Assertions.assertThat(repository
-				.findActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+				.findActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 						SimilarityConstants.GROUPING_VERSION, PARAMETERS)
 				.orElseThrow().getId()).isEqualTo(previous.getId());
 	}
@@ -120,7 +120,7 @@ class SimilarityGroupingRepositoryIntegrationTest extends SharedPostgresIntegrat
 		Assertions.assertThatCode(() -> repository.saveAndFlush(stricter)).doesNotThrowAnyException();
 
 		Assertions.assertThat(repository.findActive(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS))
 				.isPresent();
 	}
 
@@ -142,7 +142,7 @@ class SimilarityGroupingRepositoryIntegrationTest extends SharedPostgresIntegrat
 
 	private SimilarityGrouping grouping(String name, GroupingStatus status) {
 		return SimilarityGrouping.builder().similarityGroupingPublicId(UUID.randomUUID()).mediaType(FileType.PHOTO)
-				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(PARAMETERS)
 				.compositionDigest(digest(name)).eligibleCount(10).analyzedCount(10).candidateLimit(8000)
 				.selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST).status(status).computedAt(NOW)

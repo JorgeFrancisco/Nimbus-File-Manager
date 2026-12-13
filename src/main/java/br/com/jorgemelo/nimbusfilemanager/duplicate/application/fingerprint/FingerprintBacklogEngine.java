@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.function.BooleanSupplier;
-import java.util.function.IntConsumer;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -18,9 +17,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.BatchCounts;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DrainResult;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FingerprintBacklogStatus;
-import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFailureReason;
-import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.FingerprintFailure;
-import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintFailureRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
@@ -52,9 +48,15 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetric
 @Component
 class FingerprintBacklogEngine {
 
-
-	static final int BATCH_SIZE = 200;
-	private static final int MAX_ERROR_LENGTH = 500;
+	private static final int BATCH_SIZE = 200;
+	/**
+	 * For a producer that groups, how many rounds of groups one fetch hands every
+	 * worker. The pool idles only at the end of a fetch, while its last groups
+	 * finish and before the next fetch arrives, so the more rounds a fetch holds
+	 * the smaller that idle share - and since every group is written as soon as
+	 * it is done, a larger fetch no longer costs anything a stop could throw away.
+	 */
+	private static final int GROUP_ROUNDS_PER_FETCH = 16;
 	/**
 	 * How many items are written at a time, and - for a producer that groups them -
 	 * how many go into one invocation of its tool. Small on purpose: it is the
@@ -65,7 +67,7 @@ class FingerprintBacklogEngine {
 	private static final int PERSIST_SIZE = 25;
 
 	private final MediaFingerprintRepository mediaFingerprintRepository;
-	private final FingerprintFailureRepository fingerprintFailureRepository;
+	private final FingerprintFailureLedger failureLedger;
 	private final FingerprintRebuildTaskRepository fingerprintRebuildTaskRepository;
 	private final ProcessingCoordinator processingCoordinator;
 	private final ExecutionRepository executionRepository;
@@ -73,12 +75,12 @@ class FingerprintBacklogEngine {
 	private final Clock clock;
 
 	public FingerprintBacklogEngine(MediaFingerprintRepository mediaFingerprintRepository,
-			FingerprintFailureRepository fingerprintFailureRepository,
+			FingerprintFailureLedger failureLedger,
 			FingerprintRebuildTaskRepository fingerprintRebuildTaskRepository,
 			ProcessingCoordinator processingCoordinator, ExecutionRepository executionRepository,
 			PlatformTransactionManager transactionManager, Clock clock) {
 		this.mediaFingerprintRepository = mediaFingerprintRepository;
-		this.fingerprintFailureRepository = fingerprintFailureRepository;
+		this.failureLedger = failureLedger;
 		this.fingerprintRebuildTaskRepository = fingerprintRebuildTaskRepository;
 		this.processingCoordinator = processingCoordinator;
 		this.executionRepository = executionRepository;
@@ -160,8 +162,7 @@ class FingerprintBacklogEngine {
 
 	/** Manual retry: exhausted (retryable) failures return to the pending queue. */
 	public long resetFailures(FingerprintProducer<?, ?> producer) {
-		return fingerprintFailureRepository.deleteRetryableByKindAndAlgorithm(producer.kind(), producer.algorithm(),
-				FingerprintFailureReason.retryable());
+		return failureLedger.resetRetryable(producer);
 	}
 
 	/**
@@ -200,7 +201,7 @@ class FingerprintBacklogEngine {
 
 			long seeded = producer.seedRebuildTasks(LocalDateTime.now(clock));
 
-			fingerprintFailureRepository.restoreAttemptBudget(producer.kind(), producer.algorithm());
+			failureLedger.restoreBudget(producer);
 
 			return OptionalLong.of(seeded);
 		}));
@@ -242,18 +243,17 @@ class FingerprintBacklogEngine {
 	 * with the process. A restart used to throw away up to a whole batch - one run
 	 * hashed for thirty-nine minutes and left nothing behind. A write is
 	 * {@code PERSIST_SIZE} items whatever the producer, and what a kill can still
-	 * throw away is whatever was computed before the write it belonged to - one
-	 * write for a producer working item by item, and the fetched batch for one that
-	 * groups, which is seconds of photo hashing rather than minutes of video
-	 * sampling, and is the price of letting the tool gate decide how many groups
-	 * run at once instead of this loop rationing them.
+	 * throw away is whatever was computed before the write it belonged to.
+	 *
+	 * <p>
+	 * A producer that groups writes each group the moment it is done, from the
+	 * pool thread that computed it. It used to wait for the whole fetch instead,
+	 * and the measured cost of that wait was most of the run: every worker but the
+	 * one on the slowest group sat idle at the end of every fetch, and the fetch
+	 * was too small to keep more than a handful of them busy to begin with.
 	 */
 	public <P, R> DrainResult drain(FingerprintProducer<P, R> producer, BooleanSupplier stop,
 			ProgressListener progress, ExecutionOwnership ownership, ExecutionMetricsContext metricsContext) {
-
-		long processed = 0;
-
-		long failed = 0;
 
 		// Checked per item, not only between batches: a batch is BATCH_SIZE videos and
 		// each one costs seconds of ffmpeg, so waiting for the batch boundary would
@@ -271,99 +271,118 @@ class FingerprintBacklogEngine {
 			discardIneligible(producer, ownership);
 		}
 
-		while (!halt.getAsBoolean()) {
-			List<P> batch = producer.fetchPendingBatch(BATCH_SIZE);
+		DrainTally tally = new DrainTally(progress);
+
+		BooleanSupplier haltOrRefused = () -> halt.getAsBoolean() || tally.refused();
+
+		while (!haltOrRefused.getAsBoolean()) {
+			List<P> batch = producer.fetchPendingBatch(fetchSize(producer));
 
 			if (batch.isEmpty()) {
 				break;
 			}
 
-			int chunkSize = chunkSize(producer, batch);
-
-			for (int start = 0; start < batch.size() && !halt.getAsBoolean(); start += chunkSize) {
-				List<P> chunk = batch.subList(start, Math.min(start + chunkSize, batch.size()));
-
-				long baseProcessed = processed;
-				long baseFailed = failed;
-
-				List<Outcome<P, R>> outcomes = computeChunk(producer, chunk, halt, metricsContext.processing(),
-						done -> progress.onProgress(baseProcessed + done, baseFailed));
-
-				for (int first = 0; first < outcomes.size(); first += PERSIST_SIZE) {
-					List<Outcome<P, R>> written = outcomes.subList(first,
-							Math.min(first + PERSIST_SIZE, outcomes.size()));
-
-					// A write is one unit against the taking: everything it writes - the
-					// fingerprint, the failure it retires on success, the failure it records -
-					// is inside this transaction, behind this pin. Work computed by a run that
-					// has since been replaced is thrown away whole rather than half written,
-					// which is the only shape that cannot contradict the taking that replaced
-					// it.
-					BatchCounts counts = writeTransaction
-							.execute(_ -> ownership.pin() ? persistBatch(producer, written) : null);
-
-					if (counts == null) {
-						return new DrainResult(processed, failed);
-					}
-
-					processed += counts.done();
-
-					failed += counts.failed();
-
-					progress.onProgress(processed, failed);
-				}
+			if (producer instanceof GroupedFingerprintProducer<P, R> grouped) {
+				writeEachGroupAsItIsDone(grouped, batch, haltOrRefused, ownership, metricsContext.processing(),
+						tally);
+			} else {
+				writeInChunks(producer, batch, haltOrRefused, ownership, metricsContext.processing(), tally);
 			}
 		}
 
-		return new DrainResult(processed, failed);
+		return tally.result();
 	}
 
 	/**
-	 * How many items are computed before anything is written.
-	 *
-	 * <p>
-	 * A producer that groups is handed everything that was fetched, because the
-	 * groups are what the pool schedules and how many of them run at once is the
-	 * tool gate's decision - a configured limit, not this loop's. Handing out one
-	 * group at a time would override that limit with a worse one, leaving every
-	 * worker but one waiting on a process it could have been running beside.
+	 * How many pending items one fetch asks for. A producer that groups gets
+	 * enough for {@link #GROUP_ROUNDS_PER_FETCH} rounds of every worker; one that
+	 * does not keeps the fixed {@link #BATCH_SIZE}.
 	 */
-	private <P, R> int chunkSize(FingerprintProducer<P, R> producer, List<P> batch) {
-		return producer instanceof GroupedFingerprintProducer ? batch.size() : PERSIST_SIZE;
-	}
-
-	private <P, R> List<Outcome<P, R>> computeChunk(FingerprintProducer<P, R> producer, List<P> chunk,
-			BooleanSupplier halt, ProcessingMetrics metrics, IntConsumer onCompleted) {
-
-		if (producer instanceof GroupedFingerprintProducer<P, R> grouped) {
-			return computeInGroups(grouped, chunk, halt, metrics, onCompleted);
+	private <P, R> int fetchSize(FingerprintProducer<P, R> producer) {
+		if (!(producer instanceof GroupedFingerprintProducer)) {
+			return BATCH_SIZE;
 		}
 
-		return processingCoordinator.process(chunk, halt, pending -> producer.compute(pending, metrics), metrics,
-				onCompleted);
+		return PERSIST_SIZE * processingCoordinator.workers() * GROUP_ROUNDS_PER_FETCH;
+	}
+
+	private <P, R> void writeInChunks(FingerprintProducer<P, R> producer, List<P> batch, BooleanSupplier halt,
+			ExecutionOwnership ownership, ProcessingMetrics metrics, DrainTally tally) {
+
+		for (int start = 0; start < batch.size() && !halt.getAsBoolean(); start += PERSIST_SIZE) {
+			List<P> chunk = batch.subList(start, Math.min(start + PERSIST_SIZE, batch.size()));
+
+			DrainResult before = tally.result();
+
+			List<Outcome<P, R>> outcomes = processingCoordinator.process(chunk, halt,
+					pending -> producer.compute(pending, metrics), metrics,
+					done -> tally.progressAt(before.processed() + done, before.failed()));
+
+			write(producer, outcomes, ownership, tally);
+		}
 	}
 
 	/**
-	 * The pool's unit of work becomes the group, not the item.
+	 * The pool's unit of work becomes the group, not the item, and each group is
+	 * written by the thread that computed it, as soon as it is done.
 	 *
 	 * <p>
 	 * Which is also what the task counters in {@link ProcessingMetrics} then
 	 * describe, and correctly so - they are about what the pool scheduled and what
 	 * the tool was made to run, and for a grouped producer that is one invocation
 	 * per group. How many files were done is the execution's own counter, and it
-	 * goes on counting files: the progress reported below is in items, and so is
-	 * everything persisted from here on.
+	 * goes on counting files.
+	 *
+	 * <p>
+	 * A producer answers for each item through its outcomes, failures included, so
+	 * a group that throws instead has answered for none of them. The photo
+	 * producer does that only when its thread is interrupted - the run being shut
+	 * down, not anything wrong with the photos - and the group is then left
+	 * pending, like one the stop reached before it started, rather than spending
+	 * an attempt of every photo in it. A failed write is not a failed photo: it is
+	 * raised out of the drain, as it was when the writes ran on this thread.
 	 */
-	private <P, R> List<Outcome<P, R>> computeInGroups(GroupedFingerprintProducer<P, R> producer, List<P> chunk,
-			BooleanSupplier halt, ProcessingMetrics metrics, IntConsumer onCompleted) {
+	private <P, R> void writeEachGroupAsItIsDone(GroupedFingerprintProducer<P, R> producer, List<P> batch,
+			BooleanSupplier halt, ExecutionOwnership ownership, ProcessingMetrics metrics, DrainTally tally) {
+		List<Outcome<List<P>, Boolean>> groups = processingCoordinator.process(partition(batch, PERSIST_SIZE), halt,
+				group -> computeAndWrite(producer, group, ownership, metrics, tally), metrics);
 
-		List<List<P>> groups = partition(chunk, PERSIST_SIZE);
+		for (Outcome<List<P>, Boolean> group : groups) {
+			if (group.failed()) {
+				// A group's work throws nothing checked, so whatever the pool caught is the
+				// write's own unchecked exception, raised as it is.
+				throw (RuntimeException) group.error();
+			}
+		}
+	}
 
-		List<Outcome<List<P>, List<Outcome<P, R>>>> computed = processingCoordinator.process(groups, halt,
-				group -> producer.computeGroup(group, metrics), metrics,
-				done -> onCompleted.accept(Math.min(done * PERSIST_SIZE, chunk.size())));
+	private <P, R> boolean computeAndWrite(GroupedFingerprintProducer<P, R> producer, List<P> group,
+			ExecutionOwnership ownership, ProcessingMetrics metrics, DrainTally tally) {
+		List<Outcome<P, R>> outcomes = outcomesOf(producer, group, metrics);
 
-		return expand(computed);
+		return outcomes.isEmpty() || write(producer, outcomes, ownership, tally);
+	}
+
+	private static <P, R> List<Outcome<P, R>> outcomesOf(GroupedFingerprintProducer<P, R> producer, List<P> group,
+			ProcessingMetrics metrics) {
+		try {
+			return producer.computeGroup(group, metrics);
+		} catch (RuntimeException _) {
+			return List.of();
+		}
+	}
+
+	/**
+	 * A write is one unit against the taking: everything it writes - the
+	 * fingerprint, the failure it retires on success, the failure it records - is
+	 * inside this transaction, behind this pin. Work computed by a run that has
+	 * since been replaced is thrown away whole rather than half written, which is
+	 * the only shape that cannot contradict the taking that replaced it.
+	 */
+	private <P, R> boolean write(FingerprintProducer<P, R> producer, List<Outcome<P, R>> outcomes,
+			ExecutionOwnership ownership, DrainTally tally) {
+		return tally.write(() -> writeTransaction
+				.execute(_ -> ownership.pin() ? persistBatch(producer, outcomes, ownership.executionId()) : null));
 	}
 
 	private static <P> List<List<P>> partition(List<P> items, int size) {
@@ -376,35 +395,8 @@ class FingerprintBacklogEngine {
 		return groups;
 	}
 
-	/**
-	 * Turns each group's single outcome back into one per item.
-	 *
-	 * <p>
-	 * A group that failed or was cancelled says the same thing about every item in
-	 * it, because it never got far enough to tell them apart. A group that ran says
-	 * one thing per item, and each of those already names the item it is about -
-	 * nothing here pairs an answer with an item by position, which is why an
-	 * invocation that came back the wrong length has to be caught where the pairing
-	 * is actually made, inside the producer. An item the producer chose not to
-	 * answer for is simply left out, which leaves it pending for the next run.
-	 */
-	private static <P, R> List<Outcome<P, R>> expand(List<Outcome<List<P>, List<Outcome<P, R>>>> computed) {
-		List<Outcome<P, R>> outcomes = new ArrayList<>();
-
-		for (Outcome<List<P>, List<Outcome<P, R>>> group : computed) {
-			if (group.executed()) {
-				outcomes.addAll(group.value());
-			} else if (group.failed()) {
-				group.item().forEach(item -> outcomes.add(Outcome.error(item, group.error())));
-			} else {
-				group.item().forEach(item -> outcomes.add(Outcome.cancelled(item)));
-			}
-		}
-
-		return outcomes;
-	}
-
-	private <P, R> BatchCounts persistBatch(FingerprintProducer<P, R> producer, List<Outcome<P, R>> outcomes) {
+	private <P, R> BatchCounts persistBatch(FingerprintProducer<P, R> producer, List<Outcome<P, R>> outcomes,
+			long executionId) {
 		long done = 0;
 
 		long failed = 0;
@@ -417,7 +409,7 @@ class FingerprintBacklogEngine {
 
 				done++;
 			} else if (outcome.failed()) {
-				recordFailure(producer, item, outcome.error());
+				failureLedger.record(producer, item, outcome.error(), executionId);
 
 				failed++;
 			}
@@ -456,48 +448,10 @@ class FingerprintBacklogEngine {
 
 		producer.store(item, value);
 
-		// A prior failed attempt that later succeeds must not linger as a failure.
-		fingerprintFailureRepository.deleteByCatalogFileIdAndKindAndAlgorithm(catalogFileId, producer.kind(),
-				producer.algorithm());
+		failureLedger.clear(producer, catalogFileId);
 
 		producer.forgetWhatWasDerivedFrom(catalogFileId);
 
 		fingerprintRebuildTaskRepository.consume(producer.kind(), producer.algorithm(), catalogFileId);
-	}
-
-	private <P, R> void recordFailure(FingerprintProducer<P, R> producer, P item, Exception error) {
-		long catalogFileId = producer.catalogFileId(item);
-
-		FingerprintFailure failure = fingerprintFailureRepository
-				.findByCatalogFileIdAndKindAndAlgorithm(catalogFileId, producer.kind(), producer.algorithm())
-				.orElseGet(() -> FingerprintFailure.builder().catalogFileId(catalogFileId).kind(producer.kind())
-						.algorithm(producer.algorithm()).attempts(0).build());
-
-		FingerprintFailureReason reason = producer.reason(item, error);
-
-		// A terminal reason spends every attempt at once: the file will not decode on
-		// the next pass either, and letting attempts climb only means decoding it again
-		// on every run.
-		failure.setAttempts(reason.terminal() ? producer.maxAttempts() : failure.getAttempts() + 1);
-		failure.setReason(reason);
-		failure.setLastError(truncate(error));
-		failure.setLastAttemptAt(LocalDateTime.now(clock));
-
-		fingerprintFailureRepository.save(failure);
-
-		// A rebuild owes a file until something is written down about it, and a spent
-		// budget is an answer: this one will not decode, and no later pass is going to
-		// change that. Owing it anyway would keep the rebuild open on a file nobody
-		// will ever attempt again. An attempt that is still allowed leaves the debt
-		// where it is, in the same transaction that recorded the failure.
-		if (failure.getAttempts() >= producer.maxAttempts()) {
-			fingerprintRebuildTaskRepository.consume(producer.kind(), producer.algorithm(), catalogFileId);
-		}
-	}
-
-	private String truncate(Exception error) {
-		String message = error == null ? "unknown error" : String.valueOf(error.getMessage());
-
-		return message.length() <= MAX_ERROR_LENGTH ? message : message.substring(0, MAX_ERROR_LENGTH);
 	}
 }

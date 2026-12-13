@@ -97,7 +97,7 @@ public final class ExecutionMessages {
 	 * and already rendered beside the message; what the message owes is the
 	 * reason, not a guess at the operation.
 	 */
-	public static ExecutionMessage failed(String detail) {
+	public static ExecutionMessage executionFailed(String detail) {
 		return of(FAILED, detail);
 	}
 

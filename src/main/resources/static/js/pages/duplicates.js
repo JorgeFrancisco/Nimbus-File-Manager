@@ -561,15 +561,11 @@ document.addEventListener('DOMContentLoaded', () => {
 			},
 			body: JSON.stringify({ ids })
 		})
-			.then((response) => {
-				if (!response.ok) {
-					throw new Error(`HTTP ${response.status}`);
-				}
-				return response.json();
-			})
+			.then(window.NimbusErrorDetails.json)
 			.then((progress) => handleDeleteProgress(progress, ids))
-			.catch(() => {
+			.catch((error) => {
 				setDeleteStatus(t('js.duplicates.deleteError'), true);
+				window.NimbusErrorDetails.attach(deleteStatus, error);
 				setDeleteProgress(null);
 				confirmDeleteButton.disabled = false;
 			});
@@ -589,15 +585,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	function pollDeleteProgress(ids) {
 		fetch('/app/duplicates/delete/progress')
-			.then((response) => {
-				if (!response.ok) {
-					throw new Error(`HTTP ${response.status}`);
-				}
-				return response.json();
-			})
+			.then(window.NimbusErrorDetails.json)
 			.then((progress) => handleDeleteProgress(progress, ids))
-			.catch(() => {
+			.catch((error) => {
 				setDeleteStatus(t('js.duplicates.progressError'), true);
+				window.NimbusErrorDetails.attach(deleteStatus, error);
 				setDeleteProgress(null);
 				confirmDeleteButton.disabled = false;
 			});

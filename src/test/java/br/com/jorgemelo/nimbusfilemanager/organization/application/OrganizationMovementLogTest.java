@@ -1,32 +1,31 @@
 package br.com.jorgemelo.nimbusfilemanager.organization.application;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-
 import static org.mockito.ArgumentMatchers.anyLong;
-
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
-import java.util.List;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.PreparedMovement;
-import br.com.jorgemelo.nimbusfilemanager.shared.PreparedMovements;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.MovePaths;
+import br.com.jorgemelo.nimbusfilemanager.shared.PreparedMovements;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.PreparedMovement;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Movement;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 
 /**
@@ -66,6 +65,31 @@ class OrganizationMovementLogTest {
 
 		verify(movementWriter).markFailed(eq(execution.getId()), any(), eq(MovementReason.IO_ERROR));
 		verify(executionErrorService).save(source, ExecutionErrorType.MOVE_ERROR, "disk gone", execution);
+	}
+
+	/**
+	 * A run that failed as a whole counts one error, so it is listed once, against
+	 * the folder it was organizing.
+	 */
+	@Test
+	void aRunThatFailedAsAWholeIsListedAgainstTheFolderItWasOrganizing(@TempDir Path tmp) {
+		IllegalStateException failure = new IllegalStateException("lock refused");
+
+		log.recordRunFailureSafely(execution, tmp, failure);
+
+		verify(executionErrorService).save(tmp, failure, execution);
+	}
+
+	/** Whatever broke the run may refuse the record too; that must not escape. */
+	@Test
+	void aRunFailureThatCannotBeRecordedDoesNotEscape(@TempDir Path tmp) {
+		IllegalStateException failure = new IllegalStateException("lock refused");
+
+		doThrow(new IllegalStateException("database down")).when(executionErrorService).save(tmp, failure,
+				execution);
+
+		Assertions.assertThatCode(() -> log.recordRunFailureSafely(execution, tmp, failure))
+				.doesNotThrowAnyException();
 	}
 
 	@Test

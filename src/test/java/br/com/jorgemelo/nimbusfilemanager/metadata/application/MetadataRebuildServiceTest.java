@@ -16,7 +16,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -136,7 +138,10 @@ class MetadataRebuildServiceTest {
 				eq(new MetadataOptions(false, true)), any()))
 				.thenReturn(metadata).thenThrow(new IllegalStateException("bad metadata"));
 
-		var response = service().rebuild(request);
+		Map<Path, Exception> failed = new LinkedHashMap<>();
+
+		var response = service().rebuild(request, _ -> {
+		}, failed::put, () -> false);
 
 		Assertions.assertThat(response.dryRun()).isFalse();
 		Assertions.assertThat(response.candidates()).isEqualTo(4);
@@ -144,6 +149,9 @@ class MetadataRebuildServiceTest {
 		Assertions.assertThat(response.skippedWithoutLocation()).isEqualTo(1);
 		Assertions.assertThat(response.skippedMissing()).isEqualTo(1);
 		Assertions.assertThat(response.errors()).isEqualTo(1);
+		// The error is named, not only counted: the file and the cause reach the run.
+		Assertions.assertThat(failed).containsOnlyKeys(existingFile.toAbsolutePath().normalize());
+		Assertions.assertThat(failed.values()).extracting(Exception::getMessage).containsExactly("bad metadata");
 		// The name is not among them: what a file is called is a reading of where it
 		// is, and where it is stopped being a column on the file.
 		Assertions.assertThat(success)
@@ -402,7 +410,8 @@ class MetadataRebuildServiceTest {
 
 		List<Long> reported = new ArrayList<>();
 
-		service().rebuild(request(false, List.of(MetadataRebuildField.DATE)), reported::add, () -> false);
+		service().rebuild(request(false, List.of(MetadataRebuildField.DATE)), reported::add, (_, _) -> {
+		}, () -> false);
 
 		Assertions.assertThat(reported).containsExactly(1L);
 	}

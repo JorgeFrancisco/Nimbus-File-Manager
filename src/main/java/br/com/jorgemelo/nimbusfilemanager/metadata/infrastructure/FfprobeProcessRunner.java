@@ -23,9 +23,20 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.FfprobeResult
 public class FfprobeProcessRunner {
 
 	public FfprobeResult run(String ffprobePath, Path file) throws IOException, InterruptedException {
-		ProcessBuilder builder = new ProcessBuilder(ffprobePath, "-v", "error", "-print_format", "json", "-show_format",
-				"-show_streams", file.toAbsolutePath().normalize().toString());
+		return probe(new ProcessBuilder(ffprobePath, "-v", "error", "-print_format", "json", "-show_format",
+				"-show_streams", file.toAbsolutePath().normalize().toString()));
+	}
 
+	/**
+	 * The timing and flags of every packet of the first video stream, as JSON. Only
+	 * demuxed, never decoded, so it stays cheap even for a long file.
+	 */
+	public FfprobeResult videoPackets(String ffprobePath, Path file) throws IOException, InterruptedException {
+		return probe(new ProcessBuilder(ffprobePath, "-v", "error", "-print_format", "json", "-select_streams", "v:0",
+				"-show_entries", "packet=pts_time,duration_time,flags", file.toAbsolutePath().normalize().toString()));
+	}
+
+	private FfprobeResult probe(ProcessBuilder builder) throws IOException, InterruptedException {
 		Process process = builder.start();
 
 		StringBuilder output = new StringBuilder();

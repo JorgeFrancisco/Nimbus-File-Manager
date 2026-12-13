@@ -108,6 +108,21 @@ public class OrganizationMovementLog {
 		}
 	}
 
+	/**
+	 * The run failed as a whole - before its first file or between two - and is
+	 * counted as one error. It is named against the folder being organized, the
+	 * only path that failure belongs to, so the error the run counts is one the
+	 * screen can list. Recorded safely for the same reason a file's failure is:
+	 * whatever broke the run may be what refuses the record.
+	 */
+	public void recordRunFailureSafely(Execution execution, Path source, Exception failure) {
+		try {
+			executionErrorService.save(source, failure, execution);
+		} catch (Exception e) {
+			log.error("Could not record a failed organization run. source={}", source, e);
+		}
+	}
+
 	/** The operations an undo may still reverse, newest first. */
 	public List<Movement> undoable(Long executionId) {
 		return movementRepository.findByExecutionIdAndStatusInOrderByIdDesc(executionId,

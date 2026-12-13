@@ -118,13 +118,13 @@ class VideoFingerprintVersionIntegrationTest extends SharedPostgresIntegrationTe
 		CatalogFile photo = catalogued(FileType.PHOTO);
 
 		mediaFingerprintRepository.saveAll(List.of(MediaFingerprint.builder().catalogFileId(photo.getId())
-				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.sampleIndex(0).hashBytes(new byte[32]).sampleBytes(new byte[1024]).computedAt(LocalDateTime.now())
 				.build()));
 		mediaFingerprintRepository.flush();
 
 		Assertions.assertThat(mediaFingerprintRepository.countPendingPhotos(FingerprintKind.PHOTO_PHASH,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, MAX_ATTEMPTS)).isZero();
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, MAX_ATTEMPTS)).isZero();
 	}
 
 	private long pendingUnder(String algorithm) {

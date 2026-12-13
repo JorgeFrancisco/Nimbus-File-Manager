@@ -295,7 +295,8 @@ class DuplicatesWebControllerTest {
 
 		when(fixture.deletionProgress.snapshot()).thenReturn(new DuplicateDeletionProgress(true, 1, 2, 50.0, null));
 
-		Assertions.assertThat(controller.delete(new DuplicateDeleteRequest(List.of(id))).running()).isTrue();
+		Assertions.assertThat(controller.delete(new DuplicateDeleteRequest(List.of(id))).getBody())
+				.isEqualTo(new DuplicateDeletionProgress(true, 1, 2, 50.0, null));
 
 		verify(fixture.deletionLauncher).launch(List.of(id));
 	}

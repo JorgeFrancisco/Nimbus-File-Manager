@@ -326,14 +326,14 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 		jdbcTemplate.update("""
 				INSERT INTO media_fingerprint (catalog_file_id, kind, algorithm, sample_index, hash_bytes, sample_bytes,
 					computed_at)
-				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V1', 0, ?, ?, now())
+				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V2', 0, ?, ?, now())
 				""", file.getId(), new byte[32], new byte[1024]);
 	}
 
 	private void seedFailure() {
 		jdbcTemplate.update("""
 				INSERT INTO fingerprint_failure (catalog_file_id, kind, algorithm, attempts, last_error, reason)
-				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V1', 1, 'unreadable', 'UNSUPPORTED_FORMAT')
+				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V2', 1, 'unreadable', 'UNSUPPORTED_FORMAT')
 				""", file.getId());
 	}
 
@@ -348,7 +348,7 @@ class ContentReconciliationIntegrationTest extends SharedPostgresIntegrationTest
 				INSERT INTO similarity_grouping (similarity_grouping_public_id, media_type, algorithm_id,
 					grouping_version, parameters_digest, composition_digest, eligible_count, analyzed_count,
 					candidate_limit, selection_policy, status, computed_at, group_count, member_count)
-				VALUES (?, 'PHOTO', 'FFMPEG_LANCZOS_PHASH_256_V1', 1, ?, ?, 2, 2, 8000,
+				VALUES (?, 'PHOTO', 'FFMPEG_LANCZOS_PHASH_256_V2', 1, ?, ?, 2, 2, 8000,
 					'OLDEST_ELIGIBLE_ID_FIRST', 'BUILDING', now(), 0, 0)
 				RETURNING id
 				""", Long.class, UUID.randomUUID(), "p".repeat(64), "c".repeat(64));

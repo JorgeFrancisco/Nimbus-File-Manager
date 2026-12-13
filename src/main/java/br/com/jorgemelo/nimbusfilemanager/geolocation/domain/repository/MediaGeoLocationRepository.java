@@ -31,11 +31,12 @@ public interface MediaGeoLocationRepository extends JpaRepository<MediaGeoLocati
 
 	/**
 	 * GPS coordinates of the given media, straight from the same entity that owns
-	 * the resolved location identity (catalog_file_id).
+	 * the resolved location identity (catalog_file_id), with where each file is.
 	 */
 	@Query("""
-			select m.id as id, m.latitude as latitude, m.longitude as longitude
+			select m.id as id, m.latitude as latitude, m.longitude as longitude, l.currentPath as path
 			from MediaMetadata m
+			left join m.catalogFile.location l
 			where m.id in :ids
 			""")
 	List<MediaCoordinatesProjection> findCoordinatesByIds(@Param("ids") List<Long> ids);

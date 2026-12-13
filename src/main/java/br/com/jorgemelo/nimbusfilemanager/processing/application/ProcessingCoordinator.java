@@ -65,9 +65,10 @@ public class ProcessingCoordinator {
 	private final ThreadPoolExecutor executor;
 	private final Semaphore backpressure;
 	private final AtomicInteger concurrency = new AtomicInteger();
+	private final int workers;
 
 	public ProcessingCoordinator(ProcessingProperties properties) {
-		int workers = properties.workersOrDefault();
+		this.workers = properties.workersOrDefault();
 		int queueCapacity = properties.queueCapacityOrDefault();
 
 		AtomicInteger threadCounter = new AtomicInteger();
@@ -90,6 +91,14 @@ public class ProcessingCoordinator {
 		this.backpressure = new Semaphore(workers + queueCapacity);
 
 		log.info("ProcessingCoordinator started: workers={}, queueCapacity={}", workers, queueCapacity);
+	}
+
+	/**
+	 * How many tasks run at once. A caller that hands the pool its work in rounds
+	 * sizes the rounds by it, so that every worker has something to do.
+	 */
+	public int workers() {
+		return workers;
 	}
 
 	/**

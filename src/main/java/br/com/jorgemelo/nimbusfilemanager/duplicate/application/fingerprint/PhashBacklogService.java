@@ -204,6 +204,11 @@ public class PhashBacklogService
 	}
 
 	@Override
+	public String path(PendingPhoto pending) {
+		return pending.path();
+	}
+
+	@Override
 	public PhotoPerceptualFingerprint compute(PendingPhoto photo, ProcessingMetrics metrics) {
 		return photoPerceptualHashService.compute(Path.of(photo.path()), metrics);
 	}

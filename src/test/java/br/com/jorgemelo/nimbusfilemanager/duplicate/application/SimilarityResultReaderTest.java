@@ -147,13 +147,13 @@ class SimilarityResultReaderTest {
 	@Test
 	void theActiveAnswerIsLookedUpByFamilyAndNothingElse() {
 		SimilarityFamily family = new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, "p".repeat(64));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, "p".repeat(64));
 
 		when(groupingRepository.findActive(any(), any(), anyInt(), any())).thenReturn(Optional.of(grouping()));
 
 		Assertions.assertThat(reader.active(family)).isPresent();
 
-		verify(groupingRepository).findActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		verify(groupingRepository).findActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				SimilarityConstants.GROUPING_VERSION, "p".repeat(64));
 	}
 

@@ -129,7 +129,7 @@ class VideoRelationInvalidatorTest {
 
 		verify(similarityRelationWriter).forget(videoAlgorithm.algorithm(),
 				CATALOG_FILE_ID);
-		verify(similarityRelationWriter, never()).forget(eq(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1),
+		verify(similarityRelationWriter, never()).forget(eq(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2),
 				any(Long[].class));
 	}
 

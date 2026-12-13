@@ -9,19 +9,21 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.file.Path;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.InOrder;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionEnqueueService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
@@ -65,11 +67,13 @@ class GeoQueueTest {
 	private final ExecutionProgressService executionProgressService = mock(ExecutionProgressService.class);
 	private final ExecutionCancellationService executionCancellationService = mock(ExecutionCancellationService.class);
 	private final InventoryRunningState inventoryRunningState = mock(InventoryRunningState.class);
+	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 
 	private GeoLauncher launcher;
 
 	private final LocationRebuildJobHandler rebuildHandler = new LocationRebuildJobHandler(locationRebuildService,
-			executionProgressService, executionCancellationService, executionPayloadCodec, inventoryRunningState);
+			executionProgressService, executionCancellationService, executionPayloadCodec, inventoryRunningState,
+			executionErrorService);
 
 	private final GeoDatasetJobHandler datasetHandler = new GeoDatasetJobHandler(offlineGeoDataset,
 			mediaLocationService, geoDatasetProgress, executionProgressService, executionCancellationService,
@@ -149,7 +153,7 @@ class GeoQueueTest {
 
 		rebuildHandler.handle(execution(ExecutionType.LOCATION_REBUILD), claimed(rebuildPayload(1)), null);
 
-		verify(locationRebuildService, never()).rebuild(any(), any(), any());
+		verify(locationRebuildService, never()).rebuild(any(), any(), any(), any());
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.REJECTED), any(), any());
 	}
 
@@ -170,7 +174,7 @@ class GeoQueueTest {
 	@Test
 	void whatCouldNotBeMatchedIsCountedApartFromWhatFailed() {
 		when(locationRebuildService.countCandidates(LocationRebuildScope.ALL)).thenReturn(100L);
-		when(locationRebuildService.rebuild(any(), any(), any()))
+		when(locationRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new LocationRebuildResult(LocationRebuildScope.ALL, 100, 80, 20, 0));
 
 		rebuildHandler.handle(execution(ExecutionType.LOCATION_REBUILD), claimed(rebuildPayload(1)), null);
@@ -182,7 +186,7 @@ class GeoQueueTest {
 
 	@Test
 	void aRebuildWithErrorsSaysSoWithoutBeingAFailure() {
-		when(locationRebuildService.rebuild(any(), any(), any()))
+		when(locationRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new LocationRebuildResult(LocationRebuildScope.ALL, 10, 8, 0, 2));
 
 		rebuildHandler.handle(execution(ExecutionType.LOCATION_REBUILD), claimed(rebuildPayload(1)), null);
@@ -192,7 +196,7 @@ class GeoQueueTest {
 
 	@Test
 	void aCancelledRebuildEndsCancelledAndKeepsWhatItWrote() {
-		when(locationRebuildService.rebuild(any(), any(), any()))
+		when(locationRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new LocationRebuildResult(LocationRebuildScope.ALL, 10, 4, 0, 0));
 		when(executionCancellationService.isCancelled(any())).thenReturn(true);
 
@@ -205,11 +209,34 @@ class GeoQueueTest {
 	 * Progress and the stop signal both cross the process boundary through the row:
 	 * the pass reports into it, and asks it whether to carry on.
 	 */
+	/**
+	 * A medium the pass could not resolve is counted on the row and named in its
+	 * error list, so the screen that says the run had errors can say which files.
+	 */
+	@Test
+	void aMediumThePassCouldNotResolveIsListedUnderTheExecution() {
+		Path file = Path.of("library", "broken.jpg");
+		IllegalStateException failure = new IllegalStateException("boundary lookup failed");
+		Execution execution = execution(ExecutionType.LOCATION_REBUILD);
+
+		when(locationRebuildService.rebuild(any(), any(), any(), any())).thenAnswer(call -> {
+			BiConsumer<Path, Exception> failed = call.getArgument(2);
+
+			failed.accept(file, failure);
+
+			return new LocationRebuildResult(LocationRebuildScope.ALL, 1, 0, 0, 1);
+		});
+
+		rebuildHandler.handle(execution, claimed(rebuildPayload(1)), null);
+
+		verify(executionErrorService).save(file, failure, execution);
+	}
+
 	@Test
 	void progressIsWrittenToTheRowAndTheStopSignalIsReadFromIt() {
-		when(locationRebuildService.rebuild(any(), any(), any())).thenAnswer(call -> {
+		when(locationRebuildService.rebuild(any(), any(), any(), any())).thenAnswer(call -> {
 			LongConsumer progress = call.getArgument(1);
-			BooleanSupplier stop = call.getArgument(2);
+			BooleanSupplier stop = call.getArgument(3);
 
 			progress.accept(7L);
 
@@ -332,7 +359,7 @@ class GeoQueueTest {
 		Assertions.assertThatThrownBy(() -> datasetHandler.handle(update, updateClaim, null))
 				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("schema");
 
-		verify(locationRebuildService, never()).rebuild(any(), any(), any());
+		verify(locationRebuildService, never()).rebuild(any(), any(), any(), any());
 		verify(offlineGeoDataset, never()).bringUpToDate();
 	}
 

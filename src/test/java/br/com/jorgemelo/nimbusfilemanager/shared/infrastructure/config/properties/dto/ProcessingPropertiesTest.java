@@ -2,7 +2,13 @@ package br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properti
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ProcessingCapacity;
 
 class ProcessingPropertiesTest {
 
@@ -10,14 +16,35 @@ class ProcessingPropertiesTest {
 	void usesDocumentedDefaultsWhenUnset() {
 		ProcessingProperties properties = new ProcessingProperties(null, null, null, null, null, null);
 
-		assertThat(properties.workersOrDefault()).isEqualTo(4);
+		int processors = Runtime.getRuntime().availableProcessors();
+
+		assertThat(properties.workersOrDefault()).isEqualTo(ProcessingCapacity.workers(processors));
 		assertThat(properties.queueCapacityOrDefault()).isEqualTo(ProcessingProperties.DEFAULT_QUEUE_CAPACITY);
-		assertThat(properties.ffmpegPhotoHashLimitOrDefault()).isEqualTo(3);
+		assertThat(properties.ffmpegPhotoHashLimitOrDefault())
+				.isEqualTo(ProcessingCapacity.ffmpegPhotoHashLimit(processors));
 		assertThat(properties.ffmpegVideoFrameLimitOrDefault())
-				.isEqualTo(ProcessingProperties.DEFAULT_FFMPEG_VIDEO_FRAME_LIMIT);
+				.isEqualTo(ProcessingCapacity.ffmpegVideoFrameLimit(processors));
 		assertThat(properties.ffprobeVideoLimitOrDefault()).isEqualTo(ProcessingProperties.DEFAULT_FFPROBE_VIDEO_LIMIT);
 		assertThat(properties.ffmpegTranscodeLimitOrDefault())
 				.isEqualTo(ProcessingProperties.DEFAULT_FFMPEG_TRANSCODE_LIMIT);
+	}
+
+	/**
+	 * application.properties leaves the sized values empty when the environment
+	 * does not set them, and empty has to reach the record as unset - not as an
+	 * error, and not as zero clamped up to the minimum.
+	 */
+	@Test
+	void anEmptyValueIsUnsetAndSizedToTheMachine() {
+		Binder binder = new Binder(new MapConfigurationPropertySource(
+				Map.of("nimbus-file-manager.processing.workers", "",
+						"nimbus-file-manager.processing.ffmpeg-photo-hash-limit", "12")));
+
+		ProcessingProperties properties = binder
+				.bind("nimbus-file-manager.processing", ProcessingProperties.class).get();
+
+		assertThat(properties.workers()).isNull();
+		assertThat(properties.ffmpegPhotoHashLimitOrDefault()).isEqualTo(12);
 	}
 
 	@Test

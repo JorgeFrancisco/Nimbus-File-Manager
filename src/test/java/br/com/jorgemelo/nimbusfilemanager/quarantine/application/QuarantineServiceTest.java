@@ -236,6 +236,7 @@ class QuarantineServiceTest {
 		Assertions.assertThat(Files.exists(quarantine)).isTrue();
 
 		verify(persistence, never()).persistRestore(anyLong(), any(), any(), any(), any(), any());
+		verify(restoreLog).recordFailure(any(), eq(quarantine), eq(ExecutionErrorType.MOVE_ERROR), any());
 	}
 
 	@Test
@@ -370,6 +371,7 @@ class QuarantineServiceTest {
 		Assertions.assertThat(quarantine).as("nothing was moved under a closed operation").exists();
 
 		verify(persistence, never()).persistRestore(anyLong(), any(), any(), any(), any(), any());
+		verify(restoreLog).recordFailure(any(), eq(quarantine), eq(ExecutionErrorType.UNKNOWN), any());
 	}
 
 	@Test
@@ -382,6 +384,9 @@ class QuarantineServiceTest {
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 		Assertions.assertThat(result.success()).isFalse();
+
+		// No file is left to name, and the error is listed all the same.
+		verify(restoreLog).recordFailureWithoutFile(any(), any());
 	}
 
 	/**
@@ -405,6 +410,7 @@ class QuarantineServiceTest {
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 
 		verify(persistence, never()).persistRestore(anyLong(), any(), any(), any(), any(), any());
+		verify(restoreLog).recordFailure(any(), eq(quarantine), eq(ExecutionErrorType.UNKNOWN), any());
 	}
 
 	/**

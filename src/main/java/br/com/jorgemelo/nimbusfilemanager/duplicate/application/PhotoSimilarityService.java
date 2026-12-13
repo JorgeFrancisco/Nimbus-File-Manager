@@ -99,7 +99,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 
 	@Override
 	public SimilarityFamily family(int minSimilarityPercent) {
-		return new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		return new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				SimilarityConstants.GROUPING_VERSION, parametersDigest(SimilarityBounds.clamp(minSimilarityPercent)));
 	}
 
@@ -132,14 +132,14 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * alike.
 	 */
 	private RelationParameters relationParameters(int minimumSsim) {
-		return new RelationParameters(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		return new RelationParameters(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				MAX_PHASH_CANDIDATE_DISTANCE, minimumSsim);
 	}
 
 	@Override
 	public int eligibleCount() {
 		return mediaFingerprintRepository.countEligibleForSimilarity(FingerprintKind.PHOTO_PHASH.name(),
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1);
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2);
 	}
 
 	/**
@@ -158,7 +158,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * there is no answer yet for an arrival to bring up to date.
 	 */
 	List<Integer> analysedThresholds() {
-		return similarityRelationRepository.findAnalysedThresholds(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		return similarityRelationRepository.findAnalysedThresholds(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				MAX_PHASH_CANDIDATE_DISTANCE, RelationParameters.NO_MEDIA_PARAMETERS);
 	}
 
@@ -166,7 +166,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	public SimilarityComposition composition() {
 		return compositionOf(SimilarityGroupSupport.canonicalComposition(
 				mediaFingerprintRepository.findPhotoCompositionRows(FingerprintKind.PHOTO_PHASH,
-						FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, eligibleIds()),
+						FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, eligibleIds()),
 				CompositionRow::mediaPublicId, CompositionRow::currentFolder, duplicateExclusionService));
 	}
 
@@ -188,7 +188,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 */
 	private Long[] eligibleIds() {
 		return mediaFingerprintRepository.findEligibleForSimilarity(FingerprintKind.PHOTO_PHASH.name(),
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1).toArray(Long[]::new);
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2).toArray(Long[]::new);
 	}
 
 	private SimilarityComposition compositionOf(List<CompositionRow> rows) {
@@ -220,7 +220,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 		int minimumSsim = SimilarityBounds.clamp(minSimilarityPercent);
 
 		List<PhotoHashRawResponse> rows = mediaFingerprintRepository.findFingerprintedPhotos(
-				FingerprintKind.PHOTO_PHASH, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, eligibleIds());
+				FingerprintKind.PHOTO_PHASH, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, eligibleIds());
 
 		// The selection happens once, in the primitive the application also calls, and
 		// the heavy rows are filtered by what it chose - rather than being selected a
@@ -408,7 +408,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 				parameters.relationDigest(), eligible));
 
 		List<PhotoHashRawResponse> related = mediaFingerprintRepository.findFingerprintedPhotos(
-				FingerprintKind.PHOTO_PHASH, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, stored.participants());
+				FingerprintKind.PHOTO_PHASH, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, stored.participants());
 
 		// The same late look at the exclusions the rebuild takes, for the same reason:
 		// the query applied them when it chose the eligible ids, and this only differs
@@ -420,7 +420,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 
 		List<CompositionRow> selected = SimilarityGroupSupport.canonicalComposition(
 				mediaFingerprintRepository.findPhotoCompositionRows(FingerprintKind.PHOTO_PHASH,
-						FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, eligible),
+						FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, eligible),
 				CompositionRow::mediaPublicId, CompositionRow::currentFolder, duplicateExclusionService);
 
 		return new SimilarityAnalysisResult(family(minimumSsim), compositionOf(selected),

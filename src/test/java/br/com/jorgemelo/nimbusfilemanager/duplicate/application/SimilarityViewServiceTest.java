@@ -168,7 +168,7 @@ class SimilarityViewServiceTest {
 	@Test
 	void theVideosTabAsksTheVideoAnalyzerAndTheVideoQueue() {
 		when(videoSimilarityService.family(70)).thenReturn(new SimilarityFamily(FileType.VIDEO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
 		when(videoSimilarityService.eligibleCount()).thenReturn(9);
 		when(reader.active(any())).thenReturn(Optional.empty());
 
@@ -190,7 +190,7 @@ class SimilarityViewServiceTest {
 
 	private void photoAnalyzer(String compositionDigest) {
 		when(photoSimilarityService.family(70)).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
 		when(photoSimilarityService.eligibleCount()).thenReturn(120);
 		when(photoSimilarityService.composition()).thenReturn(new SimilarityComposition(compositionDigest, 120, 120,
 				8000, SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST));
@@ -198,14 +198,14 @@ class SimilarityViewServiceTest {
 
 	private void videoAnalyzer(String compositionDigest) {
 		when(videoSimilarityService.family(70)).thenReturn(new SimilarityFamily(FileType.VIDEO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
 		when(videoSimilarityService.composition()).thenReturn(new SimilarityComposition(compositionDigest, 4, 4, 8000,
 				SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST));
 	}
 
 	private SimilarityGrouping grouping(String compositionDigest, int eligible, int analyzed) {
 		return SimilarityGrouping.builder().id(1L).similarityGroupingPublicId(UUID.randomUUID()).mediaType(FileType.PHOTO)
-				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(PARAMETERS)
 				.compositionDigest(compositionDigest).eligibleCount(eligible).analyzedCount(analyzed)
 				.candidateLimit(8000).selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST)

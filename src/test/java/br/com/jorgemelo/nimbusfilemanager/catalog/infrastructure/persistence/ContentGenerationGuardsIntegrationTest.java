@@ -91,7 +91,7 @@ class ContentGenerationGuardsIntegrationTest extends SharedPostgresIntegrationTe
 
 		Assertions.assertThat(jdbcTemplate.queryForObject(
 				"SELECT algorithm FROM media_fingerprint WHERE catalog_file_id = ?", String.class, file.getId()))
-				.isEqualTo("FFMPEG_LANCZOS_PHASH_256_V1");
+				.isEqualTo("FFMPEG_LANCZOS_PHASH_256_V2");
 	}
 
 	/**
@@ -140,7 +140,7 @@ class ContentGenerationGuardsIntegrationTest extends SharedPostgresIntegrationTe
 
 	private MediaFingerprint fingerprint(int sampleIndex) {
 		return MediaFingerprint.builder().catalogFileId(file.getId()).kind(FingerprintKind.PHOTO_PHASH)
-				.algorithm("FFMPEG_LANCZOS_PHASH_256_V1").sampleIndex(sampleIndex).hashBytes(new byte[32])
+				.algorithm("FFMPEG_LANCZOS_PHASH_256_V2").sampleIndex(sampleIndex).hashBytes(new byte[32])
 				.sampleBytes(new byte[1024]).build();
 	}
 

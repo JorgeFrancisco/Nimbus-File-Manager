@@ -55,6 +55,16 @@ class PhotoHashFilterGraphTest {
 				+ MetadataConstants.SAMPLE_SIDE + ":flags=lanczos,format=gray");
 	}
 
+	/**
+	 * The reduced decode is what the V2 photo algorithm is: dropping it would
+	 * produce V1 samples under the V2 name, which compare as the same family while
+	 * being a different one.
+	 */
+	@Test
+	void eachPhotoIsDecodedAtAQuarterOfItsSize() {
+		assertThat(PhotoHashFilterGraph.inputOptions()).containsExactly("-lowres", "2");
+	}
+
 	private static String branch(int index) {
 		return "[" + index + ":v]trim=end_frame=1," + PhotoHashFilterGraph.scale() + ",setsar=1,setpts=PTS-STARTPTS[v"
 				+ index + "];";

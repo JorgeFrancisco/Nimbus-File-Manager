@@ -2,18 +2,14 @@ package br.com.jorgemelo.nimbusfilemanager.worker.application;
 
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionJobHandler;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockException;
@@ -54,13 +50,13 @@ public class ExecutionDispatcher {
 	private final LeaseRenewer leaseRenewer;
 	private final WorkerProperties workerProperties;
 	private final CategoryConcurrency categoryConcurrency;
-	private final Map<ExecutionType, ExecutionJobHandler> handlers;
+	private final ExecutionHandlers handlers;
 	private final String workerId;
 
 	public ExecutionDispatcher(ExecutionQueue executionQueue, ExecutionRepository executionRepository,
 			ExecutionProgressService executionProgressService, OperationLockService operationLockService,
 			LeaseRenewer leaseRenewer, WorkerProperties workerProperties, CategoryConcurrency categoryConcurrency,
-			List<ExecutionJobHandler> handlers, WorkerIdentity identity) {
+			ExecutionHandlers handlers, WorkerIdentity identity) {
 		this.executionQueue = executionQueue;
 		this.executionRepository = executionRepository;
 		this.executionProgressService = executionProgressService;
@@ -68,8 +64,7 @@ public class ExecutionDispatcher {
 		this.leaseRenewer = leaseRenewer;
 		this.workerProperties = workerProperties;
 		this.categoryConcurrency = categoryConcurrency;
-		this.handlers = handlers.stream()
-				.collect(Collectors.toMap(ExecutionJobHandler::type, Function.identity()));
+		this.handlers = handlers;
 		this.workerId = identity.workerId();
 	}
 
@@ -253,9 +248,7 @@ public class ExecutionDispatcher {
 	}
 
 	private boolean requiresPathLock(ClaimedExecution claimed) {
-		ExecutionJobHandler handler = handlers.get(typeOf(claimed));
-
-		return handler == null || handler.requiresPathLock();
+		return handlers.requiresPathLock(typeOf(claimed));
 	}
 
 	/**
@@ -359,9 +352,7 @@ public class ExecutionDispatcher {
 	private void execute(ClaimedExecution claimed, ExecutionOwnership ownership) {
 		Execution execution = findExecution(claimed.id()).orElse(null);
 
-		ExecutionJobHandler handler = handlers.get(typeOf(claimed));
-
-		if (execution == null || handler == null) {
+		if (execution == null || !handlers.canRun(typeOf(claimed))) {
 			log.warn("Nothing can run execution {} of type {}", claimed.id(), claimed.executionType());
 
 			return;
@@ -374,7 +365,7 @@ public class ExecutionDispatcher {
 			// on ground that was checked, and again by the handler at each mutation.
 			ownership.assertMayGoOnWorking();
 
-			handler.handle(execution, claimed, ownership);
+			handlers.run(typeOf(claimed), execution, claimed, ownership);
 		} catch (OwnershipLostException exception) {
 			// Nothing went wrong with the work: the locks under it went away. Saying
 			// "error" would blame the job for the moment it was standing in.
@@ -421,7 +412,7 @@ public class ExecutionDispatcher {
 		// The generic failure, because this runs every execution type there is. It
 		// used to say "inventory failed" for all of them, so a geographic dataset that
 		// died mid-import announced itself as a failed inventory.
-		executionProgressService.fail(ownership, ExecutionMessages.failed(exception.getMessage()));
+		executionProgressService.fail(ownership, ExecutionMessages.executionFailed(exception.getMessage()));
 	}
 
 	/**

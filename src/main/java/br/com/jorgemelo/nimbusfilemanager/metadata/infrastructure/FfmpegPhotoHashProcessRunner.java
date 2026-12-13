@@ -40,11 +40,13 @@ public class FfmpegPhotoHashProcessRunner {
 	private static final int TIMEOUT_PER_PHOTO_SECONDS = 2;
 
 	public byte[] run(String ffmpegPath, Path file) throws InterruptedException {
-		ProcessBuilder builder = new ProcessBuilder(ffmpegPath, "-v", "error", "-y", "-i",
-				file.toAbsolutePath().normalize().toString(), "-vframes", "1", "-vf", PhotoHashFilterGraph.scale(),
-				"-f", "rawvideo", "-pix_fmt", "gray", "pipe:1");
+		List<String> command = new ArrayList<>(List.of(ffmpegPath, "-v", "error", "-y"));
+		command.addAll(PhotoHashFilterGraph.inputOptions());
+		command.addAll(List.of("-i", file.toAbsolutePath().normalize().toString(), "-vframes", "1", "-vf",
+				PhotoHashFilterGraph.scale(), "-f", "rawvideo", "-pix_fmt", "gray", "pipe:1"));
 
-		return decode(builder, ffmpegPath, "file: " + file, MetadataConstants.SAMPLE_BYTES, TIMEOUT_SECONDS);
+		return decode(new ProcessBuilder(command), ffmpegPath, "file: " + file, MetadataConstants.SAMPLE_BYTES,
+				TIMEOUT_SECONDS);
 	}
 
 	/**
@@ -65,6 +67,7 @@ public class FfmpegPhotoHashProcessRunner {
 		// One input per photo, so each keeps its own decoder: see PhotoHashFilterGraph
 		// for what sharing one costs.
 		for (Path file : files) {
+			command.addAll(PhotoHashFilterGraph.inputOptions());
 			command.add("-i");
 			command.add(file.toAbsolutePath().normalize().toString());
 		}

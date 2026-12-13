@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 
@@ -115,12 +116,14 @@ public class MetadataRebuildService {
 
 	public MetadataRebuildResponse rebuild(MetadataRebuildRequest request) {
 		return rebuild(request, _ -> {
+		}, (_, _) -> {
 		}, () -> false);
 	}
 
 	/**
 	 * Same as {@link #rebuild(MetadataRebuildRequest)} but reports how many files
-	 * have been processed to {@code progress} after each batch, and asks
+	 * have been processed to {@code progress} after each batch, hands every file
+	 * that failed to {@code failure} once its batch committed, and asks
 	 * {@code stop} between batches.
 	 *
 	 * <p>
@@ -131,7 +134,7 @@ public class MetadataRebuildService {
 	 * work is idempotent, so the next run simply re-reads what is left.
 	 */
 	public MetadataRebuildResponse rebuild(MetadataRebuildRequest request, LongConsumer progress,
-			BooleanSupplier stop) {
+			BiConsumer<Path, Exception> failure, BooleanSupplier stop) {
 		ProcessingMetrics metrics = new ExecutionMetricsContext().processing();
 
 		Path sourcePath = request.source();
@@ -178,6 +181,8 @@ public class MetadataRebuildService {
 			});
 
 			counters.add(batchHolder[0]);
+
+			batchHolder[0].reportFailures(failure);
 
 			progress.accept(counters.processed());
 		}
@@ -354,7 +359,7 @@ public class MetadataRebuildService {
 
 			counters.countRebuilt();
 		} catch (Exception e) {
-			counters.countError();
+			counters.countError(file, e);
 
 			log.warn("Error rebuilding metadata. file={}", file, e);
 		}

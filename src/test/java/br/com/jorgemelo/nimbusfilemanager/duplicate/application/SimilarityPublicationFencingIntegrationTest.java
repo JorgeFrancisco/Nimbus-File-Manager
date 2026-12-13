@@ -242,7 +242,7 @@ class SimilarityPublicationFencingIntegrationTest {
 
 	private SimilarityGrouping published() {
 		return groupingRepository.saveAndFlush(SimilarityGrouping.builder().similarityGroupingPublicId(UUID.randomUUID())
-				.mediaType(FileType.PHOTO).algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.mediaType(FileType.PHOTO).algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(PARAMETERS)
 				.compositionDigest(COMPOSITION).eligibleCount(120).analyzedCount(120).candidateLimit(8000)
 				.selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST).status(GroupingStatus.ACTIVE)
@@ -251,7 +251,7 @@ class SimilarityPublicationFencingIntegrationTest {
 	}
 
 	private SimilarityFamily family() {
-		return new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		return new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				SimilarityConstants.GROUPING_VERSION, PARAMETERS);
 	}
 

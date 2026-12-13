@@ -236,4 +236,18 @@
 		<Bug pattern="DM_EXIT"/>
 	</Match>
 
+
+	<!--
+	     A fingerprint group that failed is raised out of the drain as the exception
+	     it was. The pool's Worker may throw anything, but the work this method hands
+	     it - computeAndWrite - declares no checked exception, so what the pool
+	     caught is always unchecked; the cast only restores the type the pool's
+	     Outcome erased. Wrapping it instead would add a branch nothing can reach
+	     and change what the caller sees.
+	-->
+	<Match>
+		<Class name="~.*\.FingerprintBacklogEngine"/>
+		<Method name="writeEachGroupAsItIsDone"/>
+		<Bug pattern="BC_UNCONFIRMED_CAST_OF_RETURN_VALUE"/>
+	</Match>
 </FindBugsFilter>

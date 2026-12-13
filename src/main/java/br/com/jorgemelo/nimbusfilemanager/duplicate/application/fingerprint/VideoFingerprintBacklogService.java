@@ -172,6 +172,11 @@ public class VideoFingerprintBacklogService
 	}
 
 	@Override
+	public String path(PendingVideo pending) {
+		return pending.path();
+	}
+
+	@Override
 	public VideoPerceptualFingerprint compute(PendingVideo video, ProcessingMetrics metrics) {
 		return algorithm.fingerprint(Path.of(video.path()), video.durationSeconds(), metrics);
 	}

@@ -273,6 +273,7 @@ class ExplorerDeletionServiceTest {
 
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.FINISHED_WITH_ERRORS),
 				eq(new ExecutionCounts(1, 0, 0, 1)), carrying("backend.files.quarantineDone", 0, 0, 1));
+		verify(quarantineIntakeService).reportFailure(any(), any());
 	}
 
 	/**

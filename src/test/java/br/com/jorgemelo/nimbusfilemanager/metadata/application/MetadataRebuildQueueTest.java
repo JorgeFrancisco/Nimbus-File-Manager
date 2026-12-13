@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 
@@ -26,6 +27,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionEnqueueService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
@@ -91,10 +93,11 @@ class MetadataRebuildQueueTest {
 	private final ExecutionProgressService executionProgressService = mock(ExecutionProgressService.class);
 	private final ExecutionCancellationService executionCancellationService = mock(ExecutionCancellationService.class);
 	private final InventoryRunningState inventoryRunningState = mock(InventoryRunningState.class);
+	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 
 	private final MetadataRebuildJobHandler handler = new MetadataRebuildJobHandler(metadataRebuildService,
 			metadataRebuildPreviewWriter, executionProgressService, executionCancellationService,
-			executionPayloadCodec, inventoryRunningState);
+			executionPayloadCodec, inventoryRunningState, executionErrorService);
 
 	@BeforeEach
 	void enqueueAnswersWithWhatItWasGiven() {
@@ -166,7 +169,7 @@ class MetadataRebuildQueueTest {
 
 		handler.handle(execution(), claimed(payload(1, false)), null);
 
-		verify(metadataRebuildService, never()).rebuild(any(), any(), any());
+		verify(metadataRebuildService, never()).rebuild(any(), any(), any(), any());
 		verify(metadataRebuildService, never()).simulate(any());
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.REJECTED), any(), any());
 	}
@@ -174,7 +177,7 @@ class MetadataRebuildQueueTest {
 	@Test
 	void aPassThatWritesReportsItsCountsOnTheRow() {
 		when(metadataRebuildService.countCandidates(any())).thenReturn(120L);
-		when(metadataRebuildService.rebuild(any(), any(), any()))
+		when(metadataRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new MetadataRebuildResponse(FOLDER, false, 120, 100, 12, 3, 2, 5, null));
 
 		handler.handle(execution(), claimed(payload(1, false)), null);
@@ -186,9 +189,32 @@ class MetadataRebuildQueueTest {
 		verify(metadataRebuildPreviewWriter, never()).write(any(), any(), any());
 	}
 
+	/**
+	 * A file the pass could not read is counted on the row and named in its error
+	 * list, so the screen that says the run had errors can say which files.
+	 */
+	@Test
+	void aFileThePassCouldNotReadIsListedUnderTheExecution() {
+		Path file = Path.of(FOLDER, "broken.jpg");
+		IllegalStateException failure = new IllegalStateException("unreadable");
+		Execution execution = execution();
+
+		when(metadataRebuildService.rebuild(any(), any(), any(), any())).thenAnswer(call -> {
+			BiConsumer<Path, Exception> failed = call.getArgument(2);
+
+			failed.accept(file, failure);
+
+			return new MetadataRebuildResponse(FOLDER, false, 1, 0, 0, 0, 0, 1, null);
+		});
+
+		handler.handle(execution, claimed(payload(1, false)), null);
+
+		verify(executionErrorService).save(file, failure, execution);
+	}
+
 	@Test
 	void aCleanPassFinishes() {
-		when(metadataRebuildService.rebuild(any(), any(), any()))
+		when(metadataRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new MetadataRebuildResponse(FOLDER, false, 10, 10, 0, 0, 0, 0, null));
 
 		handler.handle(execution(), claimed(payload(1, false)), null);
@@ -198,7 +224,7 @@ class MetadataRebuildQueueTest {
 
 	@Test
 	void aCancelledPassEndsCancelledAndKeepsWhatItWrote() {
-		when(metadataRebuildService.rebuild(any(), any(), any()))
+		when(metadataRebuildService.rebuild(any(), any(), any(), any()))
 				.thenReturn(new MetadataRebuildResponse(FOLDER, false, 10, 4, 0, 0, 0, 0, null));
 		when(executionCancellationService.isCancelled(any())).thenReturn(true);
 
@@ -213,9 +239,9 @@ class MetadataRebuildQueueTest {
 	 */
 	@Test
 	void progressIsWrittenToTheRowAndTheStopSignalIsReadFromIt() {
-		when(metadataRebuildService.rebuild(any(), any(), any())).thenAnswer(call -> {
+		when(metadataRebuildService.rebuild(any(), any(), any(), any())).thenAnswer(call -> {
 			LongConsumer progress = call.getArgument(1);
-			BooleanSupplier stop = call.getArgument(2);
+			BooleanSupplier stop = call.getArgument(3);
 
 			progress.accept(42L);
 
@@ -249,7 +275,7 @@ class MetadataRebuildQueueTest {
 				.forClass(MetadataRebuildSimulationResult.class);
 
 		verify(metadataRebuildPreviewWriter).write(eq(1L), eq(FOLDER), published.capture());
-		verify(metadataRebuildService, never()).rebuild(any(), any(), any());
+		verify(metadataRebuildService, never()).rebuild(any(), any(), any(), any());
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.FINISHED), any(), any());
 
 		Assertions.assertThat(published.getValue().wouldChange()).isEqualTo(7);
@@ -263,7 +289,7 @@ class MetadataRebuildQueueTest {
 		Assertions.assertThatThrownBy(() -> handler.handle(execution, claimed, null))
 				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("schema");
 
-		verify(metadataRebuildService, never()).rebuild(any(), any(), any());
+		verify(metadataRebuildService, never()).rebuild(any(), any(), any(), any());
 		verify(metadataRebuildService, never()).simulate(any());
 	}
 

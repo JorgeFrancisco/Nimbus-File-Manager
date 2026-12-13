@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalDouble;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -40,24 +41,27 @@ public class VideoPerceptualHashService {
 	private final VideoFrameSampler videoFrameSampler;
 	private final FfmpegVideoFrameRunner ffmpegRunner;
 	private final PhotoPerceptualHashService photoPerceptualHashService;
+	private final VideoPictureEndProbe videoPictureEndProbe;
 
 	@Autowired
 	@CoverageGenerated("Spring wiring: forwards to the constructor every test builds directly")
 	public VideoPerceptualHashService(ExternalToolPaths externalToolPaths, VideoFrameSampler videoFrameSampler,
 			ExternalToolGate externalToolGate, FfmpegVideoFrameProcessRunner processRunner,
-			PhotoPerceptualHashService photoPerceptualHashService) {
+			PhotoPerceptualHashService photoPerceptualHashService, VideoPictureEndProbe videoPictureEndProbe) {
 		this(externalToolPaths, videoFrameSampler,
 				(ffmpegPath, file, plan, metrics) -> externalToolGate.run(ExternalToolCategory.FFMPEG_VIDEO_FRAME,
 						metrics, () -> processRunner.run(ffmpegPath, file, plan)),
-				photoPerceptualHashService);
+				photoPerceptualHashService, videoPictureEndProbe);
 	}
 
 	VideoPerceptualHashService(ExternalToolPaths externalToolPaths, VideoFrameSampler videoFrameSampler,
-			FfmpegVideoFrameRunner ffmpegRunner, PhotoPerceptualHashService photoPerceptualHashService) {
+			FfmpegVideoFrameRunner ffmpegRunner, PhotoPerceptualHashService photoPerceptualHashService,
+			VideoPictureEndProbe videoPictureEndProbe) {
 		this.externalToolPaths = externalToolPaths;
 		this.videoFrameSampler = videoFrameSampler;
 		this.ffmpegRunner = ffmpegRunner;
 		this.photoPerceptualHashService = photoPerceptualHashService;
+		this.videoPictureEndProbe = videoPictureEndProbe;
 	}
 
 	public VideoPerceptualFingerprint compute(Path file, Double durationSeconds, int frameCount,
@@ -72,6 +76,20 @@ public class VideoPerceptualHashService {
 		VideoFrameSamplingPlan plan = videoFrameSampler.plan(durationSeconds, frameCount);
 
 		byte[] frames = sample(file, plan, metrics);
+
+		// Some frames but not all: the plan reached past the last frame. The duration
+		// it was drawn over is the catalog's, and a phone clip's picture often stops
+		// before that - cut by an edit list, or outlasted by its sound - so the tail
+		// of the plan lands on nothing. Planned again over the picture alone, every
+		// position has a frame. Only the files that come back short pay the probe.
+		if (frames.length > 0 && frames.length < plan.frameCount() * MetadataConstants.SAMPLE_BYTES) {
+			OptionalDouble pictureEnd = videoPictureEndProbe.pictureEnd(file, metrics);
+
+			if (pictureEnd.isPresent() && pictureEnd.getAsDouble() < durationSeconds) {
+				plan = videoFrameSampler.plan(pictureEnd.getAsDouble(), frameCount);
+				frames = sample(file, plan, metrics);
+			}
+		}
 
 		// A video of a single frame - the clip a phone keeps beside a photo, or a
 		// recording stopped the instant it started - has nothing at the sampled

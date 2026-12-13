@@ -1,6 +1,9 @@
 package br.com.jorgemelo.nimbusfilemanager.shared.domain.repository;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -9,17 +12,26 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.DuplicateExclusionService;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.DuplicateExclusionTransfer;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.ExclusionImportReport;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.ExclusionImportSkip;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.ExclusionTransferDocument;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FolderExclusionOutcome;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateExclusionFile;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateFolderExclusion;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.DuplicateExclusionFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.DuplicateFolderExclusionRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.DuplicateRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.DuplicateExclusionFileView;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.DuplicateFileRawResponse;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.DuplicateFileWithShaRawResponse;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.DuplicateGroupRawResponse;
@@ -31,6 +43,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.PathFlavor;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFileLocation;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
  * Runtime checks that {@link DuplicateRepository}'s always-on exclusion filters
@@ -66,6 +79,9 @@ class DuplicateExclusionRepositoryIntegrationTest extends SharedPostgresIntegrat
 
 	@Autowired
 	private DuplicateExclusionService duplicateExclusionService;
+
+	@Autowired
+	private DuplicateExclusionTransfer duplicateExclusionTransfer;
 
 	private CatalogFile folderA1;
 	private CatalogFile folderA2;
@@ -182,12 +198,75 @@ class DuplicateExclusionRepositoryIntegrationTest extends SharedPostgresIntegrat
 		CatalogFile windowsFolder = persist("C:\\Fotos\\viagem");
 		CatalogFile windowsSub = persist("C:\\Fotos\\viagem\\dia1");
 
-		boolean created = duplicateExclusionService.excludeFolder("C:\\Fotos\\viagem");
+		boolean created = duplicateExclusionService.excludeFolder("C:\\Fotos\\viagem").created();
 
 		Assertions.assertThat(created).isTrue();
 		Assertions.assertThat(duplicateRepository.findDuplicateFiles(SHA)).extracting(DuplicateFileRawResponse::id)
 				.doesNotContain(windowsFolder.getCatalogFilePublicId(), windowsSub.getCatalogFilePublicId())
 				.contains(folderB1.getCatalogFilePublicId());
+	}
+
+	/**
+	 * Through the real tables: a folder added above a subfolder exclusion and a
+	 * file exclusion inside it takes their place, the exclusion outside it stays,
+	 * and adding a folder inside it afterwards changes nothing.
+	 */
+	@Test
+	void aFolderAddedAboveExclusionsTakesTheirPlaceInTheTables(@TempDir Path tempDir) {
+		Path library = tempDir.resolve("library");
+		String libraryPath = PathUtils.normalize(library).replace('\\', '/');
+
+		CatalogFile inside = persist(library.resolve("trip").toString());
+		CatalogFile outside = persist(tempDir.resolve("other").toString());
+
+		fileExclusionRepository.save(DuplicateExclusionFile.builder().catalogFile(inside)
+				.contentRevision(inside.getContentRevision()).build());
+		fileExclusionRepository.save(DuplicateExclusionFile.builder().catalogFile(outside)
+				.contentRevision(outside.getContentRevision()).build());
+		folderExclusionRepository.save(DuplicateFolderExclusion.builder()
+				.folderPath(PathUtils.normalize(library.resolve("trip")).replace('\\', '/')).build());
+
+		Assertions.assertThat(duplicateExclusionService.excludeFolder(library.toString()))
+				.isEqualTo(new FolderExclusionOutcome(true, null, 2));
+
+		Assertions.assertThat(folderExclusionRepository.findAllFolderPaths()).containsExactly(libraryPath);
+		Assertions.assertThat(duplicateExclusionService.fileExclusions())
+				.extracting(DuplicateExclusionFileView::catalogFilePublicId)
+				.containsExactly(outside.getCatalogFilePublicId());
+
+		Assertions.assertThat(duplicateExclusionService.excludeFolder(library.resolve("trip").toString()))
+				.isEqualTo(new FolderExclusionOutcome(false, libraryPath, 0));
+		Assertions.assertThat(folderExclusionRepository.findAllFolderPaths()).containsExactly(libraryPath);
+	}
+
+	/**
+	 * An imported file is found in the catalog by its path, through the same
+	 * canonical form the inventory stored, and excluded against the catalogued
+	 * file; one the catalog does not hold is left out.
+	 */
+	@Test
+	void anImportedFileIsFoundInTheCatalogByItsPath(@TempDir Path tempDir) throws IOException {
+		Path picture = Files.writeString(tempDir.resolve("picture.jpg"), "x");
+		Path stranger = Files.writeString(tempDir.resolve("stranger.jpg"), "x");
+
+		CatalogFile file = CatalogFile.builder().extension("jpg").sizeBytes(1L).modifiedAt(Instant.now())
+				.fileType(FileType.PHOTO).sha256(SHA).build();
+
+		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(picture.toString())
+				.currentFolder(tempDir.toString()).pathFlavor(PathFlavor.of(picture)).build());
+
+		CatalogFile catalogued = CatalogFiles.catalogued(catalogFileRepository, catalogFileLocationRepository,
+				catalogLifecycleWriter, file);
+
+		ExclusionImportReport report = duplicateExclusionTransfer.importFrom(new ObjectMapper().writeValueAsString(
+				new ExclusionTransferDocument(1, List.of(), List.of(picture.toString(), stranger.toString()))));
+
+		Assertions.assertThat(report.files()).isEqualTo(1);
+		Assertions.assertThat(report.skipped()).extracting(ExclusionImportSkip::path)
+				.containsExactly(stranger.toString());
+		Assertions.assertThat(duplicateExclusionService.fileExclusions())
+				.extracting(DuplicateExclusionFileView::catalogFilePublicId)
+				.containsExactly(catalogued.getCatalogFilePublicId());
 	}
 
 	private CatalogFile persist(String folder) {

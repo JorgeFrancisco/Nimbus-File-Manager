@@ -12,6 +12,7 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -20,6 +21,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -198,11 +200,12 @@ public class DuplicatesWebController extends LocalizedComponent {
 
 		// A conversion does not make the analysis wrong - it only holds the quarantine
 		// a deletion writes to. So the results stay on screen and only the deletion is
-		// refused, with the reason said up front instead of after the click. It
-		// arrives localized: the screen only shows what it is given.
+		// refused, with the reason said up front instead of after the click. A
+		// quarantine nobody configured refuses it the same way. It arrives
+		// localized: the screen only shows what it is given.
 		model.addAttribute("deletionBlockedMessage",
 				phashBacklogService.conversionActive() ? message("backend.duplicates.deletionBlockedByConversion")
-						: null);
+						: duplicateDeletionLauncherService.refusal().orElse(null));
 
 		if (videosTab) {
 			renderVideoTab(model, safeMinSimilarity, page, pageSize);
@@ -305,16 +308,22 @@ public class DuplicatesWebController extends LocalizedComponent {
 	 */
 	@PostMapping("/app/duplicates/delete")
 	@ResponseBody
-	public DuplicateDeletionProgress delete(@RequestBody DuplicateDeleteRequest request) {
+	public ResponseEntity<Object> delete(@RequestBody DuplicateDeleteRequest request) {
 		List<UUID> ids = request == null || request.ids() == null ? List.of() : request.ids();
 
 		// Queued, never started here: the moving happens in the worker, and what comes
 		// back is the first snapshot of a request that is now waiting.
 		if (!ids.isEmpty()) {
-			duplicateDeletionLauncherService.launch(ids);
+			try {
+				duplicateDeletionLauncherService.launch(ids);
+			} catch (IllegalArgumentException refused) {
+				// Expected, and already worded for the person who clicked: the screen
+				// shows this sentence, so it goes back as an answer, not as a failure.
+				return ResponseEntity.badRequest().body(Map.of("error", refused.getMessage()));
+			}
 		}
 
-		return deleteProgress();
+		return ResponseEntity.ok(deleteProgress());
 	}
 
 	/**
@@ -340,7 +349,7 @@ public class DuplicatesWebController extends LocalizedComponent {
 	@ResponseBody
 	public DuplicateExclusionResponse excludeFolder(@RequestBody DuplicateExcludeRequest request) {
 		return new DuplicateExclusionResponse(
-				duplicateExclusionService.excludeFolder(request == null ? null : request.folder()));
+				duplicateExclusionService.excludeFolder(request == null ? null : request.folder()).created());
 	}
 
 	/**

@@ -234,6 +234,8 @@ public class OrganizationExecutor {
 		} catch (OperationLockException e) {
 			String message = "Organization rejected: " + e.getMessage();
 
+			organizationMovementLog.recordRunFailureSafely(execution, request.source(), e);
+
 			finishExecution(execution, ownership, ExecutionStatus.ERROR, counts(0, moved, skipped, errors + 1),
 					ExecutionMessages.organizationRejected(e.getMessage()));
 
@@ -242,6 +244,8 @@ public class OrganizationExecutor {
 			String message = "Organization failed: " + e.getMessage();
 
 			log.error(message, e);
+
+			organizationMovementLog.recordRunFailureSafely(execution, request.source(), e);
 
 			finishExecution(execution, ownership, ExecutionStatus.ERROR, counts(0, moved, skipped, errors + 1),
 					ExecutionMessages.organizationFailed(e.getMessage()));

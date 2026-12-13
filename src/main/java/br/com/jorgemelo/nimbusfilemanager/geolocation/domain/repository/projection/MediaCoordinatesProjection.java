@@ -7,4 +7,7 @@ public interface MediaCoordinatesProjection {
 	Double getLatitude();
 
 	Double getLongitude();
+
+	/** Where the medium is now, to name it when its rebuild fails. */
+	String getPath();
 }

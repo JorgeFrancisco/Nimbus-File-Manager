@@ -218,16 +218,21 @@ class QuarantineService extends LocalizedComponent {
 		Movement movement = movementRepository.findByMovementPublicId(movementId).orElse(null);
 
 		if (movement == null) {
+			// Gone between the listing and the click: no file is left to name, and the
+			// run still counts it, so it is listed without one.
+			restoreLog.recordFailureWithoutFile(execution, message("backend.quarantine.itemNotFound"));
+
 			return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.itemNotFound"), null);
 		}
 
 		// Quarantine is not a lifecycle: a file may be DELETED for other reasons, so
 		// what proves it is in quarantine is the operation that put it there.
-		if (!isQuarantined(movement) || movement.getCatalogFile() == null || !movement.getCatalogFile().isDeleted()) {
-			return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.notQuarantined"), null);
-		}
-
 		Path quarantine = PathUtils.normalizePath(movement.getRequestedTargetPath());
+
+		if (!isQuarantined(movement) || movement.getCatalogFile() == null || !movement.getCatalogFile().isDeleted()) {
+			return failed(execution, movementId, quarantine, ExecutionErrorType.UNKNOWN,
+					"backend.quarantine.notQuarantined");
+		}
 
 		if (!Files.exists(quarantine)) {
 			QuarantineRestoreResult resumed = resumeInterrupted(execution, movement, movementId,
@@ -248,10 +253,8 @@ class QuarantineService extends LocalizedComponent {
 			// Same rule as the forward path (DuplicateDeletionService): never follow a
 			// symlink/junction/.lnk. If the quarantine copy was swapped for a link, refuse
 			// instead of "restoring" the link into the library.
-			restoreLog.recordFailure(execution, quarantine, ExecutionErrorType.UNKNOWN,
-					message("backend.quarantine.notPhysical"));
-
-			return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.notPhysical"), null);
+			return failed(execution, movementId, quarantine, ExecutionErrorType.UNKNOWN,
+					"backend.quarantine.notPhysical");
 		}
 
 		return restoreTo(execution, movement, movementId, quarantine, decided, operations.get(movementId));
@@ -272,8 +275,8 @@ class QuarantineService extends LocalizedComponent {
 			Path originFolder = original.getParent();
 
 			if (originFolder == null) {
-				return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.invalidOriginalPath"),
-						null);
+				return failed(execution, movementId, quarantine, ExecutionErrorType.MOVE_ERROR,
+						"backend.quarantine.invalidOriginalPath");
 			}
 
 			if (!Files.isDirectory(originFolder)) {
@@ -410,7 +413,8 @@ class QuarantineService extends LocalizedComponent {
 		UUID movementId = movement.getMovementPublicId();
 
 		if (operation == null || operation.status() != MovementStatus.PENDING) {
-			return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.notQuarantined"), null);
+			return failed(execution, movementId, quarantine, ExecutionErrorType.UNKNOWN,
+					"backend.quarantine.notQuarantined");
 		}
 
 		try (var _ = operationLockService.acquire(ExecutionType.QUARANTINE_RESTORE, quarantine, destination)) {
@@ -503,6 +507,18 @@ class QuarantineService extends LocalizedComponent {
 
 			return result(movementId, RestoreOutcome.ERROR, message("backend.quarantine.catalogFailed"), null);
 		}
+	}
+
+	/**
+	 * An item the run could not restore: named in the run's error list, under the
+	 * quarantine copy it was asked about, and answered to the caller with the same
+	 * reason - a run that counts an error has to be able to show it.
+	 */
+	private QuarantineRestoreResult failed(Execution execution, UUID movementId, Path quarantine,
+			ExecutionErrorType errorType, String messageKey) {
+		restoreLog.recordFailure(execution, quarantine, errorType, message(messageKey));
+
+		return result(movementId, RestoreOutcome.ERROR, message(messageKey), null);
 	}
 
 	private QuarantineRestoreResult result(UUID movementId, RestoreOutcome outcome, String message,

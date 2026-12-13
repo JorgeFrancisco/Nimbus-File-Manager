@@ -15,6 +15,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,6 +40,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingVideo;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.SimilarityRelationWriter;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.Takings;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionStatusNames;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.ExternalToolNotRunnableException;
@@ -68,6 +71,9 @@ class VideoFingerprintBacklogServiceTest {
 
 	@Mock
 	private FingerprintFailureRepository fingerprintFailureRepository;
+
+	@Mock
+	private ExecutionErrorService executionErrorService;
 
 	@Mock
 	private VideoSimilarityAlgorithm algorithm;
@@ -183,7 +189,9 @@ class VideoFingerprintBacklogServiceTest {
 	 */
 	private VideoFingerprintBacklogService build() {
 		FingerprintBacklogEngine engine = new FingerprintBacklogEngine(mediaFingerprintRepository,
-				fingerprintFailureRepository, fingerprintRebuildTaskRepository,
+				new FingerprintFailureLedger(fingerprintFailureRepository, fingerprintRebuildTaskRepository,
+						executionErrorService, executionRepository, Clock.systemDefaultZone()),
+				fingerprintRebuildTaskRepository,
 				new ProcessingCoordinator(new ProcessingProperties(1, 8, 1, 1, 1, 1)),
 				executionRepository, mock(PlatformTransactionManager.class), Clock.systemDefaultZone());
 
@@ -233,6 +241,38 @@ class VideoFingerprintBacklogServiceTest {
 			assertThat(row.getHashBytes()).hasSize(32);
 			assertThat(row.getSampleBytes()).hasSize(1024);
 		});
+	}
+
+	/**
+	 * A stop is honoured between the chunks of a fetch, not only between fetches:
+	 * the chunk it arrived in finishes what had started, and the next chunk is
+	 * never begun.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aStopEndsTheFetchBeforeItsNextChunk() {
+		List<PendingVideo> thirty = IntStream.rangeClosed(1, 30)
+				.mapToObj(index -> new PendingVideo((long) index, "/tmp/clip" + index + ".mp4", 10.0, REVISION))
+				.toList();
+
+		when(mediaFingerprintRepository.findPendingVideos(eq(FingerprintKind.VIDEO_PHASH), eq(ALGORITHM), anyInt(),
+				any())).thenReturn(thirty);
+		when(fingerprintWriter.insertForRevision(any(), eq(REVISION))).thenReturn(true);
+
+		AtomicBoolean stop = new AtomicBoolean();
+
+		when(algorithm.fingerprint(any(), eq(10.0), any())).thenAnswer(_ -> {
+			stop.set(true);
+
+			return fingerprint(1);
+		});
+
+		DrainResult result = service().drainPending(stop::get, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext);
+
+		assertThat(result.processed()).isEqualTo(1);
+
+		verify(algorithm, times(1)).fingerprint(any(), eq(10.0), any());
 	}
 
 	@Test

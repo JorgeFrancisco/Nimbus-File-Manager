@@ -105,6 +105,11 @@ class ChunkOfPending implements FingerprintProducer<Long, byte[]> {
 		return pendingItem;
 	}
 
+	@Override
+	public String path(Long pendingItem) {
+		return "file-" + pendingItem;
+	}
+
 	/**
 	 * The accumulator goes unused because nothing here runs an external tool: the
 	 * hash is decided, not decoded, so there is no gate wait and no exec to record.

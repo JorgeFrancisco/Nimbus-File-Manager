@@ -1,11 +1,9 @@
 package br.com.jorgemelo.nimbusfilemanager.quarantine.application;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-
-import static org.mockito.ArgumentMatchers.anyLong;
-
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -21,6 +19,8 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
+import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.FileHashService;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.MoveIntegrityException;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.OrganizationMoveVerifier;
@@ -46,10 +46,11 @@ class QuarantineIntakeServiceTest {
 	private final MovementWriter movementWriter = mock(MovementWriter.class);
 	private final QuarantinePersistence persistence = mock(QuarantinePersistence.class);
 	private final QuarantineFolderPolicy quarantineFolderPolicy = mock(QuarantineFolderPolicy.class);
+	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 	private final QuarantineIntakeService service = new QuarantineIntakeService(persistence, movementWriter,
 			new SecureLibraryFiles(
 					new SecureFileMove(new OrganizationMoveVerifier(new FileHashService()), pathRegistry),
-					pathRegistry), quarantineFolderPolicy);
+					pathRegistry), quarantineFolderPolicy, executionErrorService);
 
 	private final Execution execution = Execution.builder().id(1L).build();
 
@@ -222,7 +223,7 @@ class QuarantineIntakeServiceTest {
 
 		QuarantineIntakeService failing = new QuarantineIntakeService(persistence, movementWriter,
 				new SecureLibraryFiles(new SecureFileMove(verifier, pathRegistry), pathRegistry),
-						quarantineFolderPolicy);
+						quarantineFolderPolicy, executionErrorService);
 
 		Assertions.assertThat(failing.intake(execution, file(), trash,
 				prepared(file(), original, trash),
@@ -260,7 +261,8 @@ class QuarantineIntakeServiceTest {
 
 		when(failing.rollback(any(), any())).thenReturn(false);
 
-		QuarantineIntakeService orphaning = new QuarantineIntakeService(persistence, movementWriter, failing, quarantineFolderPolicy);
+		QuarantineIntakeService orphaning = new QuarantineIntakeService(persistence, movementWriter, failing,
+				quarantineFolderPolicy, executionErrorService);
 
 		Assertions.assertThat(orphaning.intake(execution, file(), trash,
 				prepared(file(), original, trash), 1L))
@@ -269,6 +271,19 @@ class QuarantineIntakeServiceTest {
 
 		verify(failing).rollback(any(), any());
 		verify(persistence, never()).persistQuarantine(anyLong(), any(), any(), any(), any(), any());
+	}
+
+	/**
+	 * The callers that count a failed intake as an error name it through here, so
+	 * the execution that reports the failure can also say which file it was.
+	 */
+	@Test
+	void namesAFailedIntakeInTheExecutionsErrorList(@TempDir Path library) {
+		Path original = library.resolve("a.jpg");
+
+		service.reportFailure(execution, CatalogFiles.at(original));
+
+		verify(executionErrorService).save(eq(original), eq(ExecutionErrorType.MOVE_ERROR), any(), eq(execution));
 	}
 
 	private CatalogFile file() {

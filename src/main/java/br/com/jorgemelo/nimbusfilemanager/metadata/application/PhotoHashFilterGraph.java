@@ -1,5 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.metadata.application;
 
+import java.util.List;
+
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.MetadataConstants;
 
 /**
@@ -24,6 +26,26 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.Metadat
  * would contribute one sample per frame - hundreds of them, from one item.
  */
 public final class PhotoHashFilterGraph {
+
+	/**
+	 * The decoder is asked for a quarter of the photo's size. A JPEG can be
+	 * decoded straight to it, skipping most of the work a full decode does only for
+	 * the scaler to throw it away; a decoder that cannot simply ignores the option
+	 * and decodes in full. Measured on 400 photos of a real library, it doubled the
+	 * photos hashed per second whatever the number of processes. An eighth was
+	 * barely faster and moved the hash of the hardest photos twice as far, so a
+	 * quarter is where the gain stops paying for itself.
+	 */
+	private static final String REDUCED_DECODE = "2";
+
+	/**
+	 * The options that go before each photo's {@code -i}. They are input options,
+	 * so a group repeats them per input: ffmpeg applies one to the next input
+	 * only.
+	 */
+	public static List<String> inputOptions() {
+		return List.of("-lowres", REDUCED_DECODE);
+	}
 
 	/** What one photo goes through, as a {@code -vf} chain. */
 	public static String scale() {

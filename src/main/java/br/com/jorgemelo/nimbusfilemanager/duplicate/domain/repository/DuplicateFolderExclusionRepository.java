@@ -9,8 +9,6 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateFolder
 
 public interface DuplicateFolderExclusionRepository extends JpaRepository<DuplicateFolderExclusion, Long> {
 
-	boolean existsByFolderPath(String folderPath);
-
 	@Query("SELECT e.folderPath FROM DuplicateFolderExclusion e")
 	List<String> findAllFolderPaths();
 }

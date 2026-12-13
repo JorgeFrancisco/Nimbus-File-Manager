@@ -1,0 +1,13 @@
+-- ============================================================
+-- execution_error: a failure may belong to no file
+--
+-- Every error an execution counts has to be one its screen lists, and a few
+-- failures have no file left to name: an item a quarantine restore was asked to
+-- bring back, gone between the listing and the click, leaves an identifier and
+-- nothing else. Requiring a path made those rows impossible, so the run counted
+-- an error the screen could not show.
+--
+-- Purely additive: only the constraint goes, every existing row keeps its path
+-- and nothing is read or rewritten.
+-- ============================================================
+ALTER TABLE execution_error ALTER COLUMN path DROP NOT NULL;

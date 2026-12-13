@@ -110,7 +110,7 @@ class SimilarityPublisherTest {
 
 		Assertions.assertThat(publisher.publish(built(), Takings.unfenced(1L))).isTrue();
 
-		verify(groupingRepository).supersedeActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+		verify(groupingRepository).supersedeActive(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 				SimilarityConstants.GROUPING_VERSION, PARAMETERS);
 		verify(groupingRepository).publish(1L, NOW);
 	}
@@ -125,7 +125,7 @@ class SimilarityPublisherTest {
 
 	private SimilarityGrouping built() {
 		return SimilarityGrouping.builder().id(1L).similarityGroupingPublicId(UUID.randomUUID()).mediaType(FileType.PHOTO)
-				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(PARAMETERS)
 				.compositionDigest(COMPOSITION).eligibleCount(120).analyzedCount(120).candidateLimit(8000)
 				.selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST).status(GroupingStatus.BUILDING)
@@ -134,7 +134,7 @@ class SimilarityPublisherTest {
 
 	private SimilarityAnalysisResult result(AnalyzedGroup... groups) {
 		return new SimilarityAnalysisResult(
-				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 						SimilarityConstants.GROUPING_VERSION, PARAMETERS),
 				new SimilarityComposition(COMPOSITION, 120, 120, 8000,
 						SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST),

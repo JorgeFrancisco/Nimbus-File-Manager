@@ -109,6 +109,21 @@ class DuplicateDeletionLauncherServiceTest {
 		verify(executionEnqueueService, never()).enqueue(any());
 	}
 
+	/**
+	 * The same refusal, asked before anyone picks a file: the screen says it up
+	 * front, and says nothing when there is a quarantine to move them into.
+	 */
+	@Test
+	void namesTheRefusalBeforeAnyFileIsPicked() {
+		when(quarantineFolderPolicy.root()).thenReturn(Optional.empty(), Optional.of(tempDir.resolve("quarantine")));
+
+		DuplicateDeletionLauncherService launcher = launcher();
+
+		Assertions.assertThat(launcher.refusal()).hasValue(
+				"Configure a pasta de quarentena em Configurações antes de excluir.");
+		Assertions.assertThat(launcher.refusal()).isEmpty();
+	}
+
 	@Test
 	void refusesARequestThatNamesNoFiles() {
 		DuplicateDeletionLauncherService launcher = launcher();

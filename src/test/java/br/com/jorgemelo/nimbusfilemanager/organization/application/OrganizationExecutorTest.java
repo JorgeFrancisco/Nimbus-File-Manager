@@ -202,8 +202,11 @@ class OrganizationExecutorTest {
 		Assertions.assertThat(response.status()).isEqualTo(ExecutionStatus.ERROR.name());
 		Assertions.assertThat(response.rejected()).isTrue();
 		Assertions.assertThat(response.message()).contains("Organization rejected");
+		Assertions.assertThat(response.errors()).isEqualTo(1);
 
 		verify(organizationPlanner, never()).preview(any(), any());
+		// The one error the run counts is listed, against the folder it was organizing.
+		verify(executionErrorService).save(eq(sourceFolder.toAbsolutePath().normalize()), any(), any());
 	}
 
 	@Test
@@ -819,6 +822,8 @@ class OrganizationExecutorTest {
 
 		Assertions.assertThat(previewFailure.status()).isEqualTo(ExecutionStatus.ERROR.name());
 		Assertions.assertThat(previewFailure.message()).contains("preview failed");
+
+		verify(executionErrorService).save(eq(sourceFolder.toAbsolutePath().normalize()), any(), any());
 	}
 
 	@Test

@@ -231,7 +231,7 @@ class PhotoSimilarityServiceTest {
 
 		Assertions.assertThat(service.mediaType()).isEqualTo(FileType.PHOTO);
 		Assertions.assertThat(family.mediaType()).isEqualTo(FileType.PHOTO);
-		Assertions.assertThat(family.algorithmId()).isEqualTo(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1);
+		Assertions.assertThat(family.algorithmId()).isEqualTo(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2);
 		Assertions.assertThat(family.groupingVersion()).isEqualTo(SimilarityConstants.GROUPING_VERSION);
 		Assertions.assertThat(family.parametersDigest()).hasSize(64);
 	}

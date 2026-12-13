@@ -1,12 +1,14 @@
 package br.com.jorgemelo.nimbusfilemanager.duplicate.application;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FolderExclusionOutcome;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateExclusionFile;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateFolderExclusion;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.DuplicateExclusionFileRepository;
@@ -115,25 +117,46 @@ public class DuplicateExclusionService {
 	 * {@code REPLACE(current_folder, '\', '/')}, so a folder excluded on Windows
 	 * (back-slashes) still matches its files and, crucially, its subfolders.
 	 *
-	 * @return true when a new exclusion was created, false if already excluded.
+	 * <p>
+	 * The list stays the smallest one that hides the same files. A folder already
+	 * hidden - by itself or by one above it - is not added again; a folder added
+	 * above exclusions already made takes their place, since every subfolder and
+	 * every file under it is hidden by it anyway, and a list full of entries that
+	 * change nothing hides which ones do.
 	 */
 	@Transactional
-	public boolean excludeFolder(String folderPath) {
+	public FolderExclusionOutcome excludeFolder(String folderPath) {
 		if (folderPath == null || folderPath.isBlank()) {
-			return false;
+			return new FolderExclusionOutcome(false, null, 0);
 		}
 
 		String normalized = PathUtils.normalize(folderPath).replace('\\', '/');
 
-		if (folderRepository.existsByFolderPath(normalized)) {
-			return false;
+		List<DuplicateFolderExclusion> folders = folderRepository.findAll();
+
+		for (DuplicateFolderExclusion folder : folders) {
+			if (isAtOrUnder(normalized, folder.getFolderPath())) {
+				return new FolderExclusionOutcome(false, folder.getFolderPath(), 0);
+			}
 		}
+
+		List<Long> coveredFolders = folders.stream()
+				.filter(folder -> isAtOrUnder(folder.getFolderPath(), normalized)).map(DuplicateFolderExclusion::getId)
+				.toList();
+
+		List<Long> coveredFiles = fileRepository.findAllViews().stream()
+				.filter(file -> file.currentPath() != null
+						&& isAtOrUnder(file.currentPath().replace('\\', '/'), normalized))
+				.map(DuplicateExclusionFileView::id).toList();
+
+		folderRepository.deleteAllById(coveredFolders);
+		fileRepository.deleteAllById(coveredFiles);
 
 		folderRepository.save(DuplicateFolderExclusion.builder().folderPath(normalized).build());
 
 		eventPublisher.publishEvent(new EligibilityChanged("folder exclusion"));
 
-		return true;
+		return new FolderExclusionOutcome(true, null, coveredFolders.size() + coveredFiles.size());
 	}
 
 	@Transactional(readOnly = true)
@@ -175,19 +198,31 @@ public class DuplicateExclusionService {
 	 * in (from {@link #excludedFolders()}) so a batch check queries it just once.
 	 */
 	boolean isUnderExcludedFolder(String folder, List<String> excludedFolders) {
-		if (folder == null) {
-			return false;
+		return coveringOf(folder, excludedFolders).isPresent();
+	}
+
+	/** The excluded folder a path - folder or file - sits at or under, if any. */
+	Optional<String> coveringFolder(String path, List<String> excludedFolders) {
+		return coveringOf(path, excludedFolders);
+	}
+
+	private static Optional<String> coveringOf(String path, List<String> excludedFolders) {
+		if (path == null) {
+			return Optional.empty();
 		}
 
-		String normalized = folder.replace('\\', '/');
+		String normalized = path.replace('\\', '/');
 
-		for (String excluded : excludedFolders) {
-			if (normalized.equals(excluded) || normalized.startsWith(excluded + "/")) {
-				return true;
-			}
-		}
+		return excludedFolders.stream().filter(excluded -> isAtOrUnder(normalized, excluded)).findFirst();
+	}
 
-		return false;
+	/**
+	 * Whether a forward-slash path is the folder or lies anywhere below it. A drive
+	 * root keeps its separator when normalized ({@code D:/}), so the separator is
+	 * only added to a folder that does not already end in one.
+	 */
+	private static boolean isAtOrUnder(String path, String folder) {
+		return path.equals(folder) || path.startsWith(folder.endsWith("/") ? folder : folder + "/");
 	}
 
 	@Transactional(readOnly = true)

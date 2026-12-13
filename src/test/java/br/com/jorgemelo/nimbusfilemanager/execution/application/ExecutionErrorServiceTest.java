@@ -50,6 +50,23 @@ class ExecutionErrorServiceTest {
 		verify(executionErrorClassifier).classify(any());
 	}
 
+	/** A failure with no file left to name is still recorded, with no path. */
+	@Test
+	void aFailureWithNoFileIsRecordedWithoutAPath() {
+		Execution execution = Execution.builder().id(1L).build();
+
+		service().saveWithoutFile(ExecutionErrorType.UNKNOWN, "item gone", execution);
+
+		ArgumentCaptor<ExecutionError> captor = ArgumentCaptor.forClass(ExecutionError.class);
+
+		verify(executionErrorRepository).save(captor.capture());
+
+		Assertions.assertThat(captor.getValue().getPath()).isNull();
+		Assertions.assertThat(captor.getValue().getErrorType()).isEqualTo(ExecutionErrorType.UNKNOWN);
+		Assertions.assertThat(captor.getValue().getErrorMessage()).isEqualTo("item gone");
+		Assertions.assertThat(captor.getValue().getExecution()).isSameAs(execution);
+	}
+
 	private ExecutionErrorService service() {
 		return new ExecutionErrorService(executionErrorRepository, executionErrorClassifier);
 	}

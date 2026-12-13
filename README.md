@@ -52,7 +52,8 @@ It provides a REST API, OpenAPI documentation and a lightweight Thymeleaf web in
 - Metadata extraction from filesystem, EXIF, filename patterns and video streams. Filename families cover phone and compact-camera sequences (Sony Cyber-shot, Nikon Coolpix, General Imaging, Pentax, Casio, Samsung Digimax, Panasonic, Olympus and the Kodak/Canon DCIM numbering), GoPro (single shots plus the burst/time-lapse sequence), drones, screenshots, WhatsApp, the month-first `MMddyyHHmmss` stamp of early camera phones and the editors that stamp epoch millis in the name (PhotoGrid, AirBrush, Facebook, FaceApp).
 - Metadata rebuild from the settings screen: pick a folder and which fields to reprocess (capture date, MIME, GPS, dimensions, camera, family classification), simulate first if you want, and follow progress with percentage and estimated time while it runs in the background. The same rebuild stays available as a synchronous REST call for scripted use.
 - Fully offline GPS reverse geocoding based on administrative boundaries (point-in-polygon), persisted as reusable media metadata.
-- Duplicate detection using SHA-256, plus visual similarity for photos and videos (perceptual hashing + SSIM).
+- Duplicate detection using SHA-256, plus visual similarity for photos and videos (perceptual hashing + SSIM). Video frames are sampled over the span the picture actually covers, read from the packets the player shows, so a phone clip whose sound outlasts its picture is fingerprinted instead of refused.
+- Exclusions from duplicate comparison, by file or by folder, managed from the settings screen. A folder added there takes the place of the exclusions already inside it, and one an excluded folder already covers is refused, naming the folder that covers it. The whole list exports to a JSON file and imports into another installation; every folder and file is checked on that computer before it joins the list, and whatever is not there is left out with the reason.
 - Quarantine for removed media: files soft-deleted by duplicate resolution or left behind by a video conversion are moved into a single quarantine area where they can be restored or permanently purged, with a scheduled purge for long-quarantined items. Restoring, purging and clearing missing records each run as an execution of their own, so the executions screen tells them apart and names any file that could not be handled.
 - Statistics and paginated media search.
 - Timeline screen for browsing media grouped by date.
@@ -64,7 +65,7 @@ It provides a REST API, OpenAPI documentation and a lightweight Thymeleaf web in
 - Scheduled catalog retention purge that permanently removes records whose file has been missing from disk (`MISSING`) longer than a configurable number of days, anchored on when the record became missing. It runs as an execution of its own, so the screen says when it ran and how many records it removed instead of leaving nothing but a log line, and a day with nothing past the window is not queued at all. The window is read from Settings (`nimbus-file-manager.catalog.missing-retention-days`) when the purge runs, not when it is queued; a blank or non-positive value disables it (fail-safe). `DELETED` records are left to the quarantine purge.
 - Organization movement log with original path, target path, status and error message.
 - Undo for organization executions.
-- Execution history, steps, analysis errors and movement records.
+- Execution history, steps, analysis errors and movement records. Every error an execution counts is listed with its file and reason - fingerprints, deletions, rebuilds, restores, verifications - and a failure shown on a screen offers a "Learn more" dialog with the reason the server gave.
 - In-memory operation lock to avoid conflicting inventory, organization and reconciliation runs on overlapping paths.
 - Local web UI with login, optional TOTP 2FA QR code and application version.
 - File explorer screen with breadcrumb navigation, list/grid views, recent-path suggestions and image/video preview.
@@ -376,6 +377,22 @@ apply, so pass the flag explicitly to silence the same warning:
 ```bash
 java --enable-native-access=ALL-UNNAMED -cp ... br.com.jorgemelo.nimbusfilemanager.NimbusFileManagerApplication
 ```
+
+### Parallelism
+
+How much runs at once is sized to the machine: unless the environment says otherwise, the shared
+processing pool and the ffmpeg limits are derived from the number of processors, leaving roughly half
+of the machine to whoever is using it. On eight processors - the laptop the limits were first
+measured on - that gives exactly the values measured there; a larger machine gets proportionally more
+([ADR 0012](docs/adr/0012-capacidade-de-processamento-pela-maquina.md)).
+
+| Variable | What it limits |
+| --- | --- |
+| `NIMBUS_FILE_MANAGER_PROCESSING_WORKERS` | threads of the shared processing pool |
+| `NIMBUS_FILE_MANAGER_FFMPEG_PHOTO_HASH_LIMIT` | ffmpeg processes hashing photos at once |
+| `NIMBUS_FILE_MANAGER_FFMPEG_VIDEO_FRAME_LIMIT` | ffmpeg processes sampling video frames at once |
+
+A variable that is set wins over the calculation; one out of range is clamped with a warning.
 
 ## PostgreSQL Database Administration
 
@@ -1239,6 +1256,14 @@ reading most of a video to keep five frames from it. Seeking reproduced the sequ
 version of the same one: fingerprints of the two families are never compared, and a library holding the
 older ones simply counts as pending again until it is rebuilt. Nothing is deleted or converted.
 
+Photos are read **at a quarter of their size** (`FFMPEG_LANCZOS_PHASH_256_V2`): a JPEG decoder can
+hand over a reduced image directly, which skips most of the work of a full decode that the 32×32
+sample then threw away. On 400 photos of a real library it doubled the photos hashed per second, and
+moved the hash by a median of 4 bits out of 256 - small, but not the same hash, so it is a new
+identifier like the video one. Formats whose decoder cannot reduce (PNG, WebP, GIF, BMP, TIFF) decode
+as before. After an upgrade every photo counts as pending once, until the backlog has redone it
+([ADR 0012](docs/adr/0012-capacidade-de-processamento-pela-maquina.md)).
+
 Photo and video fingerprinting **do not run at the same time**. Measured on a real library, a photo
 batch degrades 14,8× when a video batch runs beside it while the video batch barely notices — the two
 compete for the same decoder and the same disk, and sharing them made both slow. The queue now admits
@@ -1731,8 +1756,8 @@ Run unit/integration tests with JaCoCo:
 Most recent clean local build (PostgreSQL, on Linux):
 
 ```text
-Tests:       4431 run, 0 failures, 0 errors, 17 skipped
-JaCoCo:      98.49% instruction, 92.86% branch, 97.87% line, 99.10% method, 99.84% class
+Tests:       4500 run, 0 failures, 0 errors, 17 skipped
+JaCoCo:      98.53% instruction, 92.96% branch, 97.90% line, 99.12% method, 99.84% class
 ```
 
 **These numbers assume a complete test environment.** They are comparable only when every

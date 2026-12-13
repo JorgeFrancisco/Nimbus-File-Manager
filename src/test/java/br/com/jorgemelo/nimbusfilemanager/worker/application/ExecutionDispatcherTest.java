@@ -40,6 +40,7 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ClaimedExecu
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionMessage;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionPossession;
 import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.persistence.ExecutionQueue;
+import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
@@ -65,6 +66,7 @@ class ExecutionDispatcherTest {
 	private final OperationLockService operationLockService = mock(OperationLockService.class);
 	private final LeaseRenewer leaseRenewer = mock(LeaseRenewer.class);
 	private final ExecutionJobHandler handler = JobHandlerMock.answeringItsOwnDefaults();
+	private final AppSettingService appSettingService = mock(AppSettingService.class);
 
 	private ExecutionDispatcher dispatcher;
 
@@ -97,7 +99,8 @@ class ExecutionDispatcherTest {
 		dispatcher = new ExecutionDispatcher(executionQueue, executionRepository, executionProgressService,
 				operationLockService, leaseRenewer, new WorkerProperties(null, null, null, null, null, null, null, null,
 						null, null),
-				new CategoryConcurrency(List.of(handler)), List.of(handler), new WorkerIdentity());
+				new CategoryConcurrency(List.of(handler)), new ExecutionHandlers(List.of(handler), appSettingService),
+				new WorkerIdentity());
 	}
 
 	@Test
@@ -126,6 +129,24 @@ class ExecutionDispatcherTest {
 
 		order.verify(operationLockService).acquireFor(eq(7L), eq(ExecutionType.INVENTORY), any(Path[].class));
 		order.verify(executionQueue).countAttempt(eq(7L), anyString(), anyInt());
+		order.verify(handler).handle(eq(execution), eq(reservedExecution(folder)), any());
+	}
+
+	/**
+	 * A setting saved in the application a moment before the request is what the
+	 * job reads: the worker's cached settings are dropped before the handler runs.
+	 */
+	@Test
+	void startsTheJobOnTheSettingsAsTheyAreNow(@TempDir Path folder) {
+		reserved(folder);
+
+		when(executionQueue.countAttempt(eq(7L), anyString(), anyInt())).thenReturn(OptionalInt.of(1));
+
+		dispatcher.dispatchOne();
+
+		InOrder order = inOrder(appSettingService, handler);
+
+		order.verify(appSettingService).evictAll();
 		order.verify(handler).handle(eq(execution), eq(reservedExecution(folder)), any());
 	}
 

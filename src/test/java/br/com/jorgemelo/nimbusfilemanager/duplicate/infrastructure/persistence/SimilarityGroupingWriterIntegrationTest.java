@@ -71,7 +71,7 @@ class SimilarityGroupingWriterIntegrationTest {
 				INSERT INTO similarity_grouping (similarity_grouping_public_id, media_type, algorithm_id, grouping_version,
 					parameters_digest, composition_digest, eligible_count, analyzed_count, candidate_limit,
 					selection_policy, status, computed_at, group_count, member_count)
-				VALUES (?, 'PHOTO', 'FFMPEG_LANCZOS_PHASH_256_V1', 1, ?, ?, 120, 120, 8000,
+				VALUES (?, 'PHOTO', 'FFMPEG_LANCZOS_PHASH_256_V2', 1, ?, ?, 120, 120, 8000,
 					'OLDEST_ELIGIBLE_ID_FIRST', 'BUILDING', now(), 0, 0)
 				RETURNING id
 				""", Long.class, UUID.randomUUID(), "p".repeat(64), "c".repeat(64));

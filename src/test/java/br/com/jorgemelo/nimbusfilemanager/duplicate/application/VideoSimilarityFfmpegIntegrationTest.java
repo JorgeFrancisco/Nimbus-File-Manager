@@ -17,14 +17,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.VideoFrameHash;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.VideoSignature;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.PhotoPerceptualHashService;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.VideoFrameSampler;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.VideoPerceptualHashService;
+import br.com.jorgemelo.nimbusfilemanager.metadata.application.VideoPictureEndProbe;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPerceptualFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegPhotoHashProcessRunner;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegVideoFrameProcessRunner;
+import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfprobeProcessRunner;
 import br.com.jorgemelo.nimbusfilemanager.processing.application.ExternalToolGate;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolPaths;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
@@ -74,9 +78,12 @@ class VideoSimilarityFfmpegIntegrationTest {
 
 		ExternalToolGate gate = new ExternalToolGate(new ProcessingProperties(2, 8, 2, 2, 2, 1));
 
+		when(externalToolPaths.ffprobe()).thenReturn(new ExternalToolPaths().ffprobe());
+
 		return new VideoPerceptualHashService(externalToolPaths, new VideoFrameSampler(), gate,
 				new FfmpegVideoFrameProcessRunner(), new PhotoPerceptualHashService(externalToolPaths, gate,
-						new FfmpegPhotoHashProcessRunner(), workspaceManager()));
+						new FfmpegPhotoHashProcessRunner(), workspaceManager()),
+				new VideoPictureEndProbe(new ObjectMapper(), externalToolPaths, gate, new FfprobeProcessRunner()));
 	}
 
 	/** The fallback for a one-frame video writes its slice inside the workspace. */
@@ -103,6 +110,23 @@ class VideoSimilarityFfmpegIntegrationTest {
 
 		assertThat(fingerprint.frames()).hasSize(5);
 		assertThat(fingerprint.frames()).extracting("positionMs").containsExactly(1000L, 3000L, 5000L, 7000L, 9000L);
+	}
+
+	/**
+	 * A clip whose sound runs a second past its picture: the catalog holds the
+	 * file's three seconds, and the last of the planned positions lands after the
+	 * last frame. The set is planned again over the two seconds of picture.
+	 */
+	@Test
+	void aClipWhoseSoundOutlastsItsPictureIsSampledOverThePicture() throws Exception {
+		Path clip = run("long-sound.mp4", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=2", "-f",
+				"lavfi", "-i", "sine=frequency=440:duration=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a",
+				"aac");
+
+		VideoPerceptualFingerprint fingerprint = hashService().compute(clip, 3.0,
+				FfmpegLanczosFramesPhashAlgorithm.FRAME_SAMPLES, metrics);
+
+		assertThat(fingerprint.frames()).extracting("positionMs").containsExactly(200L, 600L, 1000L, 1400L, 1800L);
 	}
 
 	@Test

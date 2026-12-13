@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.metadata.application;
 import org.springframework.stereotype.Component;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionJobHandler;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
@@ -44,18 +45,20 @@ public class MetadataRebuildJobHandler implements ExecutionJobHandler {
 	private final ExecutionCancellationService executionCancellationService;
 	private final ExecutionPayloadCodec executionPayloadCodec;
 	private final InventoryRunningState inventoryRunningState;
+	private final ExecutionErrorService executionErrorService;
 
 	public MetadataRebuildJobHandler(MetadataRebuildService metadataRebuildService,
 			MetadataRebuildPreviewWriter metadataRebuildPreviewWriter,
 			ExecutionProgressService executionProgressService,
 			ExecutionCancellationService executionCancellationService, ExecutionPayloadCodec executionPayloadCodec,
-			InventoryRunningState inventoryRunningState) {
+			InventoryRunningState inventoryRunningState, ExecutionErrorService executionErrorService) {
 		this.metadataRebuildService = metadataRebuildService;
 		this.metadataRebuildPreviewWriter = metadataRebuildPreviewWriter;
 		this.executionProgressService = executionProgressService;
 		this.executionCancellationService = executionCancellationService;
 		this.executionPayloadCodec = executionPayloadCodec;
 		this.inventoryRunningState = inventoryRunningState;
+		this.executionErrorService = executionErrorService;
 	}
 
 	@Override
@@ -121,6 +124,7 @@ public class MetadataRebuildJobHandler implements ExecutionJobHandler {
 		MetadataRebuildResponse result = metadataRebuildService.rebuild(request,
 				processed -> executionProgressService.updateLiveProgress(ownership, 0, (int) processed, 0, 0,
 						MetadataMessages.rebuilding()),
+				(file, error) -> executionErrorService.save(file, error, execution),
 				() -> shouldStop(execution.getId()));
 
 		executionProgressService.finishCommand(ownership, outcome(execution, result),

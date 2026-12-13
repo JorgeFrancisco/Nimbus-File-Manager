@@ -242,7 +242,7 @@ class SimilarityAddIntegrationTest {
 						.fileType(FileType.PHOTO).build(), library.resolve(UUID.randomUUID() + ".jpg")));
 
 		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(file.getId())
-				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.sampleIndex(0).hashBytes(PhotoSimilarityLibrary.hash(NEARBY, (int) (file.getId() % 16)))
 				.sampleBytes(PhotoSimilarityLibrary.sample(look, 0)).computedAt(LocalDateTime.now()).build());
 
@@ -261,15 +261,15 @@ class SimilarityAddIntegrationTest {
 	}
 
 	private List<Long> covered() {
-		return relationRepository.findCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, 96, MINIMUM,
+		return relationRepository.findCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, 96, MINIMUM,
 				RelationParameters.NO_MEDIA_PARAMETERS);
 	}
 
 	private List<Long> notCovered() {
 		List<Long> eligible = mediaFingerprintRepository.findEligibleForSimilarity(FingerprintKind.PHOTO_PHASH.name(),
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1);
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2);
 
-		return relationRepository.findEligibleNotCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, 96, MINIMUM,
+		return relationRepository.findEligibleNotCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, 96, MINIMUM,
 				RelationParameters.NO_MEDIA_PARAMETERS, eligible.toArray(Long[]::new));
 	}
 }

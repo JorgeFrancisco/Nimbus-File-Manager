@@ -86,13 +86,13 @@ class SimilarityJobTest {
 	@BeforeEach
 	void defaults() {
 		when(analyzer.family(anyInt())).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
 		when(analyzer.eligibleCount()).thenReturn(120);
 		when(analyzer.analyze(anyInt(), any())).thenReturn(result(COMPOSITION));
 		when(analyzer.mediaType()).thenReturn(FileType.VIDEO);
 
 		when(relationKeeper.family(anyInt())).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION, PARAMETERS));
 		when(relationKeeper.eligibleCount()).thenReturn(120);
 		when(relationKeeper.analyze(anyInt(), any())).thenReturn(result(COMPOSITION));
 		when(regrouper().regroup(anyInt(), any())).thenReturn(result(COMPOSITION));
@@ -539,7 +539,7 @@ class SimilarityJobTest {
 
 	private SimilarityAnalysisResult result(String compositionDigest) {
 		return new SimilarityAnalysisResult(
-				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1,
+				new SimilarityFamily(FileType.PHOTO, FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
 						SimilarityConstants.GROUPING_VERSION, PARAMETERS),
 				new SimilarityComposition(compositionDigest, 120, 118, 8000,
 						SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST),

@@ -55,7 +55,7 @@ public class ExecutionRateWindow {
 			return;
 		}
 
-		if (aged(execution.getRateWindowMarkAt(), now)) {
+		if (aged(execution.getRateWindowMarkAt())) {
 			// The younger mark becomes the older one: the span being measured drops from
 			// two windows to one instead of to zero, which is the whole reason there are
 			// two of them.
@@ -75,7 +75,14 @@ public class ExecutionRateWindow {
 		execution.setRateWindowMarkDone(null);
 	}
 
-	private boolean aged(LocalDateTime mark, LocalDateTime now) {
-		return mark == null || Duration.between(mark, now).toMillis() >= properties.windowMillisOrDefault();
+	/**
+	 * Measured between instants, not between wall-clock readings: a mark is
+	 * written in the clock's zone, and the span across a daylight-saving change
+	 * would otherwise be an hour off - a window that never ages, or one that ages
+	 * at once.
+	 */
+	private boolean aged(LocalDateTime mark) {
+		return mark == null || Duration.between(mark.atZone(clock.getZone()).toInstant(), clock.instant())
+				.toMillis() >= properties.windowMillisOrDefault();
 	}
 }

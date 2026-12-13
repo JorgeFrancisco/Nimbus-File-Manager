@@ -1,5 +1,6 @@
 package br.com.jorgemelo.nimbusfilemanager.geolocation.application;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -7,6 +8,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 
@@ -20,6 +22,7 @@ import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.repository.MediaGeo
 import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.repository.projection.MediaCoordinatesProjection;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LocationConfidence;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.LocationRebuildProperties;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -63,13 +66,15 @@ public class LocationRebuildService {
 	/**
 	 * @param progressListener receives the running number of processed media (used
 	 * by the admin screen to show progress).
+	 * @param failure receives every file whose location could not be rebuilt, with
+	 * the cause, so the run that counts the error can also name it.
 	 * @param stop asked between batches. The reason to stop lives outside this
 	 * class and outside this process - a cancellation, or an inventory that
 	 * started meanwhile - and a pass that stops keeps every location it already
 	 * wrote, because resolving one again produces the same answer.
 	 */
 	public LocationRebuildResult rebuild(LocationRebuildScope scope, LongConsumer progressListener,
-			BooleanSupplier stop) {
+			BiConsumer<Path, Exception> failure, BooleanSupplier stop) {
 		int parallelism = parallelism();
 
 		log.info("Starting location rebuild. scope={} parallelism={}", scope, parallelism);
@@ -91,7 +96,7 @@ public class LocationRebuildService {
 
 				lastId = ids.getLast();
 
-				processBatch(pool, ids, counters, progressListener);
+				processBatch(pool, ids, counters, progressListener, failure);
 
 				lastLogged = logProgress(scope, counters, lastLogged);
 			}
@@ -107,14 +112,14 @@ public class LocationRebuildService {
 	}
 
 	private void processBatch(ExecutorService pool, List<Long> ids, RebuildCounters counters,
-			LongConsumer progressListener) {
+			LongConsumer progressListener, BiConsumer<Path, Exception> failure) {
 		List<MediaCoordinatesProjection> coordinates = mediaGeoLocationRepository.findCoordinatesByIds(ids);
 
 		List<Callable<Void>> tasks = new ArrayList<>(coordinates.size());
 
 		for (MediaCoordinatesProjection media : coordinates) {
 			tasks.add(() -> {
-				processMedia(media, counters, progressListener);
+				processMedia(media, counters, progressListener, failure);
 
 				return null;
 			});
@@ -136,7 +141,7 @@ public class LocationRebuildService {
 	}
 
 	private void processMedia(MediaCoordinatesProjection media, RebuildCounters counters,
-			LongConsumer progressListener) {
+			LongConsumer progressListener, BiConsumer<Path, Exception> failure) {
 		long processed = counters.candidates.incrementAndGet();
 
 		try {
@@ -151,6 +156,8 @@ public class LocationRebuildService {
 			counters.errors.incrementAndGet();
 
 			log.warn("Error rebuilding location for media {}", media.getId(), e);
+
+			failure.accept(PathUtils.normalizePath(media.getPath()), e);
 		}
 
 		if (progressListener != null) {

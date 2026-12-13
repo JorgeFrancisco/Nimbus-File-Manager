@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateMessages;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DuplicateDeletionResult;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
@@ -68,11 +69,11 @@ class DuplicateDeletionServiceTest {
 	private final OperationLock operationLock = mock(OperationLock.class);
 	private final MovementWriter movementWriter = mock(MovementWriter.class);
 
+	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 	private final QuarantineIntakeService quarantineIntakeService = new QuarantineIntakeService(persistence,
 			movementWriter, new SecureLibraryFiles(
 					new SecureFileMove(new OrganizationMoveVerifier(new FileHashService()), pathRegistry),
-					pathRegistry), quarantineFolderPolicy);
-	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
+					pathRegistry), quarantineFolderPolicy, executionErrorService);
 	private final ExecutionProgressService executionProgressService = mock(ExecutionProgressService.class);
 
 	/** The row a worker claimed, handed over rather than opened here. */
@@ -84,7 +85,7 @@ class DuplicateDeletionServiceTest {
 
 	private final DuplicateDeletionService service = new DuplicateDeletionService(catalogFileRepository,
 			quarantineIntakeService, operationLockService, executionProgressService, executionCancellationService,
-			executionErrorService, eligibilityAnnouncer);
+			eligibilityAnnouncer);
 
 	DuplicateDeletionServiceTest() {
 		when(operationLockService.acquire(eq(ExecutionType.DEDUP_DELETE), any(Path[].class))).thenReturn(operationLock);
@@ -100,6 +101,7 @@ class DuplicateDeletionServiceTest {
 		Assertions.assertThat(result.configured()).isFalse();
 
 		verify(catalogFileRepository, never()).findByCatalogFilePublicIdIn(any());
+		verify(executionProgressService).fail(ownership, DuplicateMessages.quarantineNotConfigured());
 	}
 
 	/**
@@ -239,9 +241,8 @@ class DuplicateDeletionServiceTest {
 		DuplicateDeletionService integrityFailingService = new DuplicateDeletionService(catalogFileRepository,
 				new QuarantineIntakeService(persistence, movementWriter,
 						new SecureLibraryFiles(new SecureFileMove(verifier, pathRegistry), pathRegistry),
-						quarantineFolderPolicy),
-				operationLockService, executionProgressService, executionCancellationService, executionErrorService,
-				eligibilityAnnouncer);
+						quarantineFolderPolicy, executionErrorService),
+				operationLockService, executionProgressService, executionCancellationService, eligibilityAnnouncer);
 
 		configureTrash(trash);
 

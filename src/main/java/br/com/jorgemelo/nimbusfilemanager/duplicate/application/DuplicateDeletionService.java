@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateMessages;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DuplicateDeletionResult;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockException;
@@ -21,7 +20,6 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockSer
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionMessages;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionCounts;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionMessage;
-import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.QuarantineIntakeService;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
@@ -53,20 +51,17 @@ public class DuplicateDeletionService extends LocalizedComponent {
 	private final OperationLockService operationLockService;
 	private final ExecutionProgressService executionProgressService;
 	private final ExecutionCancellationService executionCancellationService;
-	private final ExecutionErrorService executionErrorService;
 	private final EligibilityAnnouncer eligibilityAnnouncer;
 
 	public DuplicateDeletionService(CatalogFileRepository catalogFileRepository,
 			QuarantineIntakeService quarantineIntakeService, OperationLockService operationLockService,
 			ExecutionProgressService executionProgressService,
-			ExecutionCancellationService executionCancellationService, ExecutionErrorService executionErrorService,
-			EligibilityAnnouncer eligibilityAnnouncer) {
+			ExecutionCancellationService executionCancellationService, EligibilityAnnouncer eligibilityAnnouncer) {
 		this.catalogFileRepository = catalogFileRepository;
 		this.quarantineIntakeService = quarantineIntakeService;
 		this.operationLockService = operationLockService;
 		this.executionProgressService = executionProgressService;
 		this.executionCancellationService = executionCancellationService;
-		this.executionErrorService = executionErrorService;
 		this.eligibilityAnnouncer = eligibilityAnnouncer;
 	}
 
@@ -84,6 +79,12 @@ public class DuplicateDeletionService extends LocalizedComponent {
 		Optional<Path> configured = quarantineIntakeService.root();
 
 		if (configured.isEmpty()) {
+			// The launcher refuses this up front, so it is reached only when the folder
+			// went missing between the request and the worker taking it. Ending the
+			// execution is the point: returning quietly left it at zero of everything
+			// until its lease ran out, and nobody was told why.
+			executionProgressService.fail(ownership, DuplicateMessages.quarantineNotConfigured());
+
 			return new DuplicateDeletionResult(false, 0, 0, 0, 0, null,
 					message("backend.duplicates.quarantineNotConfigured"));
 		}
@@ -166,9 +167,7 @@ public class DuplicateDeletionService extends LocalizedComponent {
 
 				// Counted and named: the execution screen used to report the failure without
 				// ever saying which file it belonged to.
-				executionErrorService.save(PathUtils.normalizePath(file.getLocation().getCurrentPath()),
-					ExecutionErrorType.MOVE_ERROR,
-						message("backend.duplicates.moveFailed"), execution);
+				quarantineIntakeService.reportFailure(execution, file);
 			}
 			}
 

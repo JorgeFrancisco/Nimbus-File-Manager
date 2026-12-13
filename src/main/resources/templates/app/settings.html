@@ -541,6 +541,16 @@
 			<p class="muted" th:text="#{settings.dupExcl.hint}">Arquivos e pastas que você escolheu manter no inventário, mas ocultar da tela de Duplicados (abas Exatos e Semelhantes). Nada foi apagado. Remova aqui para voltar a compará-los.</p>
 
 			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.folders}">Pastas ocultas</h3>
+			<form class="exclusion-add" th:action="@{/app/settings/duplicate-exclusions/folder/add}" method="post">
+				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+				<span class="folder-field">
+					<input type="text" id="duplicateExclusionFolderPath" name="folderPath" required
+							th:placeholder="#{settings.dupExcl.folderPlaceholder}" placeholder="Pasta a ocultar da comparação"
+							th:aria-label="#{settings.dupExcl.folderPlaceholder}">
+					<button type="button" class="secondary folder-picker-open" data-target="#duplicateExclusionFolderPath"><i class="bi bi-folder2" aria-hidden="true"></i> <span th:text="#{quarantine.origin.chooseFolder}">Escolher pasta</span></button>
+				</span>
+				<button type="submit" class="button" th:text="#{settings.dupExcl.addFolder}">Incluir pasta</button>
+			</form>
 			<p class="muted" th:if="${#lists.isEmpty(duplicateFolderExclusions)}" th:text="#{settings.dupExcl.empty}">Nenhuma exclusão.</p>
 			<ul class="exclusion-list" th:unless="${#lists.isEmpty(duplicateFolderExclusions)}">
 				<li class="exclusion-row" th:each="folder : ${duplicateFolderExclusions}">
@@ -553,6 +563,30 @@
 					</form>
 				</li>
 			</ul>
+
+			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.transfer}">Exportar e importar</h3>
+			<p class="muted" th:text="#{settings.dupExcl.transferHint}">Leve as exclusões para outra instalação.</p>
+			<div class="exclusion-transfer">
+				<a class="button secondary" th:href="@{/app/settings/duplicate-exclusions/export}" download
+						th:text="#{settings.dupExcl.export}">Exportar exclusões</a>
+				<button type="button" class="button secondary" id="duplicateExclusionImportOpen"
+						th:text="#{settings.dupExcl.import}">Importar exclusões</button>
+				<input type="file" id="duplicateExclusionImportFile" accept=".json,application/json" hidden>
+			</div>
+
+			<dialog id="duplicateExclusionImportDialog" class="action-dialog" aria-labelledby="duplicateExclusionImportTitle">
+				<header class="action-dialog-header">
+					<h2 id="duplicateExclusionImportTitle" th:text="#{settings.dupExcl.importResult}">Resultado da importação</h2>
+				</header>
+				<p id="duplicateExclusionImportSummary"></p>
+				<div id="duplicateExclusionImportSkipped" hidden>
+					<p th:text="#{settings.dupExcl.importSkipped}">Itens que ficaram de fora:</p>
+					<ul class="exclusion-list" id="duplicateExclusionImportSkippedList"></ul>
+				</div>
+				<div class="actions">
+					<button type="button" class="button" id="duplicateExclusionImportClose" th:text="#{action.close}">Fechar</button>
+				</div>
+			</dialog>
 
 			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.files}">Arquivos ocultos</h3>
 			<p class="muted" th:if="${#lists.isEmpty(duplicateFileExclusions)}" th:text="#{settings.dupExcl.empty}">Nenhuma exclusão.</p>

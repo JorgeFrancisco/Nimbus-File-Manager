@@ -319,7 +319,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 
 		int relationsBefore = relationCount();
 
-		assertThat(duplicateExclusionService.excludeFolder(hidden.toString())).isTrue();
+		assertThat(duplicateExclusionService.excludeFolder(hidden.toString()).created()).isTrue();
 
 		Execution finished = awaitTerminalOf(SimilarityRunMode.REGROUP);
 
@@ -477,7 +477,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 				catalogFileRepository, catalogFileLocationRepository, catalogLifecycleWriter, stored);
 
 		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(saved.getId())
-				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.sampleIndex(0).hashBytes(PhotoSimilarityLibrary.hash(NEARBY, (int) (saved.getId() % 16)))
 				.sampleBytes(PhotoSimilarityLibrary.sample(ALPHA, 0)).computedAt(LocalDateTime.now()).build());
 
@@ -778,7 +778,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 		CatalogFile file = catalogued("jpg", FileType.PHOTO);
 
 		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(file.getId())
-				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1)
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.sampleIndex(0).hashBytes(PhotoSimilarityLibrary.hash(NEARBY, (int) (file.getId() % 16)))
 				.sampleBytes(PhotoSimilarityLibrary.sample(ALPHA, 0)).computedAt(LocalDateTime.now()).build());
 

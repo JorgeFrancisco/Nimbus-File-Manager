@@ -99,7 +99,7 @@ class ContentChangeRollbackIntegrationTest {
 		jdbcTemplate.update("""
 				INSERT INTO media_fingerprint (catalog_file_id, kind, algorithm, sample_index, hash_bytes,
 					sample_bytes, computed_at)
-				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V1', 0, ?, ?, now())
+				VALUES (?, 'PHOTO_PHASH', 'FFMPEG_LANCZOS_PHASH_256_V2', 0, ?, ?, now())
 				""", file, new byte[32], new byte[1024]);
 	}
 

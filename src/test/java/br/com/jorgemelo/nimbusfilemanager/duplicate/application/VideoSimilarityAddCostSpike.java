@@ -1,5 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.duplicate.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -62,6 +64,9 @@ class VideoSimilarityAddCostSpike {
 
 	private final StringBuilder text = new StringBuilder();
 
+	/** Arrival sizes whose pairs were not N x C plus N choose 2. */
+	private final List<Integer> miscounted = new ArrayList<>();
+
 	@Test
 	void measuresWhatAnArrivalCostsAgainstTheRealLibrary() throws Exception {
 		List<VideoSignature> pool = CalibrationVideoSignatures.load();
@@ -88,6 +93,8 @@ class VideoSimilarityAddCostSpike {
 
 		System.out.println(text);
 		System.out.println("[video-add-cost] written to " + REPORT.toAbsolutePath());
+
+		assertThat(miscounted).as("arrivals that offered other than N x C + N(N-1)/2 pairs").isEmpty();
 	}
 
 	/**
@@ -125,6 +132,12 @@ class VideoSimilarityAddCostSpike {
 		}
 
 		long gateNanos = System.nanoTime() - gateStarted;
+
+		// Every newcomer against every covered video, and each pair of newcomers once:
+		// a count that differs is an arrival that compared covered videos again.
+		if (pairs != (long) arrivals * firstNewcomer + (long) arrivals * (arrivals - 1) / 2) {
+			miscounted.add(arrivals);
+		}
 
 		compare(pool, surviving, arrivals, count - arrivals, pairs, gated, gateNanos);
 	}

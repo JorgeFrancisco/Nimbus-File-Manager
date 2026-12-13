@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
+import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.MoveIntegrityException;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.MoveBaseline;
 import br.com.jorgemelo.nimbusfilemanager.quarantine.domain.enums.IntakeOutcome;
@@ -21,6 +23,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PhysicalFilePolicy;
@@ -42,19 +45,34 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Service
-public class QuarantineIntakeService {
+public class QuarantineIntakeService extends LocalizedComponent {
 
 	private final QuarantinePersistence quarantinePersistence;
 	private final MovementWriter movementWriter;
 	private final LibraryFileMutations libraryFileMutations;
 	private final QuarantineFolderPolicy quarantineFolderPolicy;
+	private final ExecutionErrorService executionErrorService;
 
 	public QuarantineIntakeService(QuarantinePersistence quarantinePersistence, MovementWriter movementWriter,
-			LibraryFileMutations libraryFileMutations, QuarantineFolderPolicy quarantineFolderPolicy) {
+			LibraryFileMutations libraryFileMutations, QuarantineFolderPolicy quarantineFolderPolicy,
+			ExecutionErrorService executionErrorService) {
 		this.quarantinePersistence = quarantinePersistence;
 		this.movementWriter = movementWriter;
 		this.libraryFileMutations = libraryFileMutations;
 		this.quarantineFolderPolicy = quarantineFolderPolicy;
+		this.executionErrorService = executionErrorService;
+	}
+
+	/**
+	 * Names a file whose intake ended in {@link IntakeOutcome#ERROR} in the
+	 * execution's error list, for the features that count that outcome as an
+	 * error: a screen that says a file failed has to be able to say which one. A
+	 * conversion is not one of them - it turns the same outcome into a warning of
+	 * its own.
+	 */
+	public void reportFailure(Execution execution, CatalogFile file) {
+		executionErrorService.save(PathUtils.normalizePath(file.getLocation().getCurrentPath()),
+				ExecutionErrorType.MOVE_ERROR, message("backend.quarantine.intakeFailed"), execution);
 	}
 
 	/**

@@ -52,6 +52,16 @@ public class DuplicateDeletionLauncherService extends LocalizedComponent {
 		this.executionMapper = executionMapper;
 	}
 
+	/**
+	 * Why a deletion would be refused before anyone picks a file, so the screen can
+	 * say so up front instead of after the click: there is no quarantine to move
+	 * the files into.
+	 */
+	public Optional<String> refusal() {
+		return quarantineFolderPolicy.root().isPresent() ? Optional.empty()
+				: Optional.of(message("backend.duplicates.quarantineNotConfigured"));
+	}
+
 	public ExecutionResponse launch(List<UUID> publicIds) {
 		if (publicIds == null || publicIds.isEmpty()) {
 			throw new IllegalArgumentException(message("backend.quarantine.noneSelected"));

@@ -40,7 +40,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  */
 class SimilarityRelationIdentityIntegrationTest extends SharedPostgresIntegrationTest {
 
-	private static final String PHOTO_ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1;
+	private static final String PHOTO_ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2;
 	private static final String VIDEO_ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_FRAMES_V1;
 
 	private static final int RADIUS = 96;

@@ -95,6 +95,11 @@ public class QuarantineOperationLog extends LocalizedComponent {
 		executionErrorService.save(file, errorType, errorMessage, execution);
 	}
 
+	/** For an item that vanished before it could be acted on: no file to name. */
+	public void recordFailureWithoutFile(Execution execution, String errorMessage) {
+		executionErrorService.saveWithoutFile(ExecutionErrorType.UNKNOWN, errorMessage, execution);
+	}
+
 	/** Lets the shared classifier name the failure when there is an exception. */
 	public void recordFailure(Execution execution, Path file, Exception failure) {
 		executionErrorService.save(file, failure, execution);

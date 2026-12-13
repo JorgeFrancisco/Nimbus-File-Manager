@@ -97,6 +97,15 @@ class QuarantineOperationLogTest {
 	}
 
 	@Test
+	void anItemThatVanishedIsRecordedWithNoFileToName() {
+		Execution execution = mock(Execution.class);
+
+		log.recordFailureWithoutFile(execution, "item gone");
+
+		verify(executionErrorService).saveWithoutFile(ExecutionErrorType.UNKNOWN, "item gone", execution);
+	}
+
+	@Test
 	void recordFailureLetsTheSharedClassifierNameAnException(@TempDir Path tmp) {
 		Execution execution = mock(Execution.class);
 

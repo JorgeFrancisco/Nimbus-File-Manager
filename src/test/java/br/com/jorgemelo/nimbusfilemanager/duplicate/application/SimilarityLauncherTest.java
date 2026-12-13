@@ -54,7 +54,7 @@ class SimilarityLauncherTest {
 	@BeforeEach
 	void defaults() {
 		when(photoSimilarityService.family(70)).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION,
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION,
 				PHOTO_PARAMETERS));
 		when(photoSimilarityService.composition()).thenReturn(new SimilarityComposition(COMPOSITION, 120, 118, 8000,
 				SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST));
@@ -67,7 +67,7 @@ class SimilarityLauncherTest {
 
 		Assertions.assertThat(execution.getExecutionType()).isEqualTo(ExecutionType.SIMILARITY_PHOTO);
 		Assertions.assertThat(execution.getDedupKey())
-				.isEqualTo("PHOTO:" + FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1 + ':'
+				.isEqualTo("PHOTO:" + FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2 + ':'
 						+ SimilarityConstants.GROUPING_VERSION + ':' + PHOTO_PARAMETERS + ':' + COMPOSITION);
 	}
 
@@ -102,7 +102,7 @@ class SimilarityLauncherTest {
 	@Test
 	void aThresholdOutsideTheAllowedRangeIsClampedBeforeItReachesTheQueue() {
 		when(photoSimilarityService.family(SimilarityBounds.clamp(5))).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION,
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION,
 				PHOTO_PARAMETERS));
 
 		ArgumentCaptor<Execution> enqueued = ArgumentCaptor.forClass(Execution.class);
@@ -155,7 +155,7 @@ class SimilarityLauncherTest {
 	@Test
 	void anArrivalAtADifferentThresholdIsDifferentWork() {
 		when(photoSimilarityService.family(95)).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION,
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION,
 				"q".repeat(64)));
 
 		Assertions.assertThat(launcher.addPhotos(95).getDedupKey())
@@ -197,7 +197,7 @@ class SimilarityLauncherTest {
 
 		when(photoSimilarityService.analysedThresholds()).thenReturn(List.of(70, 95));
 		when(photoSimilarityService.family(95)).thenReturn(new SimilarityFamily(FileType.PHOTO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION,
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION,
 				"q".repeat(64)));
 
 		launcher.refreshPhotosAfterArrival();
@@ -259,7 +259,7 @@ class SimilarityLauncherTest {
 		verify(executionEnqueueService, times(2)).enqueueOrExisting(queued.capture());
 
 		Assertions.assertThat(queued.getAllValues()).extracting(Execution::getDedupKey)
-				.containsExactly("PHOTO:" + FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1 + ':'
+				.containsExactly("PHOTO:" + FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2 + ':'
 						+ SimilarityConstants.GROUPING_VERSION + ':' + PHOTO_PARAMETERS + ":REGROUP",
 						"VIDEO:" + FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_FRAMES_V1 + ':'
 								+ SimilarityConstants.GROUPING_VERSION + ':' + "v".repeat(64) + ":REGROUP");
@@ -328,7 +328,7 @@ class SimilarityLauncherTest {
 	@Test
 	void theVideosRequestGoesToTheVideoQueueWithTheVideoAnalyzersFamily() {
 		when(videoSimilarityService.family(70)).thenReturn(new SimilarityFamily(FileType.VIDEO,
-				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1, SimilarityConstants.GROUPING_VERSION,
+				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, SimilarityConstants.GROUPING_VERSION,
 				"v".repeat(64)));
 		when(videoSimilarityService.composition()).thenReturn(new SimilarityComposition(COMPOSITION, 9, 9, 2000,
 				SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST));

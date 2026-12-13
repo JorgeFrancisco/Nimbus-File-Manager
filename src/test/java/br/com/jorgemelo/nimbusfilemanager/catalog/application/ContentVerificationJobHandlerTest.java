@@ -26,10 +26,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import br.com.jorgemelo.nimbusfilemanager.catalog.application.dto.ContentObservation;
 import br.com.jorgemelo.nimbusfilemanager.catalog.application.dto.ContentVerificationPayload;
 import br.com.jorgemelo.nimbusfilemanager.catalog.domain.enums.ContentOutcome;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.Takings;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ClaimedExecution;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionCounts;
+import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.FileHashService;
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventSources;
@@ -58,6 +61,7 @@ class ContentVerificationJobHandlerTest {
 	private final CatalogFileRepository catalogFileRepository = mock(CatalogFileRepository.class);
 	private final ContentReconciliation contentReconciliation = mock(ContentReconciliation.class);
 	private final ExecutionProgressService executionProgressService = mock(ExecutionProgressService.class);
+	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 	/** With the time module, as the application's own mapper has: the payload
 	 * carries the moment the change was seen. */
 	private final ExecutionPayloadCodec executionPayloadCodec = new ExecutionPayloadCodec(
@@ -238,7 +242,11 @@ class ContentVerificationJobHandlerTest {
 
 		handler(new FileHashService()).handle(execution(), claimed(payload(7L, OBSERVED_AT)), Takings.owning(1L));
 
-		finishedAs(ExecutionStatus.FINISHED_WITH_ERRORS);
+		// Counted and named, so the row and its error list agree.
+		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.FINISHED_WITH_ERRORS),
+				eq(new ExecutionCounts(1, 0, 0, 1)), any());
+		verify(executionErrorService).save(eq(file.toAbsolutePath().normalize()), eq(ExecutionErrorType.HASH_ERROR),
+				any(), any());
 	}
 
 	private static void write(Path path, String content) {
@@ -251,7 +259,8 @@ class ContentVerificationJobHandlerTest {
 
 	private ContentVerificationJobHandler handler(FileHashService fileHashService) {
 		return new ContentVerificationJobHandler(catalogFileRepository, contentReconciliation, fileHashService,
-				executionProgressService, executionPayloadCodec, Clock.fixed(NOW, ZoneOffset.UTC));
+				executionProgressService, executionPayloadCodec, executionErrorService,
+				Clock.fixed(NOW, ZoneOffset.UTC));
 	}
 
 	private void catalogued(long catalogFileId, Path path) {

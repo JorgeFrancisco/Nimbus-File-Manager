@@ -14,6 +14,7 @@ import br.com.jorgemelo.nimbusfilemanager.catalog.application.dto.ContentObserva
 import br.com.jorgemelo.nimbusfilemanager.catalog.application.dto.ContentState;
 import br.com.jorgemelo.nimbusfilemanager.catalog.application.dto.ContentVerificationPayload;
 import br.com.jorgemelo.nimbusfilemanager.catalog.domain.enums.ContentOutcome;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionJobHandler;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
@@ -22,12 +23,14 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.Execut
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ClaimedExecution;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionCounts;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionMessage;
+import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.ExecutionErrorType;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.FileHashService;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventSources;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +55,7 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
-public class ContentVerificationJobHandler implements ExecutionJobHandler {
+public class ContentVerificationJobHandler extends LocalizedComponent implements ExecutionJobHandler {
 
 	/**
 	 * How many times a file that keeps changing under the reading is re-read
@@ -67,17 +70,19 @@ public class ContentVerificationJobHandler implements ExecutionJobHandler {
 	private final FileHashService fileHashService;
 	private final ExecutionProgressService executionProgressService;
 	private final ExecutionPayloadCodec executionPayloadCodec;
+	private final ExecutionErrorService executionErrorService;
 	private final Clock clock;
 
 	public ContentVerificationJobHandler(CatalogFileRepository catalogFileRepository,
 			ContentReconciliation contentReconciliation, FileHashService fileHashService,
 			ExecutionProgressService executionProgressService, ExecutionPayloadCodec executionPayloadCodec,
-			Clock clock) {
+			ExecutionErrorService executionErrorService, Clock clock) {
 		this.catalogFileRepository = catalogFileRepository;
 		this.contentReconciliation = contentReconciliation;
 		this.fileHashService = fileHashService;
 		this.executionProgressService = executionProgressService;
 		this.executionPayloadCodec = executionPayloadCodec;
+		this.executionErrorService = executionErrorService;
 		this.clock = clock;
 	}
 
@@ -102,9 +107,12 @@ public class ContentVerificationJobHandler implements ExecutionJobHandler {
 
 		executionProgressService.updateTotal(ownership, 1);
 
-		ExecutionStatus status = verify(payload.catalogFileId(), causeOf(payload));
+		ExecutionStatus status = verify(execution, payload.catalogFileId(), causeOf(payload));
 
-		executionProgressService.finishCommand(ownership, status, new ExecutionCounts(1, 0, 0, 0),
+		// A run that ends with errors counts them, so the row and its list agree.
+		int errors = status == ExecutionStatus.FINISHED_WITH_ERRORS ? 1 : 0;
+
+		executionProgressService.finishCommand(ownership, status, new ExecutionCounts(1, 0, 0, errors),
 				new ExecutionMessage(ExecutionMessages.VERIFYING_CONTENT, List.of()));
 	}
 
@@ -117,7 +125,7 @@ public class ContentVerificationJobHandler implements ExecutionJobHandler {
 		return payload.observedAt() == null ? Instant.now(clock) : payload.observedAt();
 	}
 
-	private ExecutionStatus verify(Long catalogFileId, Instant occurredAt) {
+	private ExecutionStatus verify(Execution execution, Long catalogFileId, Instant occurredAt) {
 		for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
 			CatalogFile file = catalogFileRepository.findById(catalogFileId).orElse(null);
 
@@ -148,7 +156,7 @@ public class ContentVerificationJobHandler implements ExecutionJobHandler {
 				continue;
 			}
 
-			return applied(file, observed, path, occurredAt);
+			return applied(execution, file, observed, path, occurredAt);
 		}
 
 		log.info("Catalog file {} kept changing while it was read; leaving it to the next observation",
@@ -157,13 +165,23 @@ public class ContentVerificationJobHandler implements ExecutionJobHandler {
 		return ExecutionStatus.FINISHED;
 	}
 
-	private ExecutionStatus applied(CatalogFile file, ContentState observed, Path path, Instant occurredAt) {
+	private ExecutionStatus applied(Execution execution, CatalogFile file, ContentState observed, Path path,
+			Instant occurredAt) {
 		ContentOutcome outcome = contentReconciliation.reconcile(file,
 				new ContentObservation(observed, CatalogEventSources.WATCHER, occurredAt));
 
 		log.debug("Content verification of {} ended as {}", path, outcome);
 
-		return outcome == ContentOutcome.CONFLICT ? ExecutionStatus.FINISHED_WITH_ERRORS : ExecutionStatus.FINISHED;
+		if (outcome != ContentOutcome.CONFLICT) {
+			return ExecutionStatus.FINISHED;
+		}
+
+		// Named, not only flagged: the screen that says this run had an error has to
+		// be able to say which file it was and why.
+		executionErrorService.save(path, ExecutionErrorType.HASH_ERROR, message("backend.catalog.contentConflict"),
+				execution);
+
+		return ExecutionStatus.FINISHED_WITH_ERRORS;
 	}
 
 	/**

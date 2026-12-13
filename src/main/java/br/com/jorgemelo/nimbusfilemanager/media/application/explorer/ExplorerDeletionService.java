@@ -157,7 +157,11 @@ public class ExplorerDeletionService {
 					execution.getId())) {
 			case MOVED -> moved++;
 			case SKIPPED -> log.warn("Explorer quarantine skipped catalog file {}", file.getId());
-			case ERROR -> failed++;
+			case ERROR -> {
+				failed++;
+
+				quarantineIntakeService.reportFailure(execution, file);
+			}
 			}
 		}
 

@@ -4,6 +4,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ProcessingCapacity;
+
 /**
  * Configuration for the central processing coordination infrastructure
  * ({@code br.com.jorgemelo.nimbusfilemanager.processing}). Standalone
@@ -12,9 +14,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * {@link NimbusFileManagerProperties} record's constructor.
  *
  * <p>
- * All values are optional; an unset, out-of-range or otherwise invalid value
- * uses a <b>documented fallback</b> (the default below, or the nearest bound)
- * and logs a WARN, rather than failing startup. External-process limits are
+ * All values are optional. An unset value falls back to a default: the pool
+ * and the CPU-bound ffmpeg limits are sized to the machine by
+ * {@link ProcessingCapacity}, the rest are the constants below. An
+ * out-of-range value uses the nearest bound and logs a WARN, rather than
+ * failing startup. External-process limits are
  * intentionally per-tool so ffmpeg-for-photo-hash and ffprobe-for-video can be
  * throttled independently; a future heavy category (e.g. H.265 transcode) would
  * add its own limit here without disturbing these.
@@ -24,8 +28,8 @@ public record ProcessingProperties(Integer workers, Integer queueCapacity, Integ
 		Integer ffmpegVideoFrameLimit, Integer ffprobeVideoLimit, Integer ffmpegTranscodeLimit) {
 
 	private static final Logger log = LoggerFactory.getLogger(ProcessingProperties.class);
+	private static final int PROCESSORS = Runtime.getRuntime().availableProcessors();
 
-	public static final int DEFAULT_WORKERS = 4;
 	public static final int MIN_WORKERS = 1;
 	public static final int MAX_WORKERS = 64;
 
@@ -33,35 +37,13 @@ public record ProcessingProperties(Integer workers, Integer queueCapacity, Integ
 	public static final int MIN_QUEUE_CAPACITY = 1;
 	public static final int MAX_QUEUE_CAPACITY = 100_000;
 
-	/**
-	 * Three, and not one per core.
-	 *
-	 * <p>
-	 * The photo hash is CPU-bound and the machines this runs on are laptops, where
-	 * sustained multi-core load exhausts the chip's power budget and the clock
-	 * settles well below nominal. Measured over eighteen cold runs of 300 photos on
-	 * an i7-11390H: at four concurrent processes the machine sat at 92% CPU and the
-	 * processor delivered 47% of its nominal performance; at three it sat at 79%
-	 * and delivered 53%. The higher clock pays most of the difference back - the
-	 * batch takes about 9% longer in wall time while spending 11% less CPU per
-	 * photo.
-	 *
-	 * <p>
-	 * The 9% is what buys the machine back. A fingerprint pass over a large library
-	 * runs for hours, and at four the computer is unusable for anything else
-	 * throughout. Somebody who wants the last of the throughput and does not need
-	 * the machine meanwhile raises this; the default belongs to the common case,
-	 * which is a person waiting on their own computer.
-	 */
-	public static final int DEFAULT_FFMPEG_PHOTO_HASH_LIMIT = 3;
-	public static final int DEFAULT_FFMPEG_VIDEO_FRAME_LIMIT = 4;
 	public static final int DEFAULT_FFPROBE_VIDEO_LIMIT = 2;
 	public static final int DEFAULT_FFMPEG_TRANSCODE_LIMIT = 1;
 	public static final int MIN_EXTERNAL_LIMIT = 1;
 	public static final int MAX_EXTERNAL_LIMIT = 32;
 
 	public int workersOrDefault() {
-		return normalize("workers", workers, DEFAULT_WORKERS, MIN_WORKERS, MAX_WORKERS);
+		return normalize("workers", workers, ProcessingCapacity.workers(PROCESSORS), MIN_WORKERS, MAX_WORKERS);
 	}
 
 	public int queueCapacityOrDefault() {
@@ -70,13 +52,13 @@ public record ProcessingProperties(Integer workers, Integer queueCapacity, Integ
 	}
 
 	public int ffmpegPhotoHashLimitOrDefault() {
-		return normalize("ffmpegPhotoHashLimit", ffmpegPhotoHashLimit, DEFAULT_FFMPEG_PHOTO_HASH_LIMIT,
-				MIN_EXTERNAL_LIMIT, MAX_EXTERNAL_LIMIT);
+		return normalize("ffmpegPhotoHashLimit", ffmpegPhotoHashLimit,
+				ProcessingCapacity.ffmpegPhotoHashLimit(PROCESSORS), MIN_EXTERNAL_LIMIT, MAX_EXTERNAL_LIMIT);
 	}
 
 	public int ffmpegVideoFrameLimitOrDefault() {
-		return normalize("ffmpegVideoFrameLimit", ffmpegVideoFrameLimit, DEFAULT_FFMPEG_VIDEO_FRAME_LIMIT,
-				MIN_EXTERNAL_LIMIT, MAX_EXTERNAL_LIMIT);
+		return normalize("ffmpegVideoFrameLimit", ffmpegVideoFrameLimit,
+				ProcessingCapacity.ffmpegVideoFrameLimit(PROCESSORS), MIN_EXTERNAL_LIMIT, MAX_EXTERNAL_LIMIT);
 	}
 
 	public int ffprobeVideoLimitOrDefault() {

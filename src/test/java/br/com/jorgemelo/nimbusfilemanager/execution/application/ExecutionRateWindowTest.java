@@ -2,6 +2,7 @@ package br.com.jorgemelo.nimbusfilemanager.execution.application;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Month;
 import java.time.ZoneId;
@@ -148,6 +149,31 @@ class ExecutionRateWindowTest {
 
 		Assertions.assertThat(execution.getRateWindowFromAt()).as("reading never moves a mark").isEqualTo(opened);
 		Assertions.assertThat(execution.getRateWindowFromDone()).isEqualTo(openedAt);
+	}
+
+	/**
+	 * A mark ages by the time that passed, not by what the wall clock says. Four
+	 * minutes across the night New York moves its clocks forward read as an hour
+	 * and four on the wall, which would have rolled a five-minute window over.
+	 */
+	@Test
+	void aDaylightSavingJumpDoesNotAgeTheWindow() {
+		ZoneId newYork = ZoneId.of("America/New_York");
+		Instant beforeTheJump = Instant.parse("2026-03-08T06:58:00Z");
+
+		Execution execution = row(0);
+
+		Progress.window(Clock.fixed(beforeTheJump, newYork)).advance(execution);
+
+		LocalDateTime opened = execution.getRateWindowMarkAt();
+
+		execution.setFilesAnalyzed(100);
+
+		Progress.window(Clock.fixed(beforeTheJump.plus(Duration.ofMinutes(4)), newYork)).advance(execution);
+
+		Assertions.assertThat(execution.getRateWindowMarkAt()).as("four minutes is still inside the window")
+				.isEqualTo(opened);
+		Assertions.assertThat(execution.getRateWindowFromDone()).isZero();
 	}
 
 	private ExecutionRateWindow window(LocalDateTime now) {

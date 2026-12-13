@@ -1,5 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.duplicate.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -99,6 +101,9 @@ class VideoSimilarityScaleSpike {
 	 */
 	private long gateSurvivors;
 
+	/** The rows whose measured pass let through a different set than the gates. */
+	private final List<String> gateMismatches = new ArrayList<>();
+
 	@Test
 	void measuresHowTheVideoComparisonScales() throws Exception {
 		List<VideoSignature> pool = CalibrationVideoSignatures.load();
@@ -120,6 +125,10 @@ class VideoSimilarityScaleSpike {
 
 		System.out.println(text);
 		System.out.println("[video-scale] written to " + REPORT.toAbsolutePath());
+
+		// The measured pass and the gate-only pass walk the same pairs through the same
+		// gates; a row where they disagree is measuring something other than the gates.
+		assertThat(gateMismatches).as("rows where the measured pass disagreed with the gates").isEmpty();
 	}
 
 	private void header(List<VideoSignature> pool) {
@@ -256,6 +265,10 @@ class VideoSimilarityScaleSpike {
 
 		double scale = sampled == 0 ? 0 : (double) pairs / sampled;
 		double scaled = nanos * scale;
+
+		if (gateSurvivors != gated) {
+			gateMismatches.add(label);
+		}
 
 		return String.format("%-24s %-16d %-14d %-15d %-14d %-11s %-10.2f %-10.0f %s%s%s%n", label, pairs,
 				Math.round(gated * scale), Math.round(compared * scale), Math.round(calls * scale),

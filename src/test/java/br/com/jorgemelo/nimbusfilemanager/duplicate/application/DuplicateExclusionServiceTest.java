@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,12 +17,14 @@ import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FolderExclusionOutcome;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateExclusionFile;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.DuplicateFolderExclusion;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.DuplicateExclusionFileRepository;
@@ -30,6 +33,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.EligibilityChanged;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 @ExtendWith(MockitoExtension.class)
 class DuplicateExclusionServiceTest {
@@ -153,11 +157,10 @@ class DuplicateExclusionServiceTest {
 	@Test
 	void excludeFolderStoresAForwardSlashPathAndReportsCreated() {
 		Assumptions.assumeTrue(File.separatorChar == '\\');
-		when(folderRepository.existsByFolderPath("C:/Fotos/viagem")).thenReturn(false);
 
-		boolean created = service().excludeFolder("C:\\Fotos\\viagem\\");
+		FolderExclusionOutcome outcome = service().excludeFolder("C:\\Fotos\\viagem\\");
 
-		Assertions.assertThat(created).isTrue();
+		Assertions.assertThat(outcome).isEqualTo(new FolderExclusionOutcome(true, null, 0));
 
 		ArgumentCaptor<DuplicateFolderExclusion> saved = ArgumentCaptor.forClass(DuplicateFolderExclusion.class);
 		verify(folderRepository).save(saved.capture());
@@ -169,15 +172,76 @@ class DuplicateExclusionServiceTest {
 	}
 
 	@Test
-	void excludeFolderSkipsBlankAndAlreadyExcludedWithoutSaving() {
-		Assertions.assertThat(service().excludeFolder("  ")).isFalse();
-		Assertions.assertThat(service().excludeFolder(null)).isFalse();
-
-		when(folderRepository.existsByFolderPath(any())).thenReturn(true);
-		Assertions.assertThat(service().excludeFolder("C:/Fotos")).isFalse();
+	void excludeFolderSkipsABlankPathWithoutSaving() {
+		Assertions.assertThat(service().excludeFolder("  ")).isEqualTo(new FolderExclusionOutcome(false, null, 0));
+		Assertions.assertThat(service().excludeFolder(null)).isEqualTo(new FolderExclusionOutcome(false, null, 0));
 
 		verify(folderRepository, never()).save(any());
 		verify(eventPublisher, never()).publishEvent(any(EligibilityChanged.class));
+	}
+
+	/**
+	 * A folder already hidden - by itself, or by a folder above it - changes
+	 * nothing, and the answer names the exclusion that already covers it.
+	 */
+	@Test
+	void aFolderAlreadyHiddenByItselfOrAboveIsNotAddedAgain(@TempDir Path tempDir) {
+		String library = forwardSlashed(tempDir.resolve("library"));
+
+		when(folderRepository.findAll()).thenReturn(List.of(folder(1L, library)));
+
+		Assertions.assertThat(service().excludeFolder(tempDir.resolve("library").toString()))
+				.isEqualTo(new FolderExclusionOutcome(false, library, 0));
+		Assertions.assertThat(service().excludeFolder(tempDir.resolve("library").resolve("trip").toString()))
+				.isEqualTo(new FolderExclusionOutcome(false, library, 0));
+
+		verify(folderRepository, never()).save(any());
+		verify(eventPublisher, never()).publishEvent(any(EligibilityChanged.class));
+	}
+
+	/**
+	 * A folder added above exclusions already made takes their place: the
+	 * subfolders and the single files under it are hidden by it anyway. A sibling
+	 * that only shares the start of its name is not under it, and stays.
+	 */
+	@Test
+	void aFolderAddedAboveExclusionsTakesTheirPlace(@TempDir Path tempDir) {
+		Path library = tempDir.resolve("library");
+
+		when(folderRepository.findAll()).thenReturn(List.of(folder(1L, forwardSlashed(library.resolve("trip"))),
+				folder(2L, forwardSlashed(tempDir.resolve("library-old")))));
+		when(fileRepository.findAllViews()).thenReturn(List.of(fileView(3L, library.resolve("a.jpg").toString()),
+				fileView(4L, tempDir.resolve("library-old").resolve("b.jpg").toString()), fileView(5L, null)));
+
+		FolderExclusionOutcome outcome = service().excludeFolder(library.toString());
+
+		Assertions.assertThat(outcome).isEqualTo(new FolderExclusionOutcome(true, null, 2));
+
+		verify(folderRepository).deleteAllById(List.of(1L));
+		verify(fileRepository).deleteAllById(List.of(3L));
+		verify(eventPublisher).publishEvent(any(EligibilityChanged.class));
+	}
+
+	/** A drive root keeps its separator, and still covers what is on the drive. */
+	@Test
+	void aDriveRootCoversEverythingOnTheDrive() {
+		DuplicateExclusionService service = service();
+
+		Assertions.assertThat(service.isUnderExcludedFolder("D:\\Fotos\\2024", List.of("D:/"))).isTrue();
+		Assertions.assertThat(service.isUnderExcludedFolder("D:/", List.of("D:/"))).isTrue();
+		Assertions.assertThat(service.isUnderExcludedFolder("E:/Fotos", List.of("D:/"))).isFalse();
+	}
+
+	private static String forwardSlashed(Path path) {
+		return PathUtils.normalize(path).replace('\\', '/');
+	}
+
+	private static DuplicateFolderExclusion folder(Long id, String path) {
+		return DuplicateFolderExclusion.builder().id(id).folderPath(path).build();
+	}
+
+	private static DuplicateExclusionFileView fileView(Long id, String path) {
+		return new DuplicateExclusionFileView(id, UUID.randomUUID(), path, Instant.now(), true);
 	}
 
 	/** The same pair for lifting one: a folder coming back is a change too. */

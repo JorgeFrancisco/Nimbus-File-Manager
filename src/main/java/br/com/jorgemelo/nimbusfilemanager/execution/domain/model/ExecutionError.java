@@ -53,7 +53,8 @@ public class ExecutionError {
 	@ToString.Exclude
 	private Execution execution;
 
-	@Column(name = "path", nullable = false)
+	/** Empty only for a failure that has no file left to name. */
+	@Column(name = "path")
 	private String path;
 
 	@Enumerated(EnumType.STRING)

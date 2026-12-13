@@ -56,6 +56,9 @@ interface FingerprintProducer<P, R> {
 
 	long catalogFileId(P pending);
 
+	/** Where the item is read from, for the error its execution lists. */
+	String path(P pending);
+
 	/**
 	 * Heavy computation; runs off-transaction on the processing pool.
 	 *

@@ -14,6 +14,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.IntStream;
 
@@ -23,6 +25,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants;
@@ -38,6 +42,8 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingPhoto;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.SimilarityRelationWriter;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.Takings;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionStatusNames;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.ExternalToolNotRunnableException;
@@ -70,6 +76,9 @@ class PhashBacklogServiceTest {
 	private FingerprintFailureRepository fingerprintFailureRepository;
 
 	@Mock
+	private ExecutionErrorService executionErrorService;
+
+	@Mock
 	private PhotoPerceptualHashService photoPerceptualHashService;
 
 	@Mock
@@ -84,9 +93,15 @@ class PhashBacklogServiceTest {
 	private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
 
 	private PhashBacklogService service() {
+		return service(1);
+	}
+
+	private PhashBacklogService service(int workers) {
 		FingerprintBacklogEngine engine = new FingerprintBacklogEngine(mediaFingerprintRepository,
-				fingerprintFailureRepository, fingerprintRebuildTaskRepository,
-				new ProcessingCoordinator(new ProcessingProperties(1, 8, 1, 1, 1, 1)),
+				new FingerprintFailureLedger(fingerprintFailureRepository, fingerprintRebuildTaskRepository,
+						executionErrorService, executionRepository, Clock.systemDefaultZone()),
+				fingerprintRebuildTaskRepository,
+				new ProcessingCoordinator(new ProcessingProperties(workers, 8, workers, 1, 1, 1)),
 				executionRepository, transactionManager, Clock.systemDefaultZone());
 
 		return new PhashBacklogService(engine, mediaFingerprintRepository, fingerprintFailureRepository,
@@ -192,6 +207,161 @@ class PhashBacklogServiceTest {
 		verify(fingerprintFailureRepository, never()).save(any());
 	}
 
+	/**
+	 * A fetch holds several rounds of groups for every worker, so that the pool
+	 * only idles at the end of a fetch and not after every few groups.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aFetchHoldsSeveralRoundsOfGroupsForEveryWorker() {
+		when(mediaFingerprintRepository.findPendingPhotos(any(), any(), anyInt(), any())).thenReturn(List.of());
+
+		service(4).drainPending(() -> false, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext);
+
+		ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+
+		verify(mediaFingerprintRepository).findPendingPhotos(any(), any(), anyInt(), page.capture());
+
+		// Four workers, sixteen rounds of 25-photo groups each.
+		Assertions.assertThat(page.getValue().getPageSize()).isEqualTo(1600);
+	}
+
+	/**
+	 * A group is written as soon as it is done, not when the whole fetch is. The
+	 * first group here only finishes once something has been written, which only
+	 * the second group can have done - waiting for the fetch would leave it
+	 * waiting for itself.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aGroupIsWrittenWhileAnotherIsStillComputing() {
+		List<PendingPhoto> fifty = IntStream.rangeClosed(1, 50)
+				.<PendingPhoto>mapToObj(index -> new PendingPhoto((long) index, "/tmp/photo" + index + ".jpg",
+						REVISION))
+				.toList();
+
+		when(mediaFingerprintRepository.findPendingPhotos(eq(PhashBacklogService.KIND),
+				eq(DuplicateConstants.ALGORITHM), eq(PhashBacklogService.MAX_ATTEMPTS), any())).thenReturn(fifty,
+						List.of());
+		when(fingerprintWriter.insertForRevision(any(), eq(REVISION))).thenReturn(true);
+
+		CountDownLatch written = new CountDownLatch(1);
+		AtomicBoolean firstSawAWrite = new AtomicBoolean();
+
+		when(transactionManager.getTransaction(any())).thenAnswer(_ -> {
+			written.countDown();
+
+			return null;
+		});
+		when(photoPerceptualHashService.computeGroup(any(), any())).thenAnswer(invocation -> {
+			List<Path> files = invocation.getArgument(0);
+
+			if (files.contains(Path.of("/tmp/photo1.jpg"))) {
+				firstSawAWrite.set(written.await(10, TimeUnit.SECONDS));
+			}
+
+			return oneSamplePerPhoto(files);
+		});
+
+		DrainResult result = service(2).drainPending(() -> false, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext);
+
+		Assertions.assertThat(firstSawAWrite).isTrue();
+		Assertions.assertThat(result.processed()).isEqualTo(50);
+	}
+
+	/**
+	 * A group interrupted on its way out - the run shutting down - has not failed
+	 * any of its photos. They stay pending, with no attempt spent: three of those
+	 * would retire a healthy photo from the queue for good.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void anInterruptedGroupIsLeftPendingAndSpendsNoAttempt() {
+		List<PendingPhoto> twentyFive = IntStream.rangeClosed(1, 25)
+				.<PendingPhoto>mapToObj(index -> new PendingPhoto((long) index, "/tmp/photo" + index + ".jpg",
+						REVISION))
+				.toList();
+
+		when(mediaFingerprintRepository.findPendingPhotos(eq(PhashBacklogService.KIND),
+				eq(DuplicateConstants.ALGORITHM), eq(PhashBacklogService.MAX_ATTEMPTS), any()))
+						.thenReturn(twentyFive, List.of());
+		when(photoPerceptualHashService.computeGroup(any(), any())).thenAnswer(_ -> {
+			Thread.currentThread().interrupt();
+
+			throw new IllegalStateException("ffmpeg was interrupted");
+		});
+
+		DrainResult result = service().drainPending(() -> false, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext);
+
+		Assertions.assertThat(result.processed()).isZero();
+		Assertions.assertThat(result.failed()).isZero();
+
+		verify(fingerprintFailureRepository, never()).save(any());
+		verify(transactionManager, never()).getTransaction(any());
+	}
+
+	/**
+	 * A write that fails is the database refusing, not a photo: it ends the drain
+	 * with the error, as it did when the writes ran on the drain's own thread,
+	 * instead of being booked against the photos of the group.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aFailedWriteIsRaisedOutOfTheDrain() {
+		List<PendingPhoto> twentyFive = IntStream.rangeClosed(1, 25)
+				.<PendingPhoto>mapToObj(index -> new PendingPhoto((long) index, "/tmp/photo" + index + ".jpg",
+						REVISION))
+				.toList();
+
+		when(mediaFingerprintRepository.findPendingPhotos(eq(PhashBacklogService.KIND),
+				eq(DuplicateConstants.ALGORITHM), eq(PhashBacklogService.MAX_ATTEMPTS), any()))
+						.thenReturn(twentyFive, List.of());
+		when(photoPerceptualHashService.computeGroup(any(), any())).thenAnswer(invocation -> oneSamplePerPhoto(
+				invocation.getArgument(0)));
+		when(transactionManager.getTransaction(any()))
+				.thenThrow(new CannotCreateTransactionException("database is gone"));
+
+		PhashBacklogService service = service();
+
+		Assertions.assertThatThrownBy(() -> service.drainPending(() -> false, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext)).isInstanceOf(CannotCreateTransactionException.class);
+	}
+
+	/**
+	 * A write the taking refuses means the run was replaced. The groups still
+	 * waiting are not even computed, and nothing more is fetched: the work is the
+	 * new taking's now.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aRefusedWriteStopsTheGroupsStillWaiting() {
+		List<PendingPhoto> fifty = IntStream.rangeClosed(1, 50)
+				.<PendingPhoto>mapToObj(index -> new PendingPhoto((long) index, "/tmp/photo" + index + ".jpg",
+						REVISION))
+				.toList();
+
+		when(mediaFingerprintRepository.findPendingPhotos(eq(PhashBacklogService.KIND),
+				eq(DuplicateConstants.ALGORITHM), eq(PhashBacklogService.MAX_ATTEMPTS), any())).thenReturn(fifty);
+		when(photoPerceptualHashService.computeGroup(any(), any())).thenAnswer(invocation -> oneSamplePerPhoto(
+				invocation.getArgument(0)));
+
+		ExecutionOwnership replaced = mock(ExecutionOwnership.class);
+
+		when(replaced.takingIsStillCurrent()).thenReturn(true);
+		when(replaced.pin()).thenReturn(false);
+
+		DrainResult result = service().drainPending(() -> false, (_, _) -> {
+		}, replaced, metricsContext);
+
+		Assertions.assertThat(result.processed()).isZero();
+
+		verify(photoPerceptualHashService, times(1)).computeGroup(any(), any());
+		verify(mediaFingerprintRepository, times(1)).findPendingPhotos(any(), any(), anyInt(), any());
+	}
+
 	private static List<PhotoPerceptualFingerprint> oneSamplePerPhoto(List<Path> files) {
 		return files.stream().map(_ -> new PhotoPerceptualFingerprint(new byte[32], new byte[1024])).toList();
 	}
@@ -246,6 +416,15 @@ class PhashBacklogServiceTest {
 		Assertions.assertThat(failure.getValue().getCatalogFileId()).isEqualTo(2L);
 		Assertions.assertThat(failure.getValue().getAttempts()).isEqualTo(1);
 		Assertions.assertThat(failure.getValue().getLastError()).contains("boom");
+
+		ArgumentCaptor<Exception> error = ArgumentCaptor.forClass(Exception.class);
+
+		// The execution that counted the failure lists it too, with the file and the
+		// cause, so the screen never announces an error it cannot show.
+		verify(executionRepository).getReferenceById(1L);
+		verify(executionErrorService).save(eq(Path.of("/tmp/b.jpg")), error.capture(), any());
+
+		Assertions.assertThat(error.getValue()).hasMessage("boom");
 	}
 
 	@Test

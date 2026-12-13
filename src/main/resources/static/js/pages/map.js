@@ -75,11 +75,12 @@
 
 		fetch("/api/map/pins?minLat=" + sw.lat + "&minLon=" + sw.lng + "&maxLat=" + ne.lat + "&maxLon=" + ne.lng
 				+ "&limit=" + PIN_LIMIT + "&zoom=" + map.getZoom(), { signal: pinsController.signal })
-			.then(function (response) { return response.json(); })
+			.then(window.NimbusErrorDetails.json)
 			.then(function (data) { setPins(data || [], padded); })
 			.catch(function (error) {
 				if (error.name !== "AbortError") {
 					statusEl.textContent = t("js.map.error");
+					window.NimbusErrorDetails.attach(statusEl, error);
 				}
 			});
 	}
@@ -240,7 +241,7 @@
 		marker.bindPopup(container, { minWidth: 236, maxWidth: 260, className: "map-popup-wrap" }).openPopup();
 
 		fetch("/api/map/items?pinId=" + encodeURIComponent(pin.pinId) + "&page=0&size=" + POPUP_GRID)
-			.then(function (response) { return response.json(); })
+			.then(window.NimbusErrorDetails.json)
 			.then(function (page) {
 				var items = page.content || [];
 
@@ -257,7 +258,11 @@
 				}
 
 				marker.getPopup().update();
-			}).catch(function () { grid.textContent = t("js.map.itemsError"); });
+			}).catch(function (error) {
+				grid.textContent = t("js.map.itemsError");
+				window.NimbusErrorDetails.attach(grid, error);
+				marker.getPopup().update();
+			});
 	}
 
 	// The sidebar only exists for the extra job the popup grid can't do: paginating a large location.
@@ -288,7 +293,7 @@
 
 		fetch("/api/map/items?pinId=" + encodeURIComponent(panelPin.pinId) + "&page=" + panelPage + "&size="
 				+ PANEL_PAGE, { signal: panelController.signal })
-			.then(function (response) { return response.json(); })
+			.then(window.NimbusErrorDetails.json)
 			.then(function (page) {
 				(page.content || []).forEach(function (item) { panelList.appendChild(panelRow(item)); });
 
@@ -302,7 +307,7 @@
 
 				panelLoading = false;
 				panelMore.hidden = true;
-				appendError(panelList);
+				appendError(panelList, error);
 			});
 	}
 
@@ -405,10 +410,11 @@
 				+ pin.videos;
 	}
 
-	function appendError(list) {
+	function appendError(list, error) {
 		var li = document.createElement("li");
 		li.className = "muted map-panel-error";
 		li.textContent = t("js.map.itemsError");
+		window.NimbusErrorDetails.attach(li, error);
 		list.appendChild(li);
 	}
 

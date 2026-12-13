@@ -3,12 +3,14 @@ package br.com.jorgemelo.nimbusfilemanager.metadata.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.OptionalDouble;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -26,6 +28,7 @@ class VideoPerceptualHashServiceTest {
 
 	/** This test's own accumulator: nothing here is shared with another run. */
 	private final ProcessingMetrics metrics = new ExecutionMetricsContext().processing();
+	private final VideoPictureEndProbe videoPictureEndProbe = mock(VideoPictureEndProbe.class);
 
 	@TempDir
 	Path tempDir;
@@ -130,7 +133,10 @@ class VideoPerceptualHashServiceTest {
 				.isInstanceOf(UnsupportedVideoFingerprintException.class).hasMessageContaining("4 of the 5 frames");
 	}
 
-	/** The whole set is what a fingerprint is, and it comes back in full. */
+	/**
+	 * The whole set is what a fingerprint is, and it comes back in full - without
+	 * asking ffprobe anything, since nothing fell short.
+	 */
 	@Test
 	void acceptsExactlyThePlannedFrames() throws Exception {
 		Path file = videoFile();
@@ -138,6 +144,59 @@ class VideoPerceptualHashServiceTest {
 		VideoPerceptualFingerprint fingerprint = service((_, _, _, _) -> frames(5)).compute(file, 60.0, 5, metrics);
 
 		assertThat(fingerprint.frames()).hasSize(5);
+
+		verifyNoInteractions(videoPictureEndProbe);
+	}
+
+	/**
+	 * A phone clip whose picture stops before the catalog's duration: it lasts
+	 * 3.157 s, its last shown frame ends at 2.5 s, and the last position planned
+	 * over the whole finds no frame. Planned again over the picture, every
+	 * position has one.
+	 */
+	@Test
+	void aClipWhosePictureStopsEarlyIsSampledOverThePicture() throws Exception {
+		Path file = videoFile();
+
+		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.of(2.5));
+
+		VideoPerceptualHashService service = service(
+				(_, _, plan, _) -> plan.positionsMs().getLast() > 2_500 ? frames(4) : frames(5));
+
+		VideoPerceptualFingerprint fingerprint = service.compute(file, 3.157, 5, metrics);
+
+		assertThat(fingerprint.frames()).extracting(VideoFrameFingerprint::positionMs)
+				.containsExactly(250L, 750L, 1250L, 1750L, 2250L);
+	}
+
+	/**
+	 * Planning again only helps when the picture really stops before the catalog
+	 * says. A picture that runs the whole length leaves the short set refused, as
+	 * it was.
+	 */
+	@Test
+	void aPictureThatRunsTheWholeLengthLeavesAShortSetRefused() throws Exception {
+		Path file = videoFile();
+
+		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.of(60.0));
+
+		VideoPerceptualHashService service = service((_, _, _, _) -> frames(4));
+
+		assertThatThrownBy(() -> service.compute(file, 60.0, 5, metrics))
+				.isInstanceOf(UnsupportedVideoFingerprintException.class).hasMessageContaining("4 of the 5 frames");
+	}
+
+	/** With no answer from the probe, the short set is refused as it was. */
+	@Test
+	void aPictureEndNobodyCouldMeasureLeavesAShortSetRefused() throws Exception {
+		Path file = videoFile();
+
+		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.empty());
+
+		VideoPerceptualHashService service = service((_, _, _, _) -> frames(4));
+
+		assertThatThrownBy(() -> service.compute(file, 60.0, 5, metrics))
+				.isInstanceOf(UnsupportedVideoFingerprintException.class).hasMessageContaining("4 of the 5 frames");
 	}
 
 	/**
@@ -210,7 +269,7 @@ class VideoPerceptualHashServiceTest {
 		when(externalToolPaths.ffmpeg()).thenReturn("ffmpeg");
 
 		return new VideoPerceptualHashService(externalToolPaths, new VideoFrameSampler(), runner,
-				photoPerceptualHashService);
+				photoPerceptualHashService, videoPictureEndProbe);
 	}
 
 	private Path videoFile() throws Exception {

@@ -39,7 +39,7 @@ public final class DuplicateConstants {
 	public static final String TYPE_FILTER_KEY = "fileTypes";
 	public static final int MIN_SIMILARITY_PERCENT = 70;
 	public static final int MAX_SIMILARITY_PERCENT = 100;
-	public static final String ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V1;
+	public static final String ALGORITHM = FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2;
 
 	private DuplicateConstants() {
 	}

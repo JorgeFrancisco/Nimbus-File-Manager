@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
@@ -25,6 +26,8 @@ import org.mockito.InOrder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -47,6 +50,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.SimilarityVi
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.SimilarityMemberFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DuplicatesViewRequest;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FolderExclusionOutcome;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.Reason;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.Verdict;
 import br.com.jorgemelo.nimbusfilemanager.media.domain.enums.MediaTypeFilter;
@@ -250,7 +254,7 @@ class DuplicatesWebControllerCoverageTest {
 	@Test
 	void excludeFolderHidesItFromComparison() {
 		Fixture fixture = new Fixture();
-		when(fixture.exclusions.excludeFolder("C:/Fotos")).thenReturn(true);
+		when(fixture.exclusions.excludeFolder("C:/Fotos")).thenReturn(new FolderExclusionOutcome(true, null, 0));
 
 		DuplicateExclusionResponse response = fixture.controller()
 				.excludeFolder(new DuplicateExcludeRequest(null, "C:/Fotos"));
@@ -262,6 +266,8 @@ class DuplicatesWebControllerCoverageTest {
 	@Test
 	void excludeEndpointsTolerateAMissingBody() {
 		Fixture fixture = new Fixture();
+
+		when(fixture.exclusions.excludeFolder(null)).thenReturn(new FolderExclusionOutcome(false, null, 0));
 
 		fixture.controller().excludeFile(null);
 		fixture.controller().excludeFolder(null);
@@ -417,6 +423,38 @@ class DuplicatesWebControllerCoverageTest {
 
 		Assertions.assertThat(model.get("deletionBlockedMessage")).asString().isEqualTo(
 				"Uma conversão está em andamento e usa a pasta de quarentena. A exclusão fica bloqueada até ela terminar.");
+	}
+
+	/** No quarantine to move files into is said up front the same way. */
+	@Test
+	void aQuarantineNobodyConfiguredSaysWhyDeletionIsBlocked() {
+		Fixture fixture = new Fixture();
+
+		when(fixture.deletionLauncher.refusal()).thenReturn(Optional.of("Configure a quarentena."));
+
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		fixture.controller().duplicates(new DuplicatesViewRequest("exact", 0, 70, "details", null, null), null, model);
+
+		Assertions.assertThat(model.get("deletionBlockedMessage")).isEqualTo("Configure a quarentena.");
+	}
+
+	/**
+	 * A refused deletion is an answer the screen shows, carrying the sentence the
+	 * back end wrote - not a failure that escapes as a server error.
+	 */
+	@Test
+	void aRefusedDeletionAnswersWithItsReason() {
+		Fixture fixture = new Fixture();
+
+		when(fixture.deletionLauncher.launch(anyList()))
+				.thenThrow(new IllegalArgumentException("Configure a quarentena."));
+
+		ResponseEntity<Object> answer = fixture.controller()
+				.delete(new DuplicateDeleteRequest(List.of(UUID.randomUUID())));
+
+		Assertions.assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+		Assertions.assertThat(answer.getBody()).isEqualTo(Map.of("error", "Configure a quarentena."));
 	}
 
 	/**

@@ -24,6 +24,10 @@ public final class DuplicateMessages {
 		return of("backend.duplicates.deletionCompleted", moved, skipped, errors);
 	}
 
+	public static ExecutionMessage quarantineNotConfigured() {
+		return of("backend.duplicates.quarantineNotConfigured");
+	}
+
 	public static ExecutionMessage failed(String detail) {
 		return of("backend.execution.operationFailed", detail);
 	}

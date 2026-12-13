@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.geolocation.application;
 import org.springframework.stereotype.Component;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionErrorService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionJobHandler;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionPayloadCodec;
@@ -39,16 +40,18 @@ public class LocationRebuildJobHandler implements ExecutionJobHandler {
 	private final ExecutionCancellationService executionCancellationService;
 	private final ExecutionPayloadCodec executionPayloadCodec;
 	private final InventoryRunningState inventoryRunningState;
+	private final ExecutionErrorService executionErrorService;
 
 	public LocationRebuildJobHandler(LocationRebuildService locationRebuildService,
 			ExecutionProgressService executionProgressService,
 			ExecutionCancellationService executionCancellationService, ExecutionPayloadCodec executionPayloadCodec,
-			InventoryRunningState inventoryRunningState) {
+			InventoryRunningState inventoryRunningState, ExecutionErrorService executionErrorService) {
 		this.locationRebuildService = locationRebuildService;
 		this.executionProgressService = executionProgressService;
 		this.executionCancellationService = executionCancellationService;
 		this.executionPayloadCodec = executionPayloadCodec;
 		this.inventoryRunningState = inventoryRunningState;
+		this.executionErrorService = executionErrorService;
 	}
 
 	@Override
@@ -84,6 +87,7 @@ public class LocationRebuildJobHandler implements ExecutionJobHandler {
 				// had already resolved.
 				processed -> executionProgressService.updateLiveProgress(ownership, (int) processed, (int) processed, 0,
 						0, GeoMessages.rebuilding()),
+				(file, error) -> executionErrorService.save(file, error, execution),
 				() -> shouldStop(execution.getId()));
 
 		finish(execution, ownership, result);
