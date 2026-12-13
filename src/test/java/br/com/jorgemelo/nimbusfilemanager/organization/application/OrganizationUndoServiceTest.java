@@ -571,7 +571,7 @@ class OrganizationUndoServiceTest {
 
 		CatalogFile catalogFile = catalogFile(10L, target);
 
-		catalogFile.setLifecycleStatus(LifecycleStatus.DELETED);
+		CatalogFiles.heldAs(catalogFile, LifecycleStatus.DELETED, null);
 
 		Movement movement = movement(100L, catalogFile, source, target, MovementStatus.MOVED);
 

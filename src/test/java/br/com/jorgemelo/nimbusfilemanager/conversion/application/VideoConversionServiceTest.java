@@ -354,7 +354,7 @@ class VideoConversionServiceTest {
 
 		CatalogFile deleted = file(source, 4L);
 
-		deleted.setLifecycleStatus(LifecycleStatus.DELETED);
+		CatalogFiles.heldAs(deleted, LifecycleStatus.DELETED, null);
 
 		CatalogFile photo = file(source, 4L);
 

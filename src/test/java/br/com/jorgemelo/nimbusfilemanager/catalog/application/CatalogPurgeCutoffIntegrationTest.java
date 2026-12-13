@@ -95,7 +95,7 @@ class CatalogPurgeCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 
 		CatalogFile present = CatalogFiles.at(null, library.resolve("kept.jpg"));
 
-		present.setLifecycleChangedAt(NOW.minus(400, ChronoUnit.DAYS));
+		CatalogFiles.heldAs(present, LifecycleStatus.ACTIVE, NOW.minus(400, ChronoUnit.DAYS));
 
 		entityManager.flush();
 

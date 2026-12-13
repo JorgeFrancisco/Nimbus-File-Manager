@@ -128,6 +128,13 @@ No Java, os verbos só são chamados pelos escritores JDBC que já existem para 
 ficam somente-leitura no mapeamento JPA. O `sha256` continua gravável pela entidade só porque aprender
 o primeiro digest não é fato; sobrescrever um digest que já existe é recusado pelo banco.
 
+Essas colunas também não têm setter nas entidades. Somente-leitura no mapeamento quer dizer que o
+Hibernate deixa a coluna fora do `UPDATE`: com o setter, um `setLifecycleStatus` seguido de `save`
+compilaria, mudaria o objeto em memória e não gravaria nada, sem erro e sem fato — e a releitura na
+mesma sessão ainda devolveria o valor novo do cache. Sem o setter, o atalho não compila. Os testes que
+precisam de uma entidade em outro estado usam `CatalogFiles.heldAs`, que só alinha a cópia em memória
+com o que uma porta gravou.
+
 A porta de lifecycle deixou de incrementar o `version` otimista. Ele subia para impedir que uma
 entidade lida antes da mudança gravasse o lifecycle antigo por cima; agora a entidade não grava o
 lifecycle e o banco recusa quem tentar, então o incremento só faria falhar um save legítimo da mesma

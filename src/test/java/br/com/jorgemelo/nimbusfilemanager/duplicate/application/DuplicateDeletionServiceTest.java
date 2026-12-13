@@ -354,7 +354,7 @@ class DuplicateDeletionServiceTest {
 
 		CatalogFile file = stubFile(10L, alreadyQuarantined);
 
-		file.setLifecycleStatus(LifecycleStatus.DELETED);
+		CatalogFiles.heldAs(file, LifecycleStatus.DELETED, null);
 		when(catalogFileRepository.findByCatalogFilePublicIdIn(any())).thenReturn(List.of(file));
 
 		DuplicateDeletionResult result = delete(service, List.of(file.getCatalogFilePublicId()));

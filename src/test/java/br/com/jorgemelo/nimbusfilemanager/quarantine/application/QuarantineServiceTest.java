@@ -746,7 +746,7 @@ class QuarantineServiceTest {
 		// Quarantine is not a lifecycle of its own: what says the file is in
 		// quarantine is the operation that put it there, over an entry the catalog
 		// already carries as deleted. Restoring one that is not is refused.
-		catalogFile.setLifecycleStatus(LifecycleStatus.DELETED);
+		CatalogFiles.heldAs(catalogFile, LifecycleStatus.DELETED, null);
 
 		return Movement.builder().movementPublicId(UUID.randomUUID()).catalogFile(catalogFile)
 				.requestedSourcePath(PathUtils.normalize(original)).requestedTargetPath(PathUtils.normalize(quarantine))

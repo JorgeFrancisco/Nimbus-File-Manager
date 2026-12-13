@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
@@ -120,8 +121,7 @@ public final class CatalogFiles {
 		Instant since = file.getLifecycleChangedAt() == null ? Instant.EPOCH : file.getLifecycleChangedAt();
 
 		if (wanted != LifecycleStatus.ACTIVE) {
-			file.setLifecycleStatus(LifecycleStatus.ACTIVE);
-			file.setLifecycleChangedAt(null);
+			heldAs(file, LifecycleStatus.ACTIVE, null);
 		}
 
 		CatalogFileLocation placement = file.getLocation();
@@ -158,8 +158,7 @@ public final class CatalogFiles {
 		if (wanted != LifecycleStatus.ACTIVE) {
 			// What the door wrote, said to the entry the test holds. Neither column is
 			// ever written back from the entity, so this only keeps the two in step.
-			saved.setLifecycleStatus(wanted);
-			saved.setLifecycleChangedAt(since);
+			heldAs(saved, wanted, since);
 		}
 
 		return saved;
@@ -189,16 +188,14 @@ public final class CatalogFiles {
 	public static void lostSince(CatalogLifecycleWriter facts, CatalogFile file, Instant since) {
 		facts.markMissing(List.of(file.getId()), provenance(since));
 
-		file.setLifecycleStatus(LifecycleStatus.MISSING);
-		file.setLifecycleChangedAt(since);
+		heldAs(file, LifecycleStatus.MISSING, since);
 	}
 
 	/** A catalogued file removed by the user, through the door that says so. */
 	public static void removedSince(CatalogLifecycleWriter facts, CatalogFile file, Instant since) {
 		facts.markDeleted(List.of(file.getId()), provenance(since));
 
-		file.setLifecycleStatus(LifecycleStatus.DELETED);
-		file.setLifecycleChangedAt(since);
+		heldAs(file, LifecycleStatus.DELETED, since);
 	}
 
 	/**
@@ -210,8 +207,18 @@ public final class CatalogFiles {
 
 		facts.reappear(List.of(file.getId()), provenance(now));
 
-		file.setLifecycleStatus(LifecycleStatus.ACTIVE);
-		file.setLifecycleChangedAt(now);
+		heldAs(file, LifecycleStatus.ACTIVE, now);
+	}
+
+	/**
+	 * Gives an entry the test holds the lifecycle a door wrote, or would have
+	 * written, to its row. The entity has no setter for these columns, so that no
+	 * code can believe it changed one when the mapping never writes it back; a
+	 * fixture keeping its own copy in step is the one place that may.
+	 */
+	public static void heldAs(CatalogFile file, LifecycleStatus status, Instant since) {
+		ReflectionTestUtils.setField(file, "lifecycleStatus", status);
+		ReflectionTestUtils.setField(file, "lifecycleChangedAt", since);
 	}
 
 	/** Facts written by a test fixture rather than by a feature of the product. */

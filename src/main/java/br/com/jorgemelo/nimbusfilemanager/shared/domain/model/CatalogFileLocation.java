@@ -19,6 +19,7 @@ import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
@@ -75,6 +76,7 @@ public class CatalogFileLocation {
 	 * with the first placement and afterwards only by a door that records the
 	 * move; an update from here never carries it.
 	 */
+	@Setter(AccessLevel.NONE)
 	@Column(name = "current_path", nullable = false, updatable = false)
 	private String currentPath;
 
@@ -83,6 +85,7 @@ public class CatalogFileLocation {
 	 * written on one platform keeps being read under the rules it was written
 	 * with.
 	 */
+	@Setter(AccessLevel.NONE)
 	@Enumerated(EnumType.STRING)
 	@Column(name = "path_flavor", nullable = false, length = 16, updatable = false)
 	private PathFlavor pathFlavor;

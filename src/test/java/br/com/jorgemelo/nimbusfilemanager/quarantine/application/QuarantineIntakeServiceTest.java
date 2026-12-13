@@ -29,15 +29,16 @@ import br.com.jorgemelo.nimbusfilemanager.organization.application.SecureLibrary
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.MoveBaseline;
 import br.com.jorgemelo.nimbusfilemanager.quarantine.domain.enums.IntakeOutcome;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.QuarantineFolderPolicy;
+import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
+import br.com.jorgemelo.nimbusfilemanager.shared.PreparedMovements;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWriteOff;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWrittenPathRegistry;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.library.LibraryFileMutations;
-import br.com.jorgemelo.nimbusfilemanager.shared.PreparedMovements;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.PreparedMovement;
-import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.library.LibraryFileMutations;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
+import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.MovementWriter;
 
 class QuarantineIntakeServiceTest {
 
@@ -97,7 +98,7 @@ class QuarantineIntakeServiceTest {
 
 		CatalogFile file = file();
 
-		file.setLifecycleStatus(LifecycleStatus.DELETED);
+		CatalogFiles.heldAs(file, LifecycleStatus.DELETED, null);
 
 		Assertions
 				.assertThat(service.intake(execution, file, tmp.resolve("trash"),

@@ -6,6 +6,10 @@
 > Existing databases/workspaces are not guaranteed to be compatible with this development
 > version and may need to be recreated. Do not use this branch/version with data you cannot
 > rebuild or restore from backup.
+>
+> **10.0 does not start on a 9.x database that holds a catalog.** The catalog is now a journal of
+> facts, and the old one is not converted: recreate the database and let the inventory catalogue
+> the library again. See [Updating from 9.x to 10.0](#updating-from-9x-to-100).
 
 ![Nimbus File Manager](src/main/resources/static/img/nimbus-file-manager-banner-readme.png)
 
@@ -153,6 +157,25 @@ nimbus-file-manager.update.release-url=https://your-mirror/releases/latest
 Nothing identifying is sent — no installation id, and not even the installed version, which never
 leaves the machine because the comparison happens locally. A run with no manifest of its own (from
 the IDE, from Maven) does not check at all, so a development machine never contacts the endpoint.
+
+### Updating from 9.x to 10.0
+
+**This update is a breaking change.** 10.0 keeps the catalog as an append-only journal of what
+happened to each file ([ADR 0011](docs/adr/0011-journal-do-catalogo.md)), and a catalog written by
+9.x carries none of those facts. The `V59` migration therefore refuses to run on a database whose
+catalog is not empty, and the application does not start until the database is recreated. It
+refuses rather than empties the catalog, so nothing is lost by trying.
+
+Recreating the database discards everything it holds, not only the catalog: accounts, settings,
+execution history, fingerprints and resolved locations. The files in the library are not touched.
+Take a backup first if any of it should be kept for reference. With the embedded database, close
+the application from the tray and delete `<workspace>/database/cluster` and
+`<workspace>/database/cluster.properties`; the next start creates a new cluster (see
+[The embedded database](#the-embedded-database)). With an external database, drop and create it
+again (see [Recreate a clean local environment](#recreate-a-clean-local-environment)). The next
+inventory then catalogues the library again.
+
+Later versions are meant to carry the journal across, as every migration before the refactor did.
 
 Everything from here on is about running from source.
 
@@ -1705,11 +1728,11 @@ Run unit/integration tests with JaCoCo:
 ./mvnw clean test
 ```
 
-Most recent clean local build (PostgreSQL):
+Most recent clean local build (PostgreSQL, on Linux):
 
 ```text
-Tests:       4376 run, 0 failures, 0 errors, 10 skipped
-JaCoCo:      98.55% instruction, 92.87% branch, 97.95% line, 99.12% method, 100.00% class
+Tests:       4431 run, 0 failures, 0 errors, 17 skipped
+JaCoCo:      98.49% instruction, 92.86% branch, 97.87% line, 99.10% method, 99.84% class
 ```
 
 **These numbers assume a complete test environment.** They are comparable only when every
@@ -1718,8 +1741,11 @@ skips because a prerequisite the product manages is missing — the PostgreSQL t
 FFmpeg/FFprobe, the boundary dataset — does not make the measurement vary, it makes it
 invalid: restore the prerequisite and measure again rather than compare. OS-specific skips
 are expected and invalidate nothing, because the other supported CI platform runs them. The
-skip count above is the one a complete Windows environment produces. See *A medição só vale
-com o ambiente completo* in `AGENTS.md`.
+run above is a complete Linux environment - the VM `scripts/test-in-vm.ps1` drives when no
+container engine runs on Windows itself. Its 17 skips are all Windows-only tests, and the one
+class it leaves uncovered, `UsnUnavailableException`, is reached only through the Windows USN
+journal; a Windows run skips fewer and covers it. The floor below was measured on Windows, so
+compare like with like. See *A medição só vale com o ambiente completo* in `AGENTS.md`.
 
 ### Coverage ratchet
 

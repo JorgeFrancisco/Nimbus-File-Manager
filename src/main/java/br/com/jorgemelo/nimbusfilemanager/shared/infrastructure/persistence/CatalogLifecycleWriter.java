@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -154,7 +155,9 @@ public class CatalogLifecycleWriter {
 			entityManager.flush();
 		}
 
-		int purged = jdbcTemplate.queryForObject(PURGE, parameters(catalogFileIds, provenance), Integer.class);
+		// The function answers with a count on every path, never with no row.
+		int purged = Objects.requireNonNull(
+				jdbcTemplate.queryForObject(PURGE, parameters(catalogFileIds, provenance), Integer.class));
 
 		if (holdsAContext) {
 			entityManager.clear();
