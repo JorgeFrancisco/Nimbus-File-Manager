@@ -141,11 +141,15 @@
 			could compare, and the library has a fingerprint for every file. The second
 			is the one that bites - a run can examine all 188 videos that have been
 			fingerprinted, find nothing, and be reporting on 3% of the library.
+			With nothing left pending, the only files missing are the ones that could
+			not be read: the verdict then covers everything else and names those.
 		-->
 		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.similar}">Nenhum grupo de fotos semelhantes encontrado com esse nível de semelhança.</p>
-		<p th:if="${activeTab == 'similar' and similarityPublished and (!similarityCoverageComplete or !similarityLibraryComplete)}" th:text="#{duplicates.empty.similarPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
+		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.similarUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}">Nenhum grupo entre os arquivos analisados.</p>
+		<p th:if="${activeTab == 'similar' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.similarPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
 		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.videos}">Nenhum grupo de vídeos semelhantes encontrado com esse nível de semelhança.</p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and (!similarityCoverageComplete or !similarityLibraryComplete)}" th:text="#{duplicates.empty.videosPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
+		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.videosUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}">Nenhum grupo entre os arquivos analisados.</p>
+		<p th:if="${activeTab == 'videos' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.videosPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
 	</div>
 
 	<div class="panel section table-toolbar pagination-toolbar" th:if="${totalElements> 0}">
@@ -201,7 +205,7 @@
 							<th:block th:if="${file.actionable()}">
 							<input type="checkbox" class="js-delete-checkbox"
 									th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
-									th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()}">
+									th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
 							<button type="button" class="icon-button small js-exclude-file"
 									th:attr="data-file-id=${file.id()},data-name=${file.fileName()}"
 									th:title="#{duplicates.exclude.file.title}">
@@ -273,7 +277,7 @@
 				<th:block th:if="${file.actionable()}">
 				<input type="checkbox" class="js-delete-checkbox tile-checkbox"
 						th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
-						th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()}">
+						th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
 				<button type="button" class="icon-button small tile-exclude js-exclude-file"
 						th:attr="data-file-id=${file.id()},data-name=${file.fileName()}"
 						th:title="#{duplicates.exclude.file.title}">
@@ -325,6 +329,8 @@
 			<span id="deleteStatus" class="muted" role="status" hidden></span>
 			<button type="button" id="suggestSelectionButton" class="secondary"
 					title="Marca de novo os arquivos sugeridos para exclusão nesta página (os que não são 'Manter')" th:title="#{duplicates.selection.suggest.title}" th:text="#{duplicates.selection.suggest}">Sugerir seleção</button>
+			<button type="button" id="derivedSelectionButton" class="secondary"
+					th:title="#{duplicates.selection.derived.title}" th:text="#{duplicates.selection.derived}">Só editadas e derivadas</button>
 			<button type="button" id="clearSelectionButton" class="secondary" disabled
 					title="Desmarca todos os arquivos selecionados, inclusive nas outras páginas já abertas" th:title="#{duplicates.selection.clear.title}" th:text="#{duplicates.selection.clear}">Limpar seleção</button>
 			<button type="button" id="previewDeleteButton" class="secondary" disabled

@@ -36,7 +36,7 @@ class SimilarityPartialCoverageTest {
 		String screen = Files.readString(SCREEN);
 
 		assertThat(screen).contains("similarityPublished and similarityCoverageComplete and similarityLibraryComplete")
-				.contains("(!similarityCoverageComplete or !similarityLibraryComplete)")
+				.contains("(!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))")
 				.contains("#{duplicates.empty.similarPartial(${similarityAnalyzed})}")
 				.contains("#{duplicates.empty.videosPartial(${similarityAnalyzed})}");
 	}
@@ -55,6 +55,36 @@ class SimilarityPartialCoverageTest {
 			assertThat(screen).as("final verdict on the %s tab", tab)
 					.contains("activeTab == '" + tab + "' and similarityPublished and similarityCoverageComplete"
 							+ " and similarityLibraryComplete");
+		}
+	}
+
+	/**
+	 * A library read in full except for files that could not be read gets a
+	 * verdict over everything else, naming those files - not the wording for work
+	 * still to do, which no run would ever finish.
+	 */
+	@Test
+	void unreadableFilesAloneGetTheirOwnVerdict() throws Exception {
+		String screen = Files.readString(SCREEN);
+
+		for (String tab : new String[] { "similar", "videos" }) {
+			assertThat(screen).as("unreadable verdict on the %s tab", tab)
+					.contains("activeTab == '" + tab + "' and similarityPublished and similarityCoverageComplete"
+							+ " and similarityUnreadable > 0");
+		}
+
+		String counts = "(${similarityAnalyzed}, ${similarityUnreadable})}";
+
+		assertThat(screen).contains("#{duplicates.empty.similarUnreadable" + counts)
+				.contains("#{duplicates.empty.videosUnreadable" + counts);
+
+		for (String bundle : new String[] { "messages.properties", "messages_en.properties" }) {
+			Properties properties = messages(bundle);
+
+			assertThat(properties.getProperty("duplicates.empty.similarUnreadable")).as(bundle).contains("{0}")
+					.contains("{1}");
+			assertThat(properties.getProperty("duplicates.empty.videosUnreadable")).as(bundle).contains("{0}")
+					.contains("{1}");
 		}
 	}
 

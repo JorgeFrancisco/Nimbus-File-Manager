@@ -128,6 +128,22 @@ class DuplicatesTemplateTest {
 				".duplicates-type-filter > summary {", "height: 38px;");
 	}
 
+	/**
+	 * The "only edited and derived" selection sits next to the suggestion and marks
+	 * by the flag the backend sets on each file, never by the badge text or the
+	 * reason code.
+	 */
+	@Test
+	void onlyEditedAndDerivedSelectionMarksByTheBackendFlag() throws Exception {
+		String template = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
+
+		assertThat(template).containsPattern("id=\"suggestSelectionButton\"[\\s\\S]*?</button>\\s*"
+				+ "<button type=\"button\" id=\"derivedSelectionButton\"");
+		assertThat(template.split("data-derived-copy=\\$\\{file.derivedCopy\\(\\)\\}", -1)).hasSize(3);
+		assertThat(javascript).contains("checkbox.checked = checkbox.dataset.derivedCopy === 'true';");
+	}
+
 	@Test
 	void clearSelectionClearsThePersistedCrossPageSelection() throws Exception {
 		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));

@@ -548,6 +548,9 @@ class DuplicatesWebControllerCoverageTest {
 		Assertions.assertThat(views).extracting(DuplicateFileView::highlight).containsExactly("ORIGINAL",
 				"WHATSAPP_COPY", "EDITED_COPY", "DERIVATIVE", "IDENTICAL_COPY", "REVIEW_NO_CLEAR_ORIGINAL",
 				"BEST_IN_GROUP", null);
+		Assertions.assertThat(views).extracting(DuplicateFileView::derivedCopy)
+				.as("only the edited and the derived copies").containsExactly(false, false, true, true, false,
+						false, false, false);
 		Assertions.assertThat(views.get(2).resolution()).isNull();
 		Assertions.assertThat(views.get(3).resolution()).isNull();
 		Assertions.assertThat(views.getLast().contentUrl()).isNull();

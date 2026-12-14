@@ -403,6 +403,8 @@ class DuplicatesWebControllerTest {
 				.as("the analysis did cover everything it could compare").isEqualTo(true);
 		Assertions.assertThat(model.getAttribute("similarityLibraryComplete"))
 				.as("but the library is 500 of 5.860 fingerprinted").isEqualTo(false);
+		Assertions.assertThat(model.getAttribute("similarityUnreadable"))
+				.as("work still to do is not reported as unreadable files").isEqualTo(0L);
 	}
 
 	/**
@@ -419,6 +421,7 @@ class DuplicatesWebControllerTest {
 
 		Assertions.assertThat(model.getAttribute("similarityCoverageComplete")).isEqualTo(true);
 		Assertions.assertThat(model.getAttribute("similarityLibraryComplete")).isEqualTo(true);
+		Assertions.assertThat(model.getAttribute("similarityUnreadable")).isEqualTo(0L);
 	}
 
 	/**
@@ -435,6 +438,25 @@ class DuplicatesWebControllerTest {
 		controller.duplicates(request("similar"), null, model);
 
 		Assertions.assertThat(model.getAttribute("similarityLibraryComplete")).isEqualTo(false);
+		Assertions.assertThat(model.getAttribute("similarityUnreadable"))
+				.as("with nothing pending, the failures are named rather than read as work left")
+				.isEqualTo(2L);
+	}
+
+	/**
+	 * Failures while fingerprints are still pending are not yet the whole story:
+	 * the library is still being read, and the screen says so.
+	 */
+	@Test
+	void failuresAlongsidePendingWorkLeaveTheVerdictPartial() {
+		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(10, 5_848, 2, 0, 2));
+		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(analysed(5_848, 5_848));
+
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.duplicates(request("similar"), null, model);
+
+		Assertions.assertThat(model.getAttribute("similarityUnreadable")).isEqualTo(0L);
 	}
 
 	/** The same rule for videos, which is where it was first seen going wrong. */

@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	const previewButton = document.getElementById('previewDeleteButton');
 	const suggestSelectionButton = document.getElementById('suggestSelectionButton');
+	const derivedSelectionButton = document.getElementById('derivedSelectionButton');
 	const clearSelectionButton = document.getElementById('clearSelectionButton');
 	const previewPanel = document.getElementById('deletePreviewPanel');
 	const previewList = document.getElementById('deletePreviewList');
@@ -465,6 +466,20 @@ document.addEventListener('DOMContentLoaded', () => {
 		suggestSelectionButton.addEventListener('click', () => {
 			checkboxes.forEach((checkbox) => {
 				checkbox.checked = isDeletionCandidate(checkbox);
+				syncCheckbox(checkbox);
+			});
+
+			saveSelection();
+			updateSummary();
+		});
+	}
+
+	if (derivedSelectionButton) {
+		// Mark on this page only the files the backend flags as edited or derived copies,
+		// and clear every other mark on it.
+		derivedSelectionButton.addEventListener('click', () => {
+			checkboxes.forEach((checkbox) => {
+				checkbox.checked = checkbox.dataset.derivedCopy === 'true';
 				syncCheckbox(checkbox);
 			});
 

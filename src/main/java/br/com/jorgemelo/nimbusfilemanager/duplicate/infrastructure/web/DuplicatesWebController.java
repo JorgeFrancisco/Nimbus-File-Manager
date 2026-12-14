@@ -423,6 +423,11 @@ public class DuplicatesWebController extends LocalizedComponent {
 		// A file whose fingerprint failed for good counts the same way: it will never
 		// be compared, so the library was never fully examined.
 		model.addAttribute("similarityLibraryComplete", progress.pending() == 0 && progress.failed() == 0);
+
+		// Once nothing is pending, those failures are all that keeps the verdict from
+		// being final, and the screen names them instead of calling the library
+		// unexamined: a run that compared every other file is not work still to do.
+		model.addAttribute("similarityUnreadable", progress.pending() == 0 ? progress.failed() : 0L);
 		model.addAttribute("similarityAnalyzeAction",
 				videos ? VIDEO_ACTION_BASE + "/analyze" : PHOTO_ACTION_BASE + "/analyze");
 
@@ -731,7 +736,8 @@ public class DuplicatesWebController extends LocalizedComponent {
 				highlight, highlightLabel, reason, resolution, previewable, lightboxClass(pdf, text, audio),
 				openTitle(pdf, text, audio), dateSourceLabels.label(file.dateSource()),
 				dateSourceBadgeClass(file.dateSource()), DateTimeFormatUtils.human(file.captureDate()),
-				DateTimeFormatUtils.human(file.modifiedAt()), actionable);
+				DateTimeFormatUtils.human(file.modifiedAt()), actionable,
+				file.reason() == Reason.EDITED_COPY || file.reason() == Reason.DERIVATIVE);
 	}
 
 	/**
