@@ -160,6 +160,6 @@ class OrganizationPreviewJobTest {
 
 	private OrganizationPlan plan() {
 		return new OrganizationPlan("C:/input", "C:/target", OrganizationLayout.DEFAULT, false,
-				new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of());
+				new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of());
 	}
 }

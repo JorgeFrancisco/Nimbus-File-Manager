@@ -81,6 +81,16 @@ public class OrganizationPlanRecord {
 	private Long totalSizeBytes;
 
 	/**
+	 * Every file under the source folder when the plan was counted, and the ones
+	 * the limit kept out of it. Empty for a plan stored before they were counted.
+	 */
+	@Column(name = "source_file_count")
+	private Long sourceFileCount;
+
+	@Column(name = "source_files_left")
+	private Long sourceFilesLeft;
+
+	/**
 	 * The catalog as it was when this plan was produced. The execute recalculates
 	 * and deliberately does not read the plan, so what the user saw and what a run
 	 * would do can differ - this is what lets the screen say so.

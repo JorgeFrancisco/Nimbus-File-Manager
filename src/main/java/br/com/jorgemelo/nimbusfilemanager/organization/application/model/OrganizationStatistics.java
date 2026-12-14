@@ -38,13 +38,18 @@ public class OrganizationStatistics {
 		}
 	}
 
-	public OrganizationSummary toSummary(List<OrganizationItem> items) {
+	/**
+	 * @param sourceFiles every file under the source folder, of which this batch
+	 * processed the first ones up to the limit
+	 */
+	public OrganizationSummary toSummary(List<OrganizationItem> items, long sourceFiles) {
 		long conflicts = items.stream().filter(OrganizationItem::conflict).count();
 		long targetAlreadyExists = items.stream().filter(OrganizationItem::targetExists).count();
 		long duplicateTargets = items.stream().filter(OrganizationItem::duplicateTarget).count();
 
 		return new OrganizationSummary(totalFiles, filesWithDate, filesWithoutDate, alreadyOrganized, plannedMoves,
-				totalSizeBytes, conflicts, targetAlreadyExists, duplicateTargets);
+				totalSizeBytes, conflicts, targetAlreadyExists, duplicateTargets, sourceFiles,
+				Math.max(0, sourceFiles - processed));
 	}
 
 	public int processed() {

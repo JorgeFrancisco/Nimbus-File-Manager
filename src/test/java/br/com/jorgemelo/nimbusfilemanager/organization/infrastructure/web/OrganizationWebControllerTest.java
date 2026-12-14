@@ -421,7 +421,7 @@ class OrganizationWebControllerTest {
 		UUID executionId = UUID.randomUUID();
 
 		when(organizationService.planPagePublic(executionId, 0, 50, false)).thenReturn(Optional.of(new StoredPlanPage(
-				"C:/in", "C:/out", OrganizationLayout.DEFAULT, new OrganizationSummary(1, 0, 0, 0, 1, 0, 0, 0, 0),
+				"C:/in", "C:/out", OrganizationLayout.DEFAULT, new OrganizationSummary(1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
 				true, items(1), 0, 50, 1)));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -540,7 +540,7 @@ class OrganizationWebControllerTest {
 
 	private StoredPlanPage plan() {
 		return new StoredPlanPage("C:/media/input", "C:/media/output", OrganizationLayout.DEFAULT,
-				new OrganizationSummary(0, 0, 0, 0, 0, 0, 0, 0, 0), false, List.of(), 0, 50, 0);
+				new OrganizationSummary(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), false, List.of(), 0, 50, 0);
 	}
 
 	private static OrganizationForm orgForm(String sourcePath, String targetPath, boolean recursive,
@@ -563,7 +563,7 @@ class OrganizationWebControllerTest {
 
 	private StoredPlanPage pageOf(List<OrganizationItem> items, int page, int size, int totalItems) {
 		return new StoredPlanPage("C:/media/input", "C:/media/output", OrganizationLayout.DEFAULT,
-				new OrganizationSummary(totalItems, 0, 0, 0, totalItems, 0, 0, 0, 0), false, items, page, size,
+				new OrganizationSummary(totalItems, 0, 0, 0, totalItems, 0, 0, 0, 0, 0, 0), false, items, page, size,
 				totalItems);
 	}
 
@@ -625,8 +625,8 @@ class OrganizationWebControllerTest {
 		UUID executionId = UUID.randomUUID();
 
 		StoredPlanPage plan = new StoredPlanPage("C:/media/input", "C:/media/output", OrganizationLayout.DEFAULT,
-				new OrganizationSummary(9600, 9600, 0, 0, 9600, 49_100_000_000L, 0, 0, 0), false, List.of(), 0, 50,
-				9600);
+				new OrganizationSummary(9600, 9600, 0, 0, 9600, 49_100_000_000L, 0, 0, 0, 0, 0), false, List.of(), 0,
+				50, 9600);
 
 		when(organizationService.planPagePublic(executionId, 0, 50, false)).thenReturn(Optional.of(plan));
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -637,5 +637,84 @@ class OrganizationWebControllerTest {
 
 		Assertions.assertThat(confirmation).contains(SizeFormatter.format(49_100_000_000L)).contains("9")
 				.doesNotContain("{0}").doesNotContain("{1}");
+	}
+
+	/**
+	 * The plan counted one form; the execution takes the form as it stands. Once
+	 * a field changes after the preview - a limit raised from a thousand to ten
+	 * thousand - the question must not repeat a count that no longer holds, so
+	 * the page carries a second sentence for that case.
+	 */
+	@Test
+	void aChangedFormIsAskedWithoutRepeatingThePlansCountAsWhatWouldMove() {
+		OrganizationService organizationService = mock(OrganizationService.class);
+		OrganizationWebController controller = new OrganizationWebController(organizationService,
+				mock(UserPagePreferenceService.class), mock(ExecutionQueryService.class));
+		UUID executionId = UUID.randomUUID();
+
+		StoredPlanPage plan = new StoredPlanPage("C:/media/input", "C:/media/output", OrganizationLayout.DEFAULT,
+				new OrganizationSummary(7, 7, 0, 0, 7, 5_000_000L, 0, 0, 0, 0, 0), false, List.of(), 0, 50, 7);
+
+		when(organizationService.planPagePublic(executionId, 0, 50, false)).thenReturn(Optional.of(plan));
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.previewResult(executionId, 0, 50, false, null, model);
+
+		String changed = model.get("executeConfirmationChanged").toString();
+
+		Assertions.assertThat(changed).contains("preview").contains("7").doesNotContain("{0}")
+				.isNotEqualTo(model.get("executeConfirmation"));
+	}
+
+	/**
+	 * The limit takes the first files of the source folder: the screen says how
+	 * many the folder holds and how many were left for a later run, so nobody has
+	 * to run it to find out when the folder will be done.
+	 */
+	@Test
+	void thePreviewSaysHowManySourceFilesTheLimitLeftForLater() {
+		Assertions.assertThat(sourceCoverage(20, 13)).contains("20").contains("13");
+		Assertions.assertThat(sourceCoverage(20, 0)).contains("20").isNotEqualTo(sourceCoverage(20, 13));
+	}
+
+	/**
+	 * A plan stored before the source was counted says nothing about it, rather
+	 * than a folder of zero files.
+	 */
+	@Test
+	void aPlanWithoutASourceCountSaysNothingAboutTheSource() {
+		Assertions.assertThat(sourceCoverage(0, 0)).isNull();
+	}
+
+	private String sourceCoverage(long sourceFiles, long left) {
+		OrganizationService organizationService = mock(OrganizationService.class);
+		OrganizationWebController controller = new OrganizationWebController(organizationService,
+				mock(UserPagePreferenceService.class), mock(ExecutionQueryService.class));
+		UUID executionId = UUID.randomUUID();
+
+		StoredPlanPage plan = new StoredPlanPage("C:/media/input", "C:/media/output", OrganizationLayout.DEFAULT,
+				new OrganizationSummary(7, 7, 0, 0, 7, 5_000L, 0, 0, 0, sourceFiles, left), false, List.of(), 0, 50,
+				7);
+
+		when(organizationService.planPagePublic(executionId, 0, 50, false)).thenReturn(Optional.of(plan));
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.previewResult(executionId, 0, 50, false, null, model);
+
+		Object sentence = model.get("sourceCoverage");
+
+		return sentence == null ? null : sentence.toString();
+	}
+
+	/** Before a preview there is no count to go stale, and no second sentence. */
+	@Test
+	void anUnplannedFormHasNoSentenceForAChangedForm() {
+		OrganizationWebController controller = new OrganizationWebController(mock(OrganizationService.class),
+				mock(UserPagePreferenceService.class), mock(ExecutionQueryService.class));
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.organization(model);
+
+		Assertions.assertThat(model.containsAttribute("executeConfirmationChanged")).isFalse();
 	}
 }

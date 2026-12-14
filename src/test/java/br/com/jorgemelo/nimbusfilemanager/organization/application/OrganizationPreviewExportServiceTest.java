@@ -158,7 +158,7 @@ class OrganizationPreviewExportServiceTest {
 
 	private StoredPlanPage page(List<OrganizationItem> items, int totalItems) {
 		return new StoredPlanPage("C:/input", "C:/target", OrganizationLayout.DEFAULT,
-				new OrganizationSummary(totalItems, 0, 0, 0, totalItems, 0, 0, 0, 0), false, items, 0, 500,
+				new OrganizationSummary(totalItems, 0, 0, 0, totalItems, 0, 0, 0, 0, 0, 0), false, items, 0, 500,
 				totalItems);
 	}
 

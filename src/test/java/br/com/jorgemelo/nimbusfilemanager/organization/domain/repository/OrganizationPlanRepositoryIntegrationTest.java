@@ -185,6 +185,34 @@ class OrganizationPlanRepositoryIntegrationTest extends SharedPostgresIntegratio
 				.extracting(OrganizationPlanItemRecord::getOrdinal).containsExactly(0, 2, 4);
 	}
 
+	/**
+	 * The source folder's count is stored with the plan and read back, and a plan
+	 * stored without it reads as having none rather than as a zero.
+	 */
+	@Test
+	void thePlanKeepsHowMuchOfTheSourceFolderItCovers() {
+		Long counted = execution();
+		Long uncounted = execution();
+
+		OrganizationPlanRecord record = plan(counted, PlanStatus.READY, NOW.plusHours(12));
+
+		record.setSourceFileCount(15_619L);
+		record.setSourceFilesLeft(5_619L);
+
+		planRepository.saveAndFlush(record);
+		planRepository.saveAndFlush(plan(uncounted, PlanStatus.READY, NOW.plusHours(12)));
+
+		entityManager.clear();
+
+		OrganizationPlanRecord plan = planRepository.findReadable(counted, NOW).orElseThrow();
+		OrganizationPlanRecord older = planRepository.findReadable(uncounted, NOW).orElseThrow();
+
+		Assertions.assertThat(plan.getSourceFileCount()).isEqualTo(15_619L);
+		Assertions.assertThat(plan.getSourceFilesLeft()).isEqualTo(5_619L);
+		Assertions.assertThat(older.getSourceFileCount()).isNull();
+		Assertions.assertThat(older.getSourceFilesLeft()).isNull();
+	}
+
 	private Long execution() {
 		return executionRepository.saveAndFlush(Execution.builder().executionType(ExecutionType.ORGANIZATION_PREVIEW)
 				.status(ExecutionStatus.FINISHED).executionPublicId(UUID.randomUUID()).sourcePath("C:/input")

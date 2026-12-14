@@ -155,7 +155,7 @@ class OrganizationPlanWriterTest {
 		long moves = items.stream().filter(item -> !item.samePath()).count();
 
 		return new OrganizationPlan("C:/input", "C:/target", OrganizationLayout.DEFAULT, false,
-				new OrganizationSummary(items.size(), 0, 0, 0, moves, 4096L, conflicts, 0, 0), items);
+				new OrganizationSummary(items.size(), 0, 0, 0, moves, 4096L, conflicts, 0, 0, 0, 0), items);
 	}
 
 	private List<OrganizationItem> items(int count) {

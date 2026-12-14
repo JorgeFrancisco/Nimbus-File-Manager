@@ -9,14 +9,43 @@
 	 * form that had been bound.
 	 */
 	function bindConfirmations() {
+		document.querySelectorAll("[data-confirm-changed]").forEach(function (element) {
+			if (element.form) {
+				element.form.dataset.loadedState = formState(element.form);
+			}
+		});
+
 		document.addEventListener("click", function (event) {
 			var element = event.target.closest ? event.target.closest("[data-confirm]") : null;
 
-			if (element && !window.confirm(element.getAttribute("data-confirm"))) {
+			if (element && !window.confirm(confirmation(element))) {
 				event.preventDefault();
 				event.stopPropagation();
 			}
 		});
+	}
+
+	/**
+	 * A confirmation that states what a page computed - the files a preview
+	 * counted - stops being true once the form it was computed for is edited. Such
+	 * an element also carries the sentence for that case, chosen here by whether
+	 * the form still holds the values it was loaded with; a folder picked in the
+	 * picker changes the value without any input event, so the values are
+	 * compared rather than the edits watched.
+	 */
+	function confirmation(element) {
+		var changed = element.getAttribute("data-confirm-changed");
+		var form = element.form;
+
+		if (changed && form && form.dataset.loadedState !== formState(form)) {
+			return changed;
+		}
+
+		return element.getAttribute("data-confirm");
+	}
+
+	function formState(form) {
+		return new URLSearchParams(new FormData(form)).toString();
 	}
 
 	function bindLoadingState() {

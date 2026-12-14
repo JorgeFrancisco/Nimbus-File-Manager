@@ -51,6 +51,18 @@ public final class OrganizationMessages {
 	/** Asked with a plan in hand: how many files, and how much they weigh. */
 	public static final String EXECUTE_CONFIRM_PLANNED = "backend.organization.executeConfirmPlanned";
 
+	/**
+	 * Asked with a plan in hand when the form no longer matches it: the plan's
+	 * count is no longer what would move.
+	 */
+	public static final String EXECUTE_CONFIRM_CHANGED = "backend.organization.executeConfirmChanged";
+
+	/** The whole source folder fits in this batch. */
+	public static final String SOURCE_ALL_IN_BATCH = "backend.organization.sourceAllInBatch";
+
+	/** The limit left part of the source folder for a later run. */
+	public static final String SOURCE_LEFT_FOR_NEXT = "backend.organization.sourceLeftForNext";
+
 	private OrganizationMessages() {
 	}
 }

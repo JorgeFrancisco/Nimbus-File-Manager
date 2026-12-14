@@ -33,7 +33,7 @@ class OrganizationStatisticsTest {
 
 		items.forEach(stats::add);
 
-		OrganizationSummary summary = stats.toSummary(items);
+		OrganizationSummary summary = stats.toSummary(items, 3);
 
 		assertThat(summary.totalFiles()).isEqualTo(3);
 		assertThat(summary.filesWithDate()).isEqualTo(2);
@@ -60,5 +60,34 @@ class OrganizationStatisticsTest {
 		stats.incrementProcessed();
 
 		assertThat(stats.processed()).isEqualTo(3);
+	}
+
+	/**
+	 * The source holds more than the limit lets in: what the batch did not
+	 * process is what a later run would reach, whether or not the processed ones
+	 * turned into items.
+	 */
+	@Test
+	void theFilesTheLimitLeftOutAreTheSourceMinusWhatWasProcessed() {
+		OrganizationStatistics stats = new OrganizationStatistics();
+
+		stats.incrementProcessed();
+		stats.incrementProcessed();
+
+		OrganizationSummary summary = stats.toSummary(List.of(), 10);
+
+		assertThat(summary.sourceFiles()).isEqualTo(10);
+		assertThat(summary.sourceFilesLeft()).isEqualTo(8);
+	}
+
+	/** A batch that took the whole source leaves nothing for later. */
+	@Test
+	void aBatchThatTookTheWholeSourceLeavesNothing() {
+		OrganizationStatistics stats = new OrganizationStatistics();
+
+		stats.incrementProcessed();
+		stats.incrementProcessed();
+
+		assertThat(stats.toSummary(List.of(), 2).sourceFilesLeft()).isZero();
 	}
 }

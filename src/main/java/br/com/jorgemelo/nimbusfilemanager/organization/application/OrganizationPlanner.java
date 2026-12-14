@@ -145,7 +145,7 @@ public class OrganizationPlanner {
 
 			items = conflictDetector.detect(items);
 
-			OrganizationSummary summary = statistics.toSummary(items);
+			OrganizationSummary summary = statistics.toSummary(items, page.getTotalElements());
 
 			log.info(
 					"Organization preview finished. processed={} totalFiles={} filesWithDate={} filesWithoutDate={} alreadyOrganized={} plannedMoves={} conflicts={} targetAlreadyExists={} duplicateTargets={}",

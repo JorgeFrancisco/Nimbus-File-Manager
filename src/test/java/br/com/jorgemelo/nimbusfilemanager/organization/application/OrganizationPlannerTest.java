@@ -23,6 +23,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancelledException;
@@ -107,6 +108,29 @@ class OrganizationPlannerTest {
 		Assertions.assertThat(plan.summary().totalFiles()).isEqualTo(1);
 		Assertions.assertThat(plan.summary().plannedMoves()).isEqualTo(1);
 		Assertions.assertThat(plan.summary().filesWithDate()).isEqualTo(1);
+	}
+
+	/**
+	 * The limit let one file of five into the batch: the plan says the folder
+	 * holds five and four were left for a later run.
+	 */
+	@Test
+	void previewCountsTheSourceFilesTheLimitLeftOut() {
+		Path source = Path.of("C:/input");
+		Path target = Path.of("C:/organized");
+
+		OrganizationCandidate candidate = candidate(1L, "photo.jpg", source.resolve("photo.jpg"), 100L);
+
+		when(layoutResolver.normalize(OrganizationLayout.DEFAULT)).thenReturn("layout");
+		when(organizationCandidateRepository.findCandidates(eq(PathUtils.normalize(source)), any(), any()))
+				.thenReturn(new PageImpl<>(List.of(candidate), PageRequest.of(0, 1), 5));
+		when(candidateFilter.matches(eq(candidate), any(), eq(PathUtils.normalize(source)))).thenReturn(false);
+		when(conflictDetector.detect(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+		var plan = planner().preview(request(source, target, true), Takings.owning(1L));
+
+		Assertions.assertThat(plan.summary().sourceFiles()).isEqualTo(5);
+		Assertions.assertThat(plan.summary().sourceFilesLeft()).isEqualTo(4);
 	}
 
 	@Test

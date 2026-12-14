@@ -342,7 +342,7 @@ class ControllersTest {
 
 	private StoredPlanPage page() {
 		return new StoredPlanPage("C:/input", "C:/target", OrganizationLayout.DEFAULT,
-				new OrganizationSummary(0, 0, 0, 0, 0, 0, 0, 0, 0), false, List.of(), 0, 50, 0);
+				new OrganizationSummary(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), false, List.of(), 0, 50, 0);
 	}
 
 	/** A published analysis with no groups: the endpoint answers 200, not 202. */

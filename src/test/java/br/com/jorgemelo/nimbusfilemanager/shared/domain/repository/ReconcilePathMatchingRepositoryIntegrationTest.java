@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
@@ -173,6 +174,20 @@ class ReconcilePathMatchingRepositoryIntegrationTest extends SharedPostgresInteg
 		// The '_' is escaped in the descendant LIKE pattern, so it is a literal
 		// underscore and does not also swallow "D:\aXb\f.jpg".
 		Assertions.assertThat(matched).containsExactly("R:\\a_b\\f.jpg");
+	}
+
+	/**
+	 * The limit takes the first page and the screen tells how many were left out,
+	 * so the count of the page and the selection of the same folder must agree:
+	 * three descendants, one per page, still counts all three.
+	 */
+	@Test
+	void findCandidatesCountsTheWholeFolderBeyondTheLimit() {
+		Page<OrganizationCandidate> page = organizationCandidateRepository.findCandidates("R:\\Media",
+				PathUtils.descendantLikePattern("R:\\Media", SEPARATOR), PageRequest.of(0, 1));
+
+		Assertions.assertThat(page.getContent()).hasSize(1);
+		Assertions.assertThat(page.getTotalElements()).isEqualTo(3);
 	}
 
 	private List<String> reconcilePaths(String folder) {

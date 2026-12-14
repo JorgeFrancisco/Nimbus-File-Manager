@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.organization.application;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import org.springframework.data.domain.PageRequest;
@@ -104,7 +105,9 @@ public class OrganizationPlanReader {
 		int alreadyOrganized = plan.getItemCount() - plan.getPlannedMoves();
 
 		return new OrganizationSummary(plan.getItemCount(), 0, 0, alreadyOrganized, plan.getPlannedMoves(),
-				plan.getTotalSizeBytes(), plan.getConflictCount(), 0, 0);
+				plan.getTotalSizeBytes(), plan.getConflictCount(), 0, 0,
+				Objects.requireNonNullElse(plan.getSourceFileCount(), 0L),
+				Objects.requireNonNullElse(plan.getSourceFilesLeft(), 0L));
 	}
 
 	private OrganizationItem toItem(OrganizationPlanItemRecord row) {

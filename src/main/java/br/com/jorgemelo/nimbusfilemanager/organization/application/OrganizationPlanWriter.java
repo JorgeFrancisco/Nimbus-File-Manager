@@ -69,7 +69,8 @@ class OrganizationPlanWriter {
 
 		planRepository.save(OrganizationPlanRecord.builder().executionId(executionId).sourcePath(plan.sourcePath())
 				.targetPath(plan.targetPath()).layout(plan.layout()).status(PlanStatus.BUILDING).itemCount(0)
-				.conflictCount(0).plannedMoves(0).totalSizeBytes(0L)
+				.conflictCount(0).plannedMoves(0).totalSizeBytes(0L).sourceFileCount(plan.summary().sourceFiles())
+				.sourceFilesLeft(plan.summary().sourceFilesLeft())
 				.expiresAt(now.plusHours(planProperties.ttlHoursOrDefault())).build());
 
 		writeItems(executionId, plan.items());

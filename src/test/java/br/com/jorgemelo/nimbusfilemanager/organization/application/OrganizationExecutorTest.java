@@ -149,7 +149,7 @@ class OrganizationExecutorTest {
 	@Test
 	void onlyTheExecutorSaysHowMuchWorkThereIs() {
 		when(organizationPlanner.preview(any(), any())).thenReturn(new OrganizationPlan("source", "target",
-			OrganizationLayout.DEFAULT, false, new OrganizationSummary(2, 2, 0, 0, 0, 100, 0, 0, 0),
+			OrganizationLayout.DEFAULT, false, new OrganizationSummary(2, 2, 0, 0, 0, 100, 0, 0, 0, 0, 0),
 			List.of()));
 
 		ExecutionOwnership taking = owning();
@@ -175,13 +175,14 @@ class OrganizationExecutorTest {
 
 	private OrganizationPlan emptyPlan() {
 		return new OrganizationPlan("source", "target", OrganizationLayout.DEFAULT, false,
-			new OrganizationSummary(0, 0, 0, 0, 0, 100, 0, 0, 0), List.of());
+			new OrganizationSummary(0, 0, 0, 0, 0, 100, 0, 0, 0, 0, 0), List.of());
 	}
 
 	@Test
 	void executeShouldRejectPlanWithConflictsWhenNotAllowed() {
 		when(organizationPlanner.preview(any(), any())).thenReturn(new OrganizationPlan("source", "target",
-				OrganizationLayout.DEFAULT, false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 1, 1, 0), List.of()));
+				OrganizationLayout.DEFAULT, false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 1, 1, 0, 0, 0),
+				List.of()));
 
 		var response = execute(executor(), request(tempDir.resolve("source"), tempDir.resolve("target"), false, false));
 
@@ -219,7 +220,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 1, 0, 100, 0, 0, 0), List.of(samePath)));
+						false, new OrganizationSummary(1, 1, 0, 1, 0, 100, 0, 0, 0, 0, 0), List.of(samePath)));
 
 		var response = execute(executor(), request(sourceFolder, targetFolder, false, false));
 
@@ -306,7 +307,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 	}
 
 	@Test
@@ -328,7 +329,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -364,7 +365,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -401,7 +402,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 
 		var response = execute(executor(), request(sourceFolder, targetFolder, false, false));
@@ -432,7 +433,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 
 		var response = execute(executor(), request(sourceFolder, targetFolder, false, false));
@@ -459,7 +460,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -494,7 +495,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -531,7 +532,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -573,7 +574,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -612,7 +613,8 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 1), List.of(duplicate, missing)));
+						false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 1, 0, 0),
+						List.of(duplicate, missing)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 
 		var response = execute(executor(), request(sourceFolder, targetFolder, true, false));
@@ -635,7 +637,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.of(catalogFile));
 		when(movementWriter.prepare(anyLong(), anyList()))
 				.thenReturn(List.of(PreparedMovements.settled(1L, 1L, source, target)));
@@ -678,7 +680,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 
@@ -720,7 +722,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(movementWriter.prepare(anyLong(), anyList())).thenReturn(List.of(interrupted));
 
@@ -753,9 +755,9 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(new OrganizationPlan(sourceFolder.toString(),
 				targetFolder.toString(), OrganizationLayout.DEFAULT, false,
-				new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 0), List.of(registeredTarget, existingTarget)));
-		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.of(CatalogFile.builder().id(99L).build()),
-				Optional.empty());
+				new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 0, 0, 0), List.of(registeredTarget, existingTarget)));
+		when(catalogFileLocationRepository.findPresentByPath(any(), any()))
+				.thenReturn(Optional.of(CatalogFile.builder().id(99L).build()), Optional.empty());
 
 		var response = execute(executor(), request(sourceFolder, targetFolder, true, false));
 
@@ -785,7 +787,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -808,7 +810,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		doThrow(new IllegalStateException("movement failed")).when(movementWriter).markFailed(anyLong(),
 				anyCollection(), any());
 
@@ -839,7 +841,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(2, 2, 0, 1, 1, 100, 0, 0, 0), List.of(samePath, missing)));
+						false, new OrganizationSummary(2, 2, 0, 1, 1, 100, 0, 0, 0, 0, 0), List.of(samePath, missing)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 
 		var response = executorWithProgress().execute(request(sourceFolder, targetFolder, true, false), execution,
@@ -870,7 +872,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(500, 500, 0, 500, 0, 0, 0, 0, 0), items));
+						false, new OrganizationSummary(500, 500, 0, 500, 0, 0, 0, 0, 0, 0, 0), items));
 
 		executorWithProgress().execute(request(sourceFolder, targetFolder, true, false), execution, owning());
 
@@ -893,7 +895,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(2, 2, 0, 0, 1, 100, 0, 0, 0), List.of(first, second)));
+						false, new OrganizationSummary(2, 2, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(first, second)));
 
 		doAnswer(_ -> {
 			executionCancellationService.requestCancellation(1L);
@@ -939,7 +941,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -984,7 +986,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0), List.of(item)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0), List.of(item)));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));
 		when(catalogFileLocationRepository.findByCatalogFileIdAndCurrentPath(any(), any()))
@@ -1011,7 +1013,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 1, 1, 0), List.of()));
+						false, new OrganizationSummary(2, 2, 0, 0, 2, 100, 1, 1, 0, 0, 0), List.of()));
 
 		var response = execute(executor(new OrganizationMoveVerifier(new FileHashService()), persistence),
 				dryRunRequest(sourceFolder, targetFolder, false));
@@ -1036,7 +1038,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 1, 0, 1), List.of(duplicate)));
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 1, 0, 1, 0, 0), List.of(duplicate)));
 
 		var response = execute(executor(new OrganizationMoveVerifier(new FileHashService()), persistence),
 				dryRunRequest(sourceFolder, targetFolder, true));
@@ -1074,7 +1076,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(new OrganizationPlan(sourceFolder.toString(),
 				targetFolder.toString(), OrganizationLayout.DEFAULT, false,
-				new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 0),
+				new OrganizationSummary(2, 2, 0, 0, 2, 100, 0, 0, 0, 0, 0),
 				List.of(item(1L, firstSource, firstTarget, false, false),
 						item(2L, secondSource, secondTarget, false, false))));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
@@ -1111,7 +1113,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0),
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0),
 						List.of(item(1L, source, target, false, false))));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.empty());
@@ -1147,7 +1149,7 @@ class OrganizationExecutorTest {
 
 		when(organizationPlanner.preview(any(), any())).thenReturn(
 				new OrganizationPlan(sourceFolder.toString(), targetFolder.toString(), OrganizationLayout.DEFAULT,
-						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0),
+						false, new OrganizationSummary(1, 1, 0, 0, 1, 100, 0, 0, 0, 0, 0),
 						List.of(item(1L, source, target, false, false))));
 		when(catalogFileLocationRepository.findPresentByPath(any(), any())).thenReturn(Optional.empty());
 		when(catalogFileRepository.findById(1L)).thenReturn(Optional.of(catalogFile));

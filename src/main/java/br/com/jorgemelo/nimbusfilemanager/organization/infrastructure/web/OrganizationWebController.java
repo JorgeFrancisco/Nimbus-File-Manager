@@ -29,6 +29,7 @@ import br.com.jorgemelo.nimbusfilemanager.organization.application.constants.Org
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.Defaults;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.OrganizationExecuteRequest;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.OrganizationForm;
+import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.OrganizationSummary;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.StoredPlanPage;
 import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.OrganizationConflictType;
 import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.OrganizationLayout;
@@ -49,6 +50,12 @@ public class OrganizationWebController extends LocalizedComponent {
 	 * anything.
 	 */
 	private static final String EXECUTE_CONFIRMATION = "executeConfirmation";
+
+	/**
+	 * The sentence asked instead once a field changed after the preview: the
+	 * execution takes the form as it stands, and the plan counted another one.
+	 */
+	private static final String EXECUTE_CONFIRMATION_CHANGED = "executeConfirmationChanged";
 
 	private static final String INTERRUPTED = "INTERRUPTED";
 	private static final String CANCELLED = "CANCELLED";
@@ -334,6 +341,23 @@ public class OrganizationWebController extends LocalizedComponent {
 	 * query rather than a filter over rows this process would otherwise have to
 	 * hold.
 	 */
+	/**
+	 * How much of the source folder this batch covers. The limit takes the first
+	 * files and says nothing of the rest, so without this the only way to know
+	 * when the folder will be done is to run it and see. A plan stored before the
+	 * count existed has none, and the screen says nothing rather than a zero.
+	 */
+	private void addSourceCoverage(Model model, OrganizationSummary summary) {
+		if (summary.sourceFiles() == 0) {
+			return;
+		}
+
+		model.addAttribute("sourceCoverage", summary.sourceFilesLeft() == 0
+				? message(OrganizationMessages.SOURCE_ALL_IN_BATCH, summary.sourceFiles())
+				: message(OrganizationMessages.SOURCE_LEFT_FOR_NEXT, summary.sourceFiles(),
+						summary.sourceFilesLeft()));
+	}
+
 	private void addPlan(Model model, StoredPlanPage plan, boolean onlyConflicts) {
 		int totalPages = plan.totalItems() == 0 ? 1 : (int) Math.ceil((double) plan.totalItems() / plan.size());
 
@@ -343,6 +367,9 @@ public class OrganizationWebController extends LocalizedComponent {
 		// "move 9,600 files, 412 GB?" is a different decision from "organize now?".
 		model.addAttribute(EXECUTE_CONFIRMATION, message(OrganizationMessages.EXECUTE_CONFIRM_PLANNED,
 				plan.summary().plannedMoves(), SizeFormatter.format(plan.summary().totalSizeBytes())));
+		model.addAttribute(EXECUTE_CONFIRMATION_CHANGED,
+				message(OrganizationMessages.EXECUTE_CONFIRM_CHANGED, plan.summary().plannedMoves()));
+		addSourceCoverage(model, plan.summary());
 
 		model.addAttribute("previewItems", plan.items());
 		model.addAttribute("conflictTypeLabels", conflictTypeLabels());
