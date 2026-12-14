@@ -75,29 +75,45 @@ class DiagnosticsBundleServiceTest {
 		return files;
 	}
 
+	/** The logs folder of a workspace, with every role's file resolved in it. */
+	private Path logsIn(Path workspace) throws IOException {
+		Path logs = Files.createDirectories(workspace.resolve(WorkspaceFolders.LOGS));
+
+		when(workspaceManager.resolve(WorkspaceFolders.LOGS)).thenReturn(logs);
+
+		for (String role : List.of("app", "worker", "combined")) {
+			String name = "nimbus-file-manager-" + role + ".log";
+
+			when(workspaceManager.resolve(WorkspaceFolders.LOGS, name)).thenReturn(logs.resolve(name));
+		}
+
+		return logs;
+	}
+
 	private void noExecutions() {
 		when(executionQueryService.page(anyInt(), anyInt())).thenReturn(new PageImpl<>(List.of()));
 	}
 
 	@Test
-	void carriesTheSummaryTheSettingsTheExecutionsAndTheLog(@TempDir Path workspace) throws IOException {
-		Path logs = Files.createDirectories(workspace.resolve(WorkspaceFolders.LOGS));
+	void carriesTheSummaryTheSettingsTheExecutionsAndTheLogOfEachProcess(@TempDir Path workspace)
+			throws IOException {
+		Path logs = logsIn(workspace);
 
-		Files.writeString(logs.resolve("nimbus-file-manager.log"), "started the inventory\n");
+		Files.writeString(logs.resolve("nimbus-file-manager-app.log"), "opened the settings screen\n");
+		Files.writeString(logs.resolve("nimbus-file-manager-worker.log"), "started the inventory\n");
 
-		when(workspaceManager.resolve(WorkspaceFolders.LOGS, "nimbus-file-manager.log"))
-				.thenReturn(logs.resolve("nimbus-file-manager.log"));
 		when(appSettingService.list()).thenReturn(List.of(setting("nimbus-file-manager.timezone", "UTC")));
 		when(executionQueryService.page(anyInt(), anyInt())).thenReturn(new PageImpl<>(List.of(execution())));
 
 		Map<String, String> files = entries(service());
 
-		Assertions.assertThat(files).containsOnlyKeys("summary.txt", "settings.csv", "executions.csv",
-				"application.log");
+		Assertions.assertThat(files).as("a role that never ran on this machine has no entry")
+				.containsOnlyKeys("summary.txt", "settings.csv", "executions.csv", "app.log", "worker.log");
 		Assertions.assertThat(files.get("summary.txt")).contains("5.0.0.1");
 		Assertions.assertThat(files.get("settings.csv")).contains("nimbus-file-manager.timezone;UTC");
 		Assertions.assertThat(files.get("executions.csv")).contains("INVENTORY").contains("FINISHED");
-		Assertions.assertThat(files.get("application.log")).contains("started the inventory");
+		Assertions.assertThat(files.get("app.log")).contains("opened the settings screen");
+		Assertions.assertThat(files.get("worker.log")).contains("started the inventory");
 	}
 
 	private ExecutionResponse execution() {
@@ -112,8 +128,8 @@ class DiagnosticsBundleServiceTest {
 	 */
 	@Test
 	void masksAnythingThatNamesItselfASecret(@TempDir Path workspace) throws IOException {
-		when(workspaceManager.resolve(WorkspaceFolders.LOGS, "nimbus-file-manager.log"))
-				.thenReturn(workspace.resolve("absent.log"));
+		logsIn(workspace);
+
 		when(appSettingService.list())
 				.thenReturn(List.of(setting("nimbus-file-manager.email.gmail.password", "hunter2"),
 						setting("nimbus-file-manager.integration.api-token", "abc123"),
@@ -129,37 +145,54 @@ class DiagnosticsBundleServiceTest {
 	}
 
 	/**
-	 * A missing log is the state of a fresh installation, and an unreadable one the
-	 * state of a broken one. Neither may cost the whole archive, where the rest of
-	 * the evidence lives - the reason takes the log place instead.
+	 * A missing log is the state of a fresh installation. It may not cost the
+	 * whole archive, where the rest of the evidence lives - the archive says where
+	 * it looked instead.
 	 */
 	@Test
-	void survivesAnInstallationWithNoLogYet(@TempDir Path workspace) throws IOException {
-		when(workspaceManager.resolve(WorkspaceFolders.LOGS, "nimbus-file-manager.log"))
-				.thenReturn(workspace.resolve("nothing-here.log"));
+	void saysWhereItLookedWhenThereIsNoLogYet(@TempDir Path workspace) throws IOException {
+		Path logs = logsIn(workspace);
+
 		when(appSettingService.list()).thenReturn(List.of());
 
 		noExecutions();
 
 		Map<String, String> files = entries(service());
 
-		Assertions.assertThat(files).containsKey("application.log");
-		Assertions.assertThat(files.get("application.log")).contains("Could not read").contains("NoSuchFileException");
+		Assertions.assertThat(files).containsKey("logs.txt").doesNotContainKeys("app.log", "worker.log",
+				"combined.log");
+		Assertions.assertThat(files.get("logs.txt")).contains("No log file found").contains(logs.toString());
+	}
+
+	/** An unreadable log keeps its entry, with the reason in its place. */
+	@Test
+	void putsTheReasonInThePlaceOfALogItCannotRead(@TempDir Path workspace) throws IOException {
+		Path logs = logsIn(workspace);
+
+		// A folder where the file should be: it exists, and no read of it succeeds.
+		Files.createDirectories(logs.resolve("nimbus-file-manager-combined.log"));
+
+		when(appSettingService.list()).thenReturn(List.of());
+
+		noExecutions();
+
+		Map<String, String> files = entries(service());
+
+		Assertions.assertThat(files.get("combined.log")).contains("Could not read");
 	}
 
 	/** Only the tail: a log of weeks is not something anyone will send. */
 	@Test
 	void carriesOnlyTheEndOfALongLog(@TempDir Path workspace) throws IOException {
-		Path log = workspace.resolve("big.log");
+		Path logs = logsIn(workspace);
 
-		Files.writeString(log, "x".repeat(600 * 1024) + "the last line\n");
+		Files.writeString(logs.resolve("nimbus-file-manager-app.log"), "x".repeat(600 * 1024) + "the last line\n");
 
-		when(workspaceManager.resolve(WorkspaceFolders.LOGS, "nimbus-file-manager.log")).thenReturn(log);
 		when(appSettingService.list()).thenReturn(List.of());
 
 		noExecutions();
 
-		String tail = entries(service()).get("application.log");
+		String tail = entries(service()).get("app.log");
 
 		Assertions.assertThat(tail).endsWith("the last line\n");
 		Assertions.assertThat(tail.length()).isLessThan(600 * 1024);
@@ -178,8 +211,7 @@ class DiagnosticsBundleServiceTest {
 	 */
 	@Test
 	void writesRowsThatCarryNoValueWithoutFailing(@TempDir Path workspace) throws IOException {
-		when(workspaceManager.resolve(WorkspaceFolders.LOGS, "nimbus-file-manager.log"))
-				.thenReturn(workspace.resolve("absent.log"));
+		logsIn(workspace);
 
 		AppSetting edited = setting("nimbus-file-manager.timezone", null);
 

@@ -52,7 +52,14 @@ public class DiagnosticsBundleService {
 
 	private static final int EXECUTIONS = 50;
 
-	private static final String LOG_FILE = "nimbus-file-manager.log";
+	/**
+	 * Each process writes its own log, named after its role in
+	 * {@code logback-spring.xml}: the installed product has an app and a worker,
+	 * and a development run in one JVM writes the combined one.
+	 */
+	private static final List<String> LOG_ROLES = List.of("app", "worker", "combined");
+
+	private static final String LOG_FILE = "nimbus-file-manager-%s.log";
 
 	private static final List<String> SECRET_MARKERS = List.of("password", "secret", "token", "credential");
 
@@ -83,7 +90,30 @@ public class DiagnosticsBundleService {
 			put(zip, "summary.txt", installationSummaryService.summary());
 			put(zip, "settings.csv", settings());
 			put(zip, "executions.csv", executions());
-			put(zip, "application.log", logTail());
+			putLogs(zip);
+		}
+	}
+
+	/**
+	 * The tail of every role's log that exists. A role that never ran on this
+	 * installation has no file, and listing it would only add noise; with no log
+	 * at all - a fresh installation - the archive says where it looked instead.
+	 */
+	private void putLogs(ZipOutputStream zip) throws IOException {
+		boolean found = false;
+
+		for (String role : LOG_ROLES) {
+			Path logFile = workspaceManager.resolve(WorkspaceFolders.LOGS, LOG_FILE.formatted(role));
+
+			if (Files.exists(logFile)) {
+				put(zip, role + ".log", logTail(logFile));
+
+				found = true;
+			}
+		}
+
+		if (!found) {
+			put(zip, "logs.txt", "No log file found in " + workspaceManager.resolve(WorkspaceFolders.LOGS) + "\n");
 		}
 	}
 
@@ -141,12 +171,9 @@ public class DiagnosticsBundleService {
 	 * explains a failure just reported is at the end, and a rotated log of tens of
 	 * megabytes is something nobody will send.
 	 */
-	private String logTail() {
-		Path logFile = workspaceManager.resolve(WorkspaceFolders.LOGS, LOG_FILE);
-
-		// No guard on the file existing: a first run with no log yet and a log that
-		// cannot be opened are the same answer to whoever reads the archive - the
-		// reason, in the file's own place. One path instead of two.
+	private String logTail(Path logFile) {
+		// A log that exists but cannot be opened still gets its entry: the reason,
+		// in the file's own place.
 		try (SeekableByteChannel channel = Files.newByteChannel(logFile)) {
 			long from = Math.max(0, channel.size() - LOG_TAIL_BYTES);
 
