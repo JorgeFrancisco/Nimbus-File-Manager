@@ -46,7 +46,9 @@ class PaginationTemplateTest {
 	void absentQuarantineItemsKeepTheirAlignmentWithoutAnOpenAction() throws Exception {
 		String html = Files.readString(Path.of("src/main/resources/templates/app/quarantine.html"));
 
-		assertThat(html).contains("th:if=\"${item.canRestore()}\"", "media-card-open static")
+		assertThat(html)
+				.contains("th:if=\"${item.canRestore()}\"",
+						"<span class=\"media-card-open\" th:unless=\"${item.canRestore()}\">")
 				.doesNotContain("th:if=\"${item.canRestore()}\" th:replace=");
 	}
 }

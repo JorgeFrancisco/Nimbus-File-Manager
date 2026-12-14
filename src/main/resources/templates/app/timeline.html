@@ -4,7 +4,7 @@
 <body>
 <div th:replace="~{fragments/layout :: app(~{::section}, #{nav.timeline})}">
 <section class="timeline-page" id="timelineRoot" aria-busy="true"
-		th:attr="data-geo-configured=${geoConfigured}, data-geo-notice-dismissed=${geoNoticeDismissed}, data-is-admin=${isAdmin}, data-timeline-type=${timelineType}">
+		th:attr="data-timeline-type=${timelineType}">
 	<header class="timeline-toolbar panel">
 		<div>
 			<h1 th:text="#{nav.timeline}"></h1>
@@ -74,6 +74,16 @@
 			<button type="button" class="button secondary" id="geoNoticeDismiss" th:text="#{timeline.geo.dismiss}"></button>
 		</div>
 	</div>
+	<!-- The notice a media file without a place gets in the lightbox, drawn only
+	     while the geographic base is missing and nobody dismissed it. Whether a file
+	     is waiting for a place is said by the details the lightbox loads. -->
+	<template id="geoMediaNotice" th:if="${geoNoticeOnMedia}">
+		<div class="geo-notice"><i class="bi bi-geo-alt" aria-hidden="true"></i>
+			<div><strong th:text="#{timeline.geo.media.unavailable}"></strong> <span th:text="#{timeline.geo.media.description}"></span>
+				<a th:if="${isAdmin}" th:href="@{/app/settings} + '#geo-admin'" th:text="#{timeline.geo.media.configure}"></a>
+				<span th:unless="${isAdmin}" class="muted" th:text="#{timeline.geo.media.askAdmin}"></span></div>
+		</div>
+	</template>
 	<div class="timeline-body">
 		<nav id="timelineNavigator" class="timeline-navigator panel" th:aria-label="#{timeline.navAria}">
 			<strong th:text="#{timeline.periods}"></strong>

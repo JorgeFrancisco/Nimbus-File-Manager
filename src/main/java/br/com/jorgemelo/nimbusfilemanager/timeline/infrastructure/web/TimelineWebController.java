@@ -50,8 +50,8 @@ public class TimelineWebController {
 	 * What the panel may store. A whitelist because the request is a free-form map:
 	 * without it, anything posted would become a preference row.
 	 */
-	private static final Set<String> FILTER_FIELDS = Set.of("capturedFrom", "capturedTo", "manufacturer", "model", "minSizeMb",
-			"maxSizeMb", "minDurationSeconds", "maxDurationSeconds", "minLongestSide", "geo");
+	private static final Set<String> FILTER_FIELDS = Set.of("capturedFrom", "capturedTo", "manufacturer", "model",
+			"minSizeMb", "maxSizeMb", "minDurationSeconds", "maxDurationSeconds", "minLongestSide", "geo");
 
 	private final MediaLocationService mediaLocationService;
 	private final OfflineGeoDataset offlineGeoDataset;
@@ -71,11 +71,11 @@ public class TimelineWebController {
 
 		long pending = mediaLocationService.pendingCount();
 
-		model.addAttribute("geoConfigured", geoConfigured);
-		model.addAttribute("geoNoticeDismissed", dismissed);
-
-		// Page-level banner: only when there is actually GPS media left to resolve.
+		// Page-level banner: only when there is actually GPS media left to resolve. The
+		// lightbox notice needs no count: it is shown on a file that has GPS and no
+		// place, which the details of that file say.
 		model.addAttribute("geoNoticeVisible", !geoConfigured && !dismissed && pending > 0);
+		model.addAttribute("geoNoticeOnMedia", !geoConfigured && !dismissed);
 		model.addAttribute("timelineType", savedTimelineType(authentication));
 		model.addAttribute("subcategoryOptions", MediaSubcategory.values());
 		model.addAttribute("selectedSubcategories", savedSubcategories(authentication));
@@ -123,8 +123,8 @@ public class TimelineWebController {
 			Authentication authentication) {
 		List<String> names = normalize(subcategories).stream().map(MediaSubcategory::name).toList();
 
-		userPagePreferenceService.save(username(authentication), TimelineConstants.TIMELINE_PAGE_KEY, SUBCATEGORIES_KEY,
-				String.join(",", names));
+		userPagePreferenceService.save(username(authentication), TimelineConstants.TIMELINE_PAGE_KEY,
+				SUBCATEGORIES_KEY, String.join(",", names));
 
 		return Map.of(SUBCATEGORIES_KEY, names);
 	}

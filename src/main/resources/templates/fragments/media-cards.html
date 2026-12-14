@@ -43,7 +43,7 @@
 		<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 		<span class="media-card-name" th:text="${item.name()}"></span>
 	</a>
-	<span class="media-card-open static"
+	<span class="media-card-open"
 			th:unless="${item.image() || item.video() || item.pdf() || item.text() || item.audio()}">
 		<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 		<span class="media-card-name" th:text="${item.name()}"></span>

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MediaSubcategory;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.DurationFormatter;
 import br.com.jorgemelo.nimbusfilemanager.timeline.application.dto.TimelineCountSummary;
 import br.com.jorgemelo.nimbusfilemanager.timeline.application.dto.TimelineCursor;
 import br.com.jorgemelo.nimbusfilemanager.timeline.application.dto.TimelineDayResponse;
@@ -141,7 +142,8 @@ public class TimelineService {
 	private TimelineItemResponse toResponse(TimelineItemProjection item) {
 		return new TimelineItemResponse(item.publicId(), item.fileName(), item.fileType(), item.captureDate(),
 				item.dateSource(), item.width(), item.height(), item.durationSeconds(),
-				"/api/media/" + item.publicId() + "/thumbnail?w=320", item.location());
+				"/api/media/" + item.publicId() + "/thumbnail?w=320", item.location(),
+				DurationFormatter.format(item.durationSeconds()));
 	}
 
 	@Transactional(readOnly = true)

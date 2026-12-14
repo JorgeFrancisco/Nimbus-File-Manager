@@ -63,6 +63,21 @@ class TimelineApiServiceTest {
 		Assertions.assertThat(page.groups().getFirst().items().getFirst().thumbnailUrl()).endsWith("/thumbnail?w=320");
 	}
 
+	/** A video card reads its duration as the backend formats it. */
+	@Test
+	void aVideoItemCarriesItsDurationReadyToShow() {
+		LocalDateTime date = LocalDateTime.parse("2026-01-10T10:00:00");
+		TimelineItemProjection video = new TimelineItemProjection(1L, UUID.randomUUID(), "clip.mp4", FileType.VIDEO,
+				date, DateSource.EXIF, 1920, 1080, 65.4, null);
+
+		when(repository.findPage(isNull(), any(), any(), isNull(), isNull(), eq(2))).thenReturn(List.of(video));
+
+		TimelinePageResponse page = new TimelineService(repository, codec()).page(TimelineMediaType.ALL, null,
+				TimelineFilter.NONE, 1, null, null);
+
+		Assertions.assertThat(page.groups().getFirst().items().getFirst().durationLabel()).isEqualTo("1:05");
+	}
+
 	@Test
 	void shouldRejectCursorFromDifferentFilterAndInvalidLimits() {
 		TimelineCursorCodec codec = codec();

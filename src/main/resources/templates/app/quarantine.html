@@ -84,7 +84,7 @@
 						<th:block th:if="${item.canRestore()}">
 							<th:block th:replace="~{fragments/media-cards :: card(${item}, ${thumbWidth})}"></th:block>
 						</th:block>
-						<span class="media-card-open static" th:unless="${item.canRestore()}">
+						<span class="media-card-open" th:unless="${item.canRestore()}">
 							<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 							<span class="media-card-name" th:text="${item.name()}"></span>
 						</span>
@@ -118,7 +118,7 @@
 				<th:block th:if="${item.canRestore()}">
 					<th:block th:replace="~{fragments/media-cards :: card(${item}, ${thumbWidth})}"></th:block>
 				</th:block>
-				<span class="media-card-open static" th:unless="${item.canRestore()}">
+				<span class="media-card-open" th:unless="${item.canRestore()}">
 					<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 					<span class="media-card-name" th:text="${item.name()}"></span>
 				</span>

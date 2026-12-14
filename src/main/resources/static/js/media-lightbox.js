@@ -64,30 +64,6 @@
 
 		// Localized explanation for a confidence level (VERY_HIGH, MEDIUM, ...),
 		// or "" when the level is absent or has no registered message.
-		function confidenceReason(level) {
-			if (!level) return "";
-			var key = "js.lightbox.confidenceReason." + level;
-			var reason = t(key);
-			return reason === key ? "" : reason;
-		}
-
-		function formatDuration(seconds) {
-			if (seconds == null) return null;
-			var value = Math.max(0, Math.round(seconds));
-			return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
-		}
-
-		// Mirrors the server-side DateTimeFormatUtils.human: turns the API's raw ISO date
-		// (2021-03-25T20:40:50[.SSS]) into dd/MM/yyyy HH:mm:ss.SSS, always with 3 millis digits
-		// (.000 when absent) for a consistent column.
-		function formatDateTime(iso) {
-			if (!iso) return null;
-			var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(?:\.(\d+))?/);
-			if (!m) return iso;
-			var millis = m[7] ? (m[7] + "000").slice(0, 3) : "000";
-			return m[3] + "/" + m[2] + "/" + m[1] + " " + m[4] + ":" + m[5] + ":" + (m[6] || "00") + "." + millis;
-		}
-
 		function openInventoried(link) {
 			selectedLink = link; hideAll();
 			var publicId = link.dataset.publicId;
@@ -105,13 +81,14 @@
 			}).then(function (data) {
 				if (!selectedLink || selectedLink.dataset.publicId !== publicId) return;
 				var camera = [data.manufacturer, data.model].filter(Boolean).join(" ");
-				metadata.innerHTML = "<dl>" + metadataRow(t("js.lightbox.capture"), formatDateTime(data.captureDate))
+				var labels = data.labels || {};
+				metadata.innerHTML = "<dl>" + metadataRow(t("js.lightbox.capture"), labels.captureDate)
 						+ metadataRow(t("js.lightbox.dateSource"), data.dateSourceLabel) + metadataRow(t("js.lightbox.type"), data.typeLabel)
 						+ metadataRow(t("js.lightbox.dimensions"), data.width && data.height ? data.width + " × " + data.height : null)
-						+ metadataRow(t("js.lightbox.camera"), camera) + metadataRow(t("js.lightbox.duration"), formatDuration(data.durationSeconds))
+						+ metadataRow(t("js.lightbox.camera"), camera) + metadataRow(t("js.lightbox.duration"), labels.duration)
 						+ metadataRow(t("js.lightbox.location"), data.location)
 						+ metadataRow(t("js.lightbox.distance"), data.locationDistanceKm == null ? null : Number(data.locationDistanceKm).toLocaleString(i18n.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km")
-						+ metadataRowWithHint(t("js.lightbox.locationConfidence"), data.locationConfidence, confidenceReason(data.locationConfidenceLevel))
+						+ metadataRowWithHint(t("js.lightbox.locationConfidence"), data.locationConfidence, labels.locationConfidenceReason || "")
 						+ metadataRow(t("js.lightbox.locationSource"), data.locationSource)
 						+ metadataRow(t("js.lightbox.gps"), data.latitude == null ? null : data.latitude + ", " + data.longitude)
 						+ metadataRow(t("js.lightbox.file"), data.currentPath) + "</dl>";

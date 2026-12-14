@@ -17,6 +17,7 @@ import br.com.jorgemelo.nimbusfilemanager.conversion.domain.repository.projectio
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.DurationFormatter;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.FileTypeIcon;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.SizeFormatter;
 
@@ -27,9 +28,6 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.SizeFormatter;
  */
 @Service
 public class ConversionCandidateService extends LocalizedComponent {
-
-	private static final int SECONDS_PER_MINUTE = 60;
-	private static final int SECONDS_PER_HOUR = 3_600;
 
 	private final ConversionCandidateRepository conversionCandidateRepository;
 
@@ -87,14 +85,7 @@ public class ConversionCandidateService extends LocalizedComponent {
 			return "-";
 		}
 
-		long total = Math.round(durationSeconds);
-
-		long hours = total / SECONDS_PER_HOUR;
-		long minutes = total % SECONDS_PER_HOUR / SECONDS_PER_MINUTE;
-		long seconds = total % SECONDS_PER_MINUTE;
-
-		return hours > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
-				: String.format(Locale.ROOT, "%d:%02d", minutes, seconds);
+		return DurationFormatter.format(durationSeconds);
 	}
 
 	private String resolutionLabel(Integer width, Integer height) {

@@ -15,12 +15,15 @@ import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.LocationProvi
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.ByteRange;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.MediaContentResponse;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.MediaContentSource;
+import br.com.jorgemelo.nimbusfilemanager.media.application.dto.MediaDetailLabels;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.MediaDetails;
 import br.com.jorgemelo.nimbusfilemanager.media.infrastructure.persistence.MediaContentRepository;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.DateSource;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LocationConfidence;
 import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.DateTimeFormatUtils;
+import br.com.jorgemelo.nimbusfilemanager.shared.util.DurationFormatter;
 
 @Service
 public class MediaContentService extends LocalizedComponent {
@@ -126,7 +129,39 @@ public class MediaContentService extends LocalizedComponent {
 				details.durationSeconds(), details.currentPath(), details.contentUrl(), details.location(),
 				details.locationDistanceKm(), confidenceLabel(details.locationConfidenceLevel()),
 				details.locationConfidenceLevel(), providerLabel(details.locationSource()), typeLabel(details.type()),
-				dateSourceLabel(details.dateSource()));
+				dateSourceLabel(details.dateSource()),
+				// A file without a capture date has no row for it, so the date stays absent
+				// rather than becoming the dash other screens print.
+				new MediaDetailLabels(
+						details.captureDate() == null ? null : DateTimeFormatUtils.human(details.captureDate()),
+						DurationFormatter.format(details.durationSeconds()),
+						confidenceReason(details.locationConfidenceLevel()), awaitsLocation(details)));
+	}
+
+	/**
+	 * GPS without a resolved place: the file the timeline points at when the
+	 * geographic base is missing.
+	 */
+	private static boolean awaitsLocation(MediaDetails details) {
+		return details.latitude() != null && (details.location() == null || details.location().isEmpty());
+	}
+
+	private String confidenceReason(String code) {
+		if (code == null || code.isBlank()) {
+			return null;
+		}
+
+		try {
+			return switch (LocationConfidence.valueOf(code)) {
+			case VERY_HIGH -> message("backend.media.confidenceReason.VERY_HIGH");
+			case HIGH -> message("backend.media.confidenceReason.HIGH");
+			case MEDIUM -> message("backend.media.confidenceReason.MEDIUM");
+			case LOW -> message("backend.media.confidenceReason.LOW");
+			case VERY_LOW -> message("backend.media.confidenceReason.VERY_LOW");
+			};
+		} catch (IllegalArgumentException _) {
+			return null;
+		}
 	}
 
 	private String typeLabel(FileType type) {

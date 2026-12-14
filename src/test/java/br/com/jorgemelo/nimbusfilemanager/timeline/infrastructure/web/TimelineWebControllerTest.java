@@ -54,8 +54,7 @@ class TimelineWebControllerTest {
 
 		Assertions.assertThat(controller.timeline(auth, model)).isEqualTo("app/timeline");
 
-		Assertions.assertThat(model).containsEntry("geoNoticeVisible", true).containsEntry("geoConfigured", false)
-				.containsEntry("geoNoticeDismissed", false);
+		Assertions.assertThat(model).containsEntry("geoNoticeVisible", true).containsEntry("geoNoticeOnMedia", true);
 	}
 
 	@Test
@@ -69,7 +68,7 @@ class TimelineWebControllerTest {
 
 		controller.timeline(auth, model);
 
-		Assertions.assertThat(model).containsEntry("geoConfigured", true).containsEntry("geoNoticeVisible", false);
+		Assertions.assertThat(model).containsEntry("geoNoticeOnMedia", false).containsEntry("geoNoticeVisible", false);
 	}
 
 	@Test
@@ -82,7 +81,7 @@ class TimelineWebControllerTest {
 
 		controller.timeline(auth, model);
 
-		Assertions.assertThat(model).containsEntry("geoNoticeDismissed", true).containsEntry("geoNoticeVisible", false);
+		Assertions.assertThat(model).containsEntry("geoNoticeOnMedia", false).containsEntry("geoNoticeVisible", false);
 	}
 
 	@Test

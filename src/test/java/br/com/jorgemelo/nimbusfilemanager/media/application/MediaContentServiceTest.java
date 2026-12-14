@@ -3,6 +3,7 @@ package br.com.jorgemelo.nimbusfilemanager.media.application;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -137,6 +138,46 @@ class MediaContentServiceTest {
 
 		Assertions.assertThat(resolved.typeLabel()).isNull();
 		Assertions.assertThat(resolved.dateSourceLabel()).isNull();
+		Assertions.assertThat(resolved.labels().captureDate()).as("no date, no row").isNull();
+		Assertions.assertThat(resolved.labels().duration()).isNull();
+		Assertions.assertThat(resolved.labels().locationConfidenceReason()).isNull();
+		Assertions.assertThat(resolved.labels().awaitsLocation()).isFalse();
+	}
+
+	/**
+	 * The lightbox prints these as they come: the capture date as every screen
+	 * shows a date, the duration as a clock, and why the location is as certain as
+	 * it is.
+	 */
+	@Test
+	void findDetailsResolvesTheReadingsTheLightboxPrints() {
+		MediaDetails raw = new MediaDetails(id, "f.mp4", FileType.VIDEO, LocalDateTime.of(2021, 3, 25, 20, 40, 50),
+				null, null, null, null, null, null, null, -23.5, -46.6, 3_725.4, null, null, "São Paulo", null, null,
+				"VERY_HIGH", null, null, null);
+
+		when(repository.findDetails(id)).thenReturn(Optional.of(raw));
+
+		MediaDetails resolved = service.findDetails(id).orElseThrow();
+
+		Assertions.assertThat(resolved.labels().captureDate()).isEqualTo("25/03/2021 20:40:50.000");
+		Assertions.assertThat(resolved.labels().duration()).isEqualTo("1:02:05");
+		Assertions.assertThat(resolved.labels().locationConfidenceReason()).contains("município");
+		Assertions.assertThat(resolved.labels().awaitsLocation()).as("the GPS has a place").isFalse();
+	}
+
+	/** GPS with no place is what the timeline points at when geo is missing. */
+	@Test
+	void aFileWithGpsAndNoPlaceAwaitsALocation() {
+		MediaDetails raw = new MediaDetails(id, "f.jpg", FileType.PHOTO, null, null, null, null, null, null, null,
+				null, -23.5, -46.6, null, null, null, "", null, null, "NOT_A_LEVEL", null, null, null);
+
+		when(repository.findDetails(id)).thenReturn(Optional.of(raw));
+
+		MediaDetails resolved = service.findDetails(id).orElseThrow();
+
+		Assertions.assertThat(resolved.labels().awaitsLocation()).isTrue();
+		Assertions.assertThat(resolved.labels().locationConfidenceReason()).as("an unknown level has no reason")
+				.isNull();
 	}
 
 	private MediaDetails details(String confidenceCode, String providerCode) {

@@ -12,10 +12,6 @@
 		var node = document.createElement(tag); if (className) node.className = className;
 		if (text !== undefined) node.textContent = text; return node;
 	}
-	function formatDuration(seconds) {
-		if (seconds == null) return t("js.timeline.video"); var value = Math.max(0, Math.round(seconds));
-		return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
-	}
 	function renderItem(item) {
 		state.items.push(item);
 		var previewClass = item.type === "VIDEO" ? "js-lightbox-video" : "js-lightbox-image";
@@ -27,7 +23,8 @@
 		image.addEventListener("error", function () { card.classList.add("thumbnail-error"); }); card.appendChild(image);
 		if (item.type === "VIDEO") {
 			var badge = element("span", "timeline-video-badge");
-			badge.innerHTML = '<i class="bi bi-play-fill" aria-hidden="true"></i>' + formatDuration(item.durationSeconds);
+			badge.innerHTML = '<i class="bi bi-play-fill" aria-hidden="true"></i>';
+			badge.appendChild(document.createTextNode(item.durationLabel || t("js.timeline.video")));
 			card.appendChild(badge);
 		}
 		if (item.location) {
@@ -197,39 +194,28 @@
 				updatePeriodSelection();
 			}).catch(function () { target.textContent = t("js.timeline.periodsUnavailable"); });
 	}
-	var geo = { configured: false, dismissed: false, admin: false };
-	function geoNoticeHtml(details) {
-		// Sidebar notice: only when this media actually carries GPS but has no
-		// resolved location and geo isn't configured (and the user hasn't dismissed).
-		if (geo.configured || geo.dismissed) return "";
-		if (details.latitude == null || (details.location != null && details.location !== "")) return "";
-		var link = geo.admin
-			? '<a class="geo-notice-link" href="/app/settings#geo-admin">' + t("js.timeline.geo.configure") + '</a>'
-			: '<span class="muted">' + t("js.timeline.geo.askAdmin") + '</span>';
-		return '<div class="geo-notice geo-notice-inline"><i class="bi bi-geo-alt" aria-hidden="true"></i>'
-			+ '<div><strong>' + t("js.timeline.geo.unavailable") + '</strong> ' + t("js.timeline.geo.description") + ' '
-			+ link + '</div></div>';
-	}
+	var geoMediaNotice = document.getElementById("geoMediaNotice");
 	document.addEventListener("DOMContentLoaded", function () {
 		var type = document.getElementById("timelineType"); var query = new URLSearchParams(location.search);
 		var root = document.getElementById("timelineRoot"), toolbar = root.querySelector(".timeline-toolbar");
-		geo.configured = root.dataset.geoConfigured === "true";
-		geo.dismissed = root.dataset.geoNoticeDismissed === "true";
-		geo.admin = root.dataset.isAdmin === "true";
 		var geoNotice = document.getElementById("geoNotice"), geoDismiss = document.getElementById("geoNoticeDismiss");
 		if (geoDismiss) geoDismiss.addEventListener("click", function () {
 			var token = document.querySelector("input[name='_csrf']");
 			fetch("/app/timeline/geo-notice/dismiss", { method: "POST", headers: { "X-CSRF-TOKEN": token ? token.value : "" } })
-				.then(function () { geo.dismissed = true; if (geoNotice) geoNotice.hidden = true; })
+				.then(function () { geoMediaNotice = null; if (geoNotice) geoNotice.hidden = true; })
 				.catch(function () { });
 		});
 		function updateToolbarHeight() { root.style.setProperty("--timeline-toolbar-height", toolbar.offsetHeight + "px"); }
 		updateToolbarHeight(); if (window.ResizeObserver) new ResizeObserver(updateToolbarHeight).observe(toolbar);
 		// Initial media-type filter: URL param wins (deep link / back button), otherwise the saved
 		// per-user preference the controller passed down, otherwise the default (ALL).
-		if (["ALL", "PHOTO", "VIDEO"].includes(query.get("type"))) {
+		// The choices are the ones the server rendered into the select; nothing else is accepted.
+		var offered = function (value) {
+			return Array.prototype.some.call(type.options, function (option) { return option.value === value; });
+		};
+		if (offered(query.get("type"))) {
 			type.value = query.get("type");
-		} else if (["ALL", "PHOTO", "VIDEO"].includes(root.dataset.timelineType)) {
+		} else if (offered(root.dataset.timelineType)) {
 			type.value = root.dataset.timelineType;
 		}
 		function saveTimelineType(value) {
@@ -290,12 +276,9 @@
 		observer.observe(document.getElementById("timelineSentinel"));
 		window.addEventListener("scroll", scheduleVisibleYearUpdate, { passive: true });
 		document.addEventListener("nimbus-file-manager:media-details-loaded", function (event) {
-			if (event.detail && event.detail.container) {
-				// Safe against XSS: geoNoticeHtml() builds only static markup plus i18n bundle
-				// strings (t("js.timeline.geo.*"), all app-controlled). The media details
-				// (latitude/location) are read solely in its guards, never interpolated into the
-				// HTML, so no user-controlled data ever reaches insertAdjacentHTML.
-				event.detail.container.insertAdjacentHTML("beforeend", geoNoticeHtml(event.detail.data));
+			var labels = event.detail && event.detail.data ? event.detail.data.labels : null;
+			if (geoMediaNotice && labels && labels.awaitsLocation && event.detail.container) {
+				event.detail.container.appendChild(geoMediaNotice.content.cloneNode(true));
 			}
 		});
 		window.addEventListener("popstate", function () { var current = new URLSearchParams(location.search); var selectedType = current.get("type") || "ALL"; type.value = selectedType; loadNavigator(selectedType); resetAndLoad(selectedType, current.get("date"), null); });
