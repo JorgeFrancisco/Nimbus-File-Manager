@@ -18,12 +18,12 @@ import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.ConversionCandidateService;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.ConversionLauncherService;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.ConversionProgressService;
@@ -38,6 +38,7 @@ import br.com.jorgemelo.nimbusfilemanager.conversion.domain.enums.ConversionQual
 import br.com.jorgemelo.nimbusfilemanager.conversion.domain.enums.NameAffixPosition;
 import br.com.jorgemelo.nimbusfilemanager.conversion.domain.enums.OriginalDisposition;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.QuarantineRetentionPolicy;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.QuarantineFolderPolicy;
@@ -132,12 +133,55 @@ class ConversionWebControllerTest {
 		when(preferences.find("jorge", ConversionConstants.PAGE_KEY)).thenReturn(Map.of(ConversionConstants.QUALITY_KEY,
 				ConversionQuality.HIGH_QUALITY.name(), ConversionConstants.AUDIO_KEY, AudioHandling.COPY.name(),
 				ConversionConstants.DISPOSITION_KEY, OriginalDisposition.QUARANTINE.name()));
+		when(quarantineFolderPolicy.root()).thenReturn(Optional.of(Path.of("D:", "trash")));
 
 		controller.conversion(null, null, authentication, model);
 
 		Assertions.assertThat(model.getAttribute("quality")).isEqualTo(ConversionQuality.HIGH_QUALITY.name());
 		Assertions.assertThat(model.getAttribute("audio")).isEqualTo(AudioHandling.COPY.name());
 		Assertions.assertThat(model.getAttribute("disposition")).isEqualTo(OriginalDisposition.QUARANTINE.name());
+	}
+
+	/**
+	 * Without a quarantine folder the original can only be kept, so the screen
+	 * shows that - not the quarantine chosen back when there was one.
+	 */
+	@Test
+	void showsTheOriginalKeptWhenThereIsNoQuarantineToMoveItTo() {
+		Model model = new ExtendedModelMap();
+
+		when(preferences.find("jorge", ConversionConstants.PAGE_KEY)).thenReturn(
+				Map.of(ConversionConstants.DISPOSITION_KEY, OriginalDisposition.QUARANTINE.name()));
+		when(quarantineFolderPolicy.root()).thenReturn(Optional.empty());
+
+		controller.conversion(null, null, authentication, model);
+
+		Assertions.assertThat(model.getAttribute("disposition")).isEqualTo(OriginalDisposition.KEEP.name());
+		Assertions.assertThat(model.getAttribute("quarantineConfigured")).isEqualTo(false);
+	}
+
+	/**
+	 * Paging is offered where there is a page to go to, and held while a batch
+	 * runs.
+	 */
+	@Test
+	void pagingIsOfferedOnlyWhereThereIsAPageAndNoBatchRunning() {
+		when(conversionCandidateService.candidates(any()))
+				.thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 50), 500));
+
+		Model idle = new ExtendedModelMap();
+		Model busy = new ExtendedModelMap();
+
+		controller.conversion(1, 50, authentication, idle);
+
+		when(conversionProgressService.running()).thenReturn(true);
+
+		controller.conversion(1, 50, authentication, busy);
+
+		Assertions.assertThat(idle.getAttribute("canGoBack")).isEqualTo(true);
+		Assertions.assertThat(idle.getAttribute("canGoForward")).isEqualTo(true);
+		Assertions.assertThat(busy.getAttribute("canGoBack")).isEqualTo(false);
+		Assertions.assertThat(busy.getAttribute("canGoForward")).isEqualTo(false);
 	}
 
 	@Test

@@ -57,14 +57,15 @@ class ConversionTemplateTest {
 	 * Paging away mid-batch loses the progress and the final report, and the list
 	 * is about to change anyway - every converted file stops being a candidate. The
 	 * server renders the controls blocked when a batch is already running, so a
-	 * reload during one comes back blocked instead of inviting the click.
+	 * reload during one comes back blocked instead of inviting the click. Whether
+	 * a page can be reached is the controller's call; the page only reads it.
 	 */
 	@Test
 	void pagingAndThePageSizeAreBlockedWhileABatchRuns() throws Exception {
 		String html = Files.readString(Path.of("src/main/resources/templates/app/conversion.html"));
 
-		assertThat(html).contains("canGoBack=${hasPrevious and !conversionRunning}")
-				.contains("canGoForward=${hasNext and !conversionRunning}")
+		assertThat(html).contains("th:if=\"${canGoBack}\"", "th:if=\"${canGoForward}\"")
+				.doesNotContain("hasPrevious and !conversionRunning")
 				.contains("th:disabled=\"${conversionRunning}\"").contains("#{conversion.pagingBlocked}");
 	}
 

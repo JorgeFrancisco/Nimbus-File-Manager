@@ -28,7 +28,6 @@
 	const progressText = document.getElementById('conversionProgressText');
 	const report = document.getElementById('conversionReport');
 	const reportBody = document.getElementById('conversionReportBody');
-	const labels = document.getElementById('conversionOutcomeLabels');
 	const status = document.getElementById('conversionStatus') || document.getElementById('conversionStatusIdle');
 	const pagination = document.getElementById('conversionPagination');
 	const pageSize = document.getElementById('conversionPageSize');
@@ -287,28 +286,6 @@
 		});
 	}
 
-	// The outcome arrives as a code; the wording comes from the server-rendered
-	// labels, so the screen never translates a domain value itself.
-	function outcomeLabel(outcome) {
-		if (outcome === 'CONVERTED') {
-			return labels.dataset.converted;
-		}
-
-		if (outcome === 'SKIPPED') {
-			return labels.dataset.skipped;
-		}
-
-		return labels.dataset.failed;
-	}
-
-	function outcomeBadgeClass(outcome) {
-		if (outcome === 'CONVERTED') {
-			return 'ok';
-		}
-
-		return outcome === 'SKIPPED' ? 'muted' : 'error';
-	}
-
 	function renderReport(result) {
 		if (!result || !reportBody) {
 			return;
@@ -316,7 +293,9 @@
 
 		reportBody.innerHTML = '';
 
+		// Every line arrives worded by the server: outcome, tone, savings and detail.
 		(result.items || []).forEach((item) => {
+			const labels = item.labels || {};
 			const row = document.createElement('tr');
 
 			const file = document.createElement('td');
@@ -324,21 +303,15 @@
 
 			const outcome = document.createElement('td');
 			const badge = document.createElement('span');
-			badge.className = `badge ${outcomeBadgeClass(item.outcome)}`;
-			badge.textContent = outcomeLabel(item.outcome);
+			badge.className = `badge ${labels.tone || ''}`;
+			badge.textContent = labels.outcome || '';
 			outcome.appendChild(badge);
 
 			const saved = document.createElement('td');
-			saved.textContent = item.outcome === 'CONVERTED' ? item.savedLabel : '-';
+			saved.textContent = labels.saved || '-';
 
 			const detail = document.createElement('td');
-			detail.textContent = [
-				item.message,
-				item.adjustments.audioFallback ? labels.dataset.audioFallback : '',
-				item.adjustments.subtitlesDropped ? labels.dataset.subtitlesDropped : '',
-				item.adjustments.dataDropped ? labels.dataset.dataDropped : '',
-				item.originalQuarantined ? labels.dataset.quarantined : ''
-			].filter(Boolean).join(' · ');
+			detail.textContent = labels.detail || '';
 
 			row.append(file, outcome, saved, detail);
 			reportBody.appendChild(row);
@@ -350,12 +323,7 @@
 	function showOutcome(result) {
 		renderReport(result);
 
-		if (!result.configured || result.errors > 0) {
-			setStatus(result.message, true);
-			return;
-		}
-
-		setStatus(t('js.conversion.done', result.converted, result.savedLabel || '0 B'), false);
+		setStatus(result.summary, !result.succeeded);
 	}
 
 	// The report has to outlive the reload below, so it travels in session storage

@@ -21,5 +21,14 @@ import br.com.jorgemelo.nimbusfilemanager.conversion.domain.enums.ConversionOutc
  */
 public record ConversionFileResult(UUID mediaId, String fileName, ConversionOutcome outcome, long originalBytes,
 		long convertedBytes, long savedBytes, String savedLabel, long elapsedMillis, ConversionAdjustments adjustments,
-		boolean originalQuarantined, boolean revivedCatalogEntry, String message) {
+		boolean originalQuarantined, boolean revivedCatalogEntry, String message, ConversionLineLabels labels) {
+
+	/** The line as the batch writes it, before the report puts it into words. */
+	public ConversionFileResult(UUID mediaId, String fileName, ConversionOutcome outcome, long originalBytes,
+			long convertedBytes, long savedBytes, String savedLabel, long elapsedMillis,
+			ConversionAdjustments adjustments, boolean originalQuarantined, boolean revivedCatalogEntry,
+			String message) {
+		this(mediaId, fileName, outcome, originalBytes, convertedBytes, savedBytes, savedLabel, elapsedMillis,
+				adjustments, originalQuarantined, revivedCatalogEntry, message, null);
+	}
 }

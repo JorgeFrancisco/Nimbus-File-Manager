@@ -96,10 +96,14 @@ public class ConversionWebController extends LocalizedComponent {
 		Page<ConversionCandidateView> candidates = conversionCandidateService
 				.candidates(PageRequest.of(pageNumber, pageSize));
 
+		boolean running = conversionProgressService.running();
+
 		model.addAttribute("candidates", candidates.getContent());
 		model.addAttribute("pageNumber", candidates.getNumber());
-		model.addAttribute("hasPrevious", candidates.getNumber() > 0);
-		model.addAttribute("hasNext", candidates.hasNext());
+
+		// A running batch owns the files on screen, so paging is held until it ends.
+		model.addAttribute("canGoBack", candidates.getNumber() > 0 && !running);
+		model.addAttribute("canGoForward", candidates.hasNext() && !running);
 		model.addAttribute("totalElements", candidates.getTotalElements());
 		model.addAttribute("totalPages", candidates.getTotalPages());
 		model.addAttribute("pageSizes", PAGE_SIZES);
@@ -111,15 +115,20 @@ public class ConversionWebController extends LocalizedComponent {
 		model.addAttribute("hardwareEncoder", hardwareEncoderProbe.isAvailable());
 		model.addAttribute("recommendedQuality", recommendedQuality().name());
 		model.addAttribute("audio", storedAudio(preferences).name());
-		model.addAttribute("disposition", storedDisposition(preferences).name());
+		boolean quarantineConfigured = quarantineFolderPolicy.root().isPresent();
+
+		// Without a quarantine folder the original can only be kept, whatever was
+		// chosen before: the screen shows the disposition that will really apply.
+		model.addAttribute("disposition",
+				quarantineConfigured ? storedDisposition(preferences).name() : OriginalDisposition.KEEP.name());
 		model.addAttribute("nameAffix", storedAffix(preferences));
 		model.addAttribute("affixPosition", storedAffixPosition(preferences).name());
-		model.addAttribute("quarantineConfigured", quarantineFolderPolicy.root().isPresent());
+		model.addAttribute("quarantineConfigured", quarantineConfigured);
 		// The quarantine is not forever: the screen has to say when the original is
 		// expunged for good. Zero means no purge is scheduled, and then no deadline is
 		// shown - promising one nobody enforces would be worse than saying nothing.
 		model.addAttribute("quarantineRetentionDays", quarantineRetentionPolicy.retentionDays());
-		model.addAttribute("conversionRunning", conversionProgressService.running());
+		model.addAttribute("conversionRunning", running);
 
 		return "app/conversion";
 	}

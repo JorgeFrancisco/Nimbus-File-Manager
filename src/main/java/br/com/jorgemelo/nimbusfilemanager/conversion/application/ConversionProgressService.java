@@ -48,15 +48,17 @@ public class ConversionProgressService {
 	private final ExecutionMessageCodec executionMessageCodec;
 	private final EtaEstimator etaEstimator;
 	private final ExecutionProgressReader progressReader;
+	private final ConversionReportLabels reportLabels;
 
 	public ConversionProgressService(ExecutionRepository executionRepository,
 			ConversionItemResultRepository conversionItemResultRepository, ExecutionMessageCodec executionMessageCodec,
-			EtaEstimator etaEstimator, ExecutionProgressReader progressReader) {
+			EtaEstimator etaEstimator, ExecutionProgressReader progressReader, ConversionReportLabels reportLabels) {
 		this.executionRepository = executionRepository;
 		this.conversionItemResultRepository = conversionItemResultRepository;
 		this.executionMessageCodec = executionMessageCodec;
 		this.etaEstimator = etaEstimator;
 		this.progressReader = progressReader;
+		this.reportLabels = reportLabels;
 	}
 
 	public ConversionProgress snapshot() {
@@ -129,12 +131,12 @@ public class ConversionProgressService {
 		long convertedBytes = items.stream().mapToLong(ConversionItemResult::getConvertedBytes).sum();
 		long savedBytes = originalBytes - convertedBytes;
 
-		return new ConversionResult(true, NumberUtils.toInt(execution.getFilesFound()),
+		return reportLabels.worded(new ConversionResult(true, NumberUtils.toInt(execution.getFilesFound()),
 				NumberUtils.toInt(execution.getFilesMoved()), NumberUtils.toInt(execution.getCacheHits()),
 				NumberUtils.toInt(execution.getErrors()), originalBytes, convertedBytes, savedBytes,
 				SizeFormatter.format(Math.max(0, savedBytes)), savedPercent(originalBytes, savedBytes),
 				UuidV7.orLegacy(execution.getExecutionPublicId(), execution.getId()), messageOf(execution),
-				items.stream().map(this::toFileResult).toList());
+				items.stream().map(this::toFileResult).toList()));
 	}
 
 	private String messageOf(Execution execution) {

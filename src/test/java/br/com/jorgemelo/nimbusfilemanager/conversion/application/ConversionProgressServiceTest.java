@@ -16,14 +16,15 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.EtaState;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.Progress;
+import br.com.jorgemelo.nimbusfilemanager.conversion.application.dto.ConversionLineLabels;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.dto.ConversionProgress;
 import br.com.jorgemelo.nimbusfilemanager.conversion.domain.enums.ConversionOutcome;
 import br.com.jorgemelo.nimbusfilemanager.conversion.domain.model.ConversionItemResult;
 import br.com.jorgemelo.nimbusfilemanager.conversion.domain.repository.ConversionItemResultRepository;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionMessageCodec;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.Progress;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionMessages;
+import br.com.jorgemelo.nimbusfilemanager.execution.domain.enums.EtaState;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
@@ -121,6 +122,13 @@ class ConversionProgressServiceTest {
 		Assertions.assertThat(progress.result().savedBytes()).isEqualTo(600L);
 		Assertions.assertThat(progress.result().converted()).isEqualTo(1);
 		Assertions.assertThat(progress.result().message()).isEqualTo("done");
+		Assertions.assertThat(progress.result().succeeded()).isTrue();
+		Assertions.assertThat(progress.result().summary())
+				.isEqualTo("Conversão concluída: 1 convertido(s), 600 B recuperado(s).");
+		Assertions.assertThat(progress.result().items().getFirst().labels())
+				.isEqualTo(new ConversionLineLabels("Convertido", "ok", "600 B", ""));
+		Assertions.assertThat(progress.result().items().getLast().labels())
+				.isEqualTo(new ConversionLineLabels("Ignorado", "muted", "-", ""));
 	}
 
 	/**
@@ -257,6 +265,7 @@ class ConversionProgressServiceTest {
 
 	private ConversionProgressService service() {
 		return new ConversionProgressService(executionRepository, conversionItemResultRepository,
-				new ExecutionMessageCodec(new ObjectMapper()), Progress.estimator(CLOCK), Progress.reader());
+				new ExecutionMessageCodec(new ObjectMapper()), Progress.estimator(CLOCK), Progress.reader(),
+				new ConversionReportLabels());
 	}
 }
