@@ -114,6 +114,18 @@ public interface CatalogFileRepository extends JpaRepository<CatalogFile, Long> 
 			""")
 	List<CatalogFile> findByCatalogFilePublicIdIn(@Param("publicIds") UUID[] publicIds);
 
+	/**
+	 * Which of these files are still in the library. A screen that keeps ids
+	 * between visits asks before counting them: a file quarantined or deleted
+	 * since, through that screen or any other, is nothing to act on any more.
+	 */
+	@Query("""
+			select mf.catalogFilePublicId from CatalogFile mf
+			where inArray(mf.catalogFilePublicId, :publicIds)
+			  and mf.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			""")
+	List<UUID> findActivePublicIdsIn(@Param("publicIds") UUID[] publicIds);
+
 	/** The one file that identity names, for a caller holding a public id. */
 	@Query("""
 			select mf

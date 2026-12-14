@@ -198,6 +198,39 @@ document.addEventListener('DOMContentLoaded', () => {
 		saveSelection();
 	}
 
+	// Ids kept from earlier visits that this page does not show may no longer be
+	// selectable - the file left the library, or it is the copy that stayed when its
+	// twins left. The server says which still are, and the rest leave the selection.
+	// A failed answer changes nothing: the selection stays as it was.
+	function pruneSelectionOutsideThePage() {
+		const onPage = new Set(checkboxes.map((checkbox) => checkbox.dataset.fileId));
+		const elsewhere = Object.keys(selection.selected).filter((id) => !onPage.has(id));
+
+		if (elsewhere.length === 0) {
+			return;
+		}
+
+		const csrf = document.querySelector("input[name='_csrf']");
+
+		fetch('/app/duplicates/selection/current', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRF-TOKEN': csrf ? csrf.value : ''
+			},
+			body: JSON.stringify({ tab: selectionTab, ids: elsewhere })
+		})
+			.then(window.NimbusErrorDetails.json)
+			.then((current) => {
+				const stillThere = new Set(current);
+
+				elsewhere.filter((id) => !stillThere.has(id)).forEach((id) => delete selection.selected[id]);
+				saveSelection();
+				updateSummary();
+			})
+			.catch(() => {});
+	}
+
 	function loadFingerprintFailures() {
 		if (failuresLoaded) {
 			return Promise.resolve();
@@ -445,13 +478,17 @@ document.addEventListener('DOMContentLoaded', () => {
 		// Every id selected on another visited page is kept in "deselected" so the template's
 		// default checked state does not silently select it again when that page is revisited.
 		clearSelectionButton.addEventListener('click', () => {
-			Object.keys(selection.selected).forEach((id) => selection.deselected.add(id));
+			// Every stored id, not only this page's: marks made on other pages used to be
+			// flagged as deselected and left in the selection, so the count never moved.
+			Object.keys(selection.selected).forEach((id) => {
+				selection.deselected.add(id);
+				delete selection.selected[id];
+			});
 
 			checkboxes.forEach((checkbox) => {
 				const id = checkbox.dataset.fileId;
 
 				checkbox.checked = false;
-				delete selection.selected[id];
 
 				if (id) {
 					selection.deselected.add(id);
@@ -969,6 +1006,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	bindThumbFallback();
 	applyStoredSelection();
 	updateSummary();
+	pruneSelectionOutsideThePage();
 	checkFreshness();
 	bindActivityPanels();
 	bindBacklogPoll();

@@ -133,9 +133,16 @@ class DuplicatesTemplateTest {
 		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
 
 		assertThat(javascript).contains("const clearSelectionButton = document.getElementById('clearSelectionButton')",
-				"Object.keys(selection.selected).forEach((id) => selection.deselected.add(id))",
-				"delete selection.selected[id]", "selection.deselected.add(id)", "groupToggle.checked = false",
-				"previewList.replaceChildren()");
+				"selection.deselected.add(id)", "groupToggle.checked = false", "previewList.replaceChildren()");
+
+		// Every stored id leaves the selection, not only the ones on the page open:
+		// marks made on other pages used to stay counted after the click.
+		// And the ids no page shows are checked with the server on every load, so a
+		// file that left the library through any screen stops being counted.
+		assertThat(javascript).contains("fetch('/app/duplicates/selection/current'",
+				"pruneSelectionOutsideThePage();");
+		assertThat(javascript).containsPattern("Object\\.keys\\(selection\\.selected\\)\\.forEach\\(\\(id\\) => \\{"
+				+ "\\s+selection\\.deselected\\.add\\(id\\);\\s+delete selection\\.selected\\[id\\];");
 	}
 
 	/**

@@ -2,7 +2,10 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.web;
 
 import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.MIN_SIMILARITY_KEY;
 import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.MIN_SIMILARITY_VIDEO_KEY;
+import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.TAB_EXACT;
 import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.TAB_KEY;
+import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.TAB_SIMILAR;
+import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.TAB_VIDEOS;
 import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.TYPE_FILTER_KEY;
 import static br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.DuplicateConstants.VIEW_KEY;
 import static br.com.jorgemelo.nimbusfilemanager.shared.application.constants.SharedConstants.PAGE_SIZE_KEY;
@@ -96,9 +99,7 @@ public class DuplicatesWebController extends LocalizedComponent {
 	private static final List<Integer> PAGE_SIZES = List.of(50, 100, 200, 500, 1000);
 	private static final int DEFAULT_PAGE_SIZE = 50;
 	private static final Set<String> VIEW_MODES = Set.of("details", "small", "large", "xlarge");
-	private static final String DEFAULT_TAB = "exact";
-	private static final String TAB_SIMILAR = "similar";
-	private static final String TAB_VIDEOS = "videos";
+	private static final String DEFAULT_TAB = TAB_EXACT;
 	private static final Set<String> TABS = Set.of(DEFAULT_TAB, TAB_SIMILAR, TAB_VIDEOS);
 	private static final String PHOTO_ACTION_BASE = "/app/duplicates/phash";
 	private static final String VIDEO_ACTION_BASE = "/app/duplicates/phash-video";

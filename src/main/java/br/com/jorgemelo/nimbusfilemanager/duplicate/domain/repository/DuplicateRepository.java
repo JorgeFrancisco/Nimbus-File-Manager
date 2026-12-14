@@ -2,6 +2,7 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -97,6 +98,38 @@ public interface DuplicateRepository extends JpaRepository<CatalogFile, Long> {
 			""")
 	List<DuplicateFileWithShaRawResponse> findDuplicateFilesForShas(@Param("sha256List") List<String> sha256List,
 			@Param("types") Collection<FileType> types);
+
+	/**
+	 * Which of these files are still in an exact duplicate group: in the library,
+	 * not excluded, and with another such file of the same content. A selection
+	 * kept between visits asks this before counting its ids, since the copy that
+	 * was kept when its twins left is no longer a duplicate - and is the last one.
+	 */
+	@Query("""
+			SELECT m.catalogFilePublicId
+			FROM CatalogFile m
+			LEFT JOIN m.location l
+			WHERE inArray(m.catalogFilePublicId, :publicIds)
+			  AND m.sha256 IS NOT NULL
+			  AND TRIM(m.sha256) <> ''
+			  AND m.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			  AND NOT EXISTS (SELECT 1 FROM DuplicateExclusionFile fe
+			                  WHERE fe.catalogFile = m AND fe.contentRevision = m.contentRevision)
+			  AND NOT EXISTS (SELECT 1 FROM DuplicateFolderExclusion fo
+			                  WHERE REPLACE(l.currentFolder, '\\', '/') = fo.folderPath
+			                     OR REPLACE(l.currentFolder, '\\', '/') LIKE CONCAT(REPLACE(REPLACE(fo.folderPath, '%', '\\%'), '_', '\\_'), '/%') ESCAPE '\\')
+			  AND EXISTS (SELECT 1 FROM CatalogFile o
+			              LEFT JOIN o.location ol
+			              WHERE o.sha256 = m.sha256
+			                AND o <> m
+			                AND o.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			                AND NOT EXISTS (SELECT 1 FROM DuplicateExclusionFile oe
+			                                WHERE oe.catalogFile = o AND oe.contentRevision = o.contentRevision)
+			                AND NOT EXISTS (SELECT 1 FROM DuplicateFolderExclusion ox
+			                                WHERE REPLACE(ol.currentFolder, '\\', '/') = ox.folderPath
+			                                   OR REPLACE(ol.currentFolder, '\\', '/') LIKE CONCAT(REPLACE(REPLACE(ox.folderPath, '%', '\\%'), '_', '\\_'), '/%') ESCAPE '\\'))
+			""")
+	List<UUID> findExactGroupMemberPublicIdsIn(@Param("publicIds") UUID[] publicIds);
 
 	@Query(value = """
 			SELECT

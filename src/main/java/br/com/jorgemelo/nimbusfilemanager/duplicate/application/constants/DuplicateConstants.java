@@ -33,6 +33,9 @@ public final class DuplicateConstants {
 
 	public static final String PAGE_KEY = "duplicates";
 	public static final String TAB_KEY = "tab";
+	public static final String TAB_EXACT = "exact";
+	public static final String TAB_SIMILAR = "similar";
+	public static final String TAB_VIDEOS = "videos";
 	public static final String VIEW_KEY = "view";
 	public static final String MIN_SIMILARITY_KEY = "minSimilarity";
 	public static final String MIN_SIMILARITY_VIDEO_KEY = "minSimilarityVideo";
