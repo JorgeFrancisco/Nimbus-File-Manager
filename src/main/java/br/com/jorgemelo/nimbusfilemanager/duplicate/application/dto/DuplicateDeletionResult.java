@@ -9,5 +9,14 @@ import java.util.UUID;
  * Configurações.
  */
 public record DuplicateDeletionResult(boolean configured, int requested, int moved, int skipped, int errors,
-		UUID executionId, String message) {
+		UUID executionId, String message, boolean succeeded) {
+
+	/**
+	 * Succeeded is decided here, once: a deletion that could not start, or that
+	 * left errors, is not one - and the screen only reads the answer.
+	 */
+	public DuplicateDeletionResult(boolean configured, int requested, int moved, int skipped, int errors,
+			UUID executionId, String message) {
+		this(configured, requested, moved, skipped, errors, executionId, message, configured && errors == 0);
+	}
 }

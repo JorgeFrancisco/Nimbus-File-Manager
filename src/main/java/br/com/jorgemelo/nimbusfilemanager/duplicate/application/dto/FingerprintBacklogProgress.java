@@ -31,16 +31,20 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
  * current keeps that line current too
  * @param leftOut files the comparison leaves out for a known limit, which are
  * not failures
- * @param retryable failures a manual retry would return to the queue; the retry
- * button is offered only when there is one
+ * @param retryable failures a manual retry would return to the queue
+ * @param canRetry whether the retry button is offered: only when a retry would
+ * change something
+ * @param finished nothing is left to fingerprint, so the panel has said all it
+ * had to say
  */
 public record FingerprintBacklogProgress(long pending, long done, long failed, long leftOut, long retryable,
 		long total, double percent, EtaEstimate eta, String etaLabel, boolean running,
-		OtherFingerprintProgress other) {
+		OtherFingerprintProgress other, boolean canRetry, boolean finished) {
 
 	public static FingerprintBacklogProgress of(FingerprintBacklogStatus status, EtaEstimate eta, String etaLabel,
 			boolean running, OtherFingerprintProgress other) {
 		return new FingerprintBacklogProgress(status.pending(), status.done(), status.failed(), status.leftOut(),
-				status.retryable(), status.total(), status.percent(), eta, etaLabel, running, other);
+				status.retryable(), status.total(), status.percent(), eta, etaLabel, running, other,
+				status.retryable() > 0, status.pending() == 0);
 	}
 }

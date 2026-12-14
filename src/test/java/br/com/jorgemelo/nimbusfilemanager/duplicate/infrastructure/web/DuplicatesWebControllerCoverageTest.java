@@ -184,6 +184,28 @@ class DuplicatesWebControllerCoverageTest {
 				.containsExactlyInAnyOrder("PHOTO", "DOCS");
 	}
 
+	/**
+	 * The filter form always sends the {@code _types} marker, so a choice with
+	 * every box unticked reaches the controller as empty - which means every type
+	 * - instead of as absent, which would bring back the saved filter.
+	 */
+	@Test
+	void everyBoxUntickedArrivesThroughHttpAsEveryType() throws Exception {
+		Fixture fixture = new Fixture();
+
+		when(fixture.duplicates.candidates(any(), any())).thenReturn(Page.empty());
+
+		MockMvc mockMvc = MockMvcBuilders.standaloneSetup(fixture.controller())
+				.setViewResolvers(new InternalResourceViewResolver()).build();
+
+		Map<String, Object> model = mockMvc.perform(get("/app/duplicates").param("tab", "exact").param("_types", "on"))
+				.andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+
+		Assertions.assertThat(model.get("selectedTypeFilters"))
+				.asInstanceOf(InstanceOfAssertFactories.iterable(String.class))
+				.containsExactlyInAnyOrder("PHOTO", "VIDEO", "AUDIO", "DOCS", "OTHERS");
+	}
+
 	@Test
 	void submittingNoTypesMeansShowAllAndPersistsEveryGroup() {
 		Fixture fixture = new Fixture();
@@ -197,6 +219,8 @@ class DuplicatesWebControllerCoverageTest {
 
 		verify(fixture.preferences).save("alice", DuplicateConstants.PAGE_KEY, DuplicateConstants.TYPE_FILTER_KEY,
 				"PHOTO,VIDEO,AUDIO,DOCS,OTHERS");
+		Assertions.assertThat(model.get("emptyVerdict")).isEqualTo("Nenhum arquivo duplicado encontrado.");
+		Assertions.assertThat(model.get("analysisExecutionType")).as("the exact tab has no analysis").isNull();
 		Assertions.assertThat(model.get("selectedTypeFilters"))
 				.asInstanceOf(InstanceOfAssertFactories.iterable(String.class))
 				.containsExactlyInAnyOrder("PHOTO", "VIDEO", "AUDIO", "DOCS", "OTHERS");

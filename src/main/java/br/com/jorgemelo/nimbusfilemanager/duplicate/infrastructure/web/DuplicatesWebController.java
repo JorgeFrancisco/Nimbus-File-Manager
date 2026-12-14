@@ -164,6 +164,12 @@ public class DuplicatesWebController extends LocalizedComponent {
 
 		model.addAttribute("activeTab", safeTab);
 
+		// The executions this tab waits on, named here so the page never maps a tab to
+		// an execution type: the analysis a deletion sets off (none on the exact tab,
+		// which has no analysis) and the deletion itself.
+		model.addAttribute("analysisExecutionType", analysisType(similarTab, videosTab));
+		model.addAttribute("deletionExecutionType", ExecutionType.DEDUP_DELETE.name());
+
 		// The failures dialog is one piece of markup shared by the tabs, so which list
 		// it loads is decided here. It used to ask for photos whatever the tab was, and
 		// the Videos tab answered with photo files.
@@ -227,9 +233,20 @@ public class DuplicatesWebController extends LocalizedComponent {
 					.candidates(PageRequest.of(page, pageSize), MediaTypeFilter.fileTypesOf(typeFilter));
 
 			addPageAttributes(model, exactPage, exactPage.getContent().stream().map(this::toView).toList());
+
+			model.addAttribute("emptyVerdict", exactPage.isEmpty() ? message("duplicates.empty.exact") : null);
+			model.addAttribute("similarityAnalyzePrompt", false);
 		}
 
 		return "app/duplicates";
+	}
+
+	private static String analysisType(boolean similarTab, boolean videosTab) {
+		if (videosTab) {
+			return ExecutionType.SIMILARITY_VIDEO.name();
+		}
+
+		return similarTab ? ExecutionType.SIMILARITY_PHOTO.name() : null;
 	}
 
 	/**
@@ -413,34 +430,67 @@ public class DuplicatesWebController extends LocalizedComponent {
 		model.addAttribute("similarityAnalyzed", view.analyzedCount());
 		model.addAttribute("similarityCandidateLimit", view.candidateLimit());
 		model.addAttribute("similarityCoverageComplete", view.coverageComplete());
-
-		// Two different statements, and the screen needs both before it may deliver a
-		// verdict. The analysis can have covered every file it was able to compare -
-		// which is all coverageComplete claims - while most of the library still has
-		// no fingerprint to compare with. Saying "no similar photos found" then is a
-		// claim about the library made from a fraction of it.
-		//
-		// A file whose fingerprint failed for good counts the same way: it will never
-		// be compared, so the library was never fully examined.
-		model.addAttribute("similarityLibraryComplete", progress.pending() == 0 && progress.failed() == 0);
-
-		// Once nothing is pending, those failures are all that keeps the verdict from
-		// being final, and the screen names them instead of calling the library
-		// unexamined: a run that compared every other file is not work still to do.
-		model.addAttribute("similarityUnreadable", progress.pending() == 0 ? progress.failed() : 0L);
 		model.addAttribute("similarityAnalyzeAction",
 				videos ? VIDEO_ACTION_BASE + "/analyze" : PHOTO_ACTION_BASE + "/analyze");
+
+		// Nothing published and nothing on the way: the screen offers to analyse
+		// instead of saying "no similar files", which would be a lie - nothing was
+		// compared.
+		model.addAttribute("similarityAnalyzePrompt", !view.published() && !view.analyzing());
 
 		if (progress.pending() > 0) {
 			// Fingerprints are still being computed: what exists to group is not yet what
 			// the user is waiting for, so no partial answer is offered.
 			addPageAttributes(model, Page.empty(), List.of());
+			model.addAttribute("emptyVerdict", emptyVerdict(view, progress, videos));
 
 			return;
 		}
 
 		addPageAttributes(model, view.groups(),
 				view.groups().getContent().stream().map(group -> toView(group, videos)).toList());
+		model.addAttribute("emptyVerdict", view.groups().isEmpty() ? emptyVerdict(view, progress, videos) : null);
+	}
+
+	/**
+	 * What "nothing found" may honestly say, or {@code null} when there is no
+	 * verdict to give - nothing published yet, or a newer analysis on its way.
+	 *
+	 * <p>
+	 * Two things have to be true before it may be said plainly: the analysis
+	 * covered every file it could compare, and the library has a fingerprint for
+	 * every file. The second is the one that bites - a run can examine all the
+	 * videos that have been fingerprinted, find nothing, and be reporting on a
+	 * small part of the library. With nothing left pending, the only files
+	 * missing are the ones that could not be read: the verdict then covers
+	 * everything else and names those.
+	 */
+	private String emptyVerdict(SimilarityView view, FingerprintBacklogProgress progress, boolean videos) {
+		if (!view.published() || view.analyzing()) {
+			return null;
+		}
+
+		// The analysis can have covered every file it was able to compare - which is
+		// all coverageComplete claims - while most of the library still has no
+		// fingerprint to compare with. A file whose fingerprint failed for good
+		// counts the same way: it will never be compared.
+		boolean libraryComplete = progress.pending() == 0 && progress.failed() == 0;
+
+		// Once nothing is pending, those failures are all that keeps the verdict from
+		// being final, and they are named instead of calling the library unexamined.
+		long unreadable = progress.pending() == 0 ? progress.failed() : 0L;
+
+		if (view.coverageComplete() && libraryComplete) {
+			return message(videos ? "duplicates.empty.videos" : "duplicates.empty.similar");
+		}
+
+		if (view.coverageComplete() && unreadable > 0) {
+			return message(videos ? "duplicates.empty.videosUnreadable" : "duplicates.empty.similarUnreadable",
+					view.analyzedCount(), unreadable);
+		}
+
+		return message(videos ? "duplicates.empty.videosPartial" : "duplicates.empty.similarPartial",
+				view.analyzedCount());
 	}
 
 	/**
@@ -455,6 +505,7 @@ public class DuplicatesWebController extends LocalizedComponent {
 		model.addAttribute("phashFailed", progress.failed());
 		model.addAttribute("phashLeftOut", progress.leftOut());
 		model.addAttribute("phashRetryable", progress.retryable());
+		model.addAttribute("phashCanRetry", progress.canRetry());
 		model.addAttribute("phashTotal", progress.total());
 		model.addAttribute("phashPercent", progress.percent());
 		model.addAttribute("phashEtaLabel", progress.etaLabel());

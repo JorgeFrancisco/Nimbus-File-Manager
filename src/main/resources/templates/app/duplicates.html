@@ -36,7 +36,7 @@
 		<span th:if="${phashFailed > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.failed.videos(${phashFailed})} : #{duplicates.fingerprint.failed(${phashFailed})}"></span>
 		<span th:if="${phashLeftOut > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.leftOut.videos(${phashLeftOut})} : #{duplicates.fingerprint.leftOut(${phashLeftOut})}"></span>
 		<button type="button" class="secondary small fingerprint-failures-open" th:text="#{duplicates.viewFiles}"></button>
-		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post" style="display:inline">
+		<form th:if="${phashCanRetry}" th:action="@{${retryAction}}" method="post" style="display:inline">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<button type="submit" class="secondary small" th:text="#{duplicates.retry}"></button>
 		</form>
@@ -77,6 +77,9 @@
 					<summary><span th:text="#{duplicates.type}"></span></summary>
 					<form class="filter-menu-panel" th:action="@{/app/duplicates}" method="get">
 						<input type="hidden" name="tab" th:value="${activeTab}">
+						<!-- Sent even with every box unticked, so the server reads an empty choice
+						     as every type instead of falling back to the saved filter. -->
+						<input type="hidden" name="_types" value="on">
 						<label class="filter-menu-option" th:each="option : ${typeFilterOptions}">
 							<input type="checkbox" class="js-duplicates-type" name="types" th:value="${option.name()}"
 									th:checked="${selectedTypeFilters.contains(option.name())}">
@@ -94,7 +97,7 @@
 	     appear: offering a link instead left the old result on screen until somebody clicked. -->
 	<section class="panel section" id="similarityProgressRegion"
 			th:if="${similarityComputing}" role="status"
-			th:attr="data-activity-watch=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : 'SIMILARITY_PHOTO'"
+			th:attr="data-activity-watch=${analysisExecutionType}"
 			data-activity-on-idle="reload">
 		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.calculatingVideos} : #{duplicates.similarity.calculating}"></h2>
 		<p class="muted" th:text="#{duplicates.similarity.calculating.description}"></p>
@@ -105,7 +108,7 @@
 	     analysis, which becomes a queued execution a worker takes. Saying "no similar photos found"
 	     here would be a lie - nothing was compared. -->
 	<section class="panel section"
-			th:if="${(activeTab == 'similar' or activeTab == 'videos') and !similarityPublished and !similarityComputing}">
+			th:if="${similarityAnalyzePrompt}">
 		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.notAnalyzedVideos} : #{duplicates.similarity.notAnalyzed}"></h2>
 		<p class="muted" th:text="#{duplicates.similarity.notAnalyzed.description}"></p>
 		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}"></p>
@@ -127,24 +130,10 @@
 		<span th:text="#{duplicates.similarity.partial(${similarityAnalyzed}, ${similarityEligible}, ${similarityCandidateLimit})}"></span>
 	</div>
 
-	<div class="panel section"
-			th:if="${groups.isEmpty() and !similarityComputing and (activeTab == 'exact' or similarityPublished)}">
-		<p th:if="${activeTab == 'exact'}" th:text="#{duplicates.empty.exact}"></p>
-		<!--
-			"Nothing found" has to say what it looked at, and two separate things have to
-			be true before it may be said plainly: the analysis covered every file it
-			could compare, and the library has a fingerprint for every file. The second
-			is the one that bites - a run can examine all 188 videos that have been
-			fingerprinted, find nothing, and be reporting on 3% of the library.
-			With nothing left pending, the only files missing are the ones that could
-			not be read: the verdict then covers everything else and names those.
-		-->
-		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.similar}"></p>
-		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.similarUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}"></p>
-		<p th:if="${activeTab == 'similar' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.similarPartial(${similarityAnalyzed})}"></p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.videos}"></p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.videosUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}"></p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.videosPartial(${similarityAnalyzed})}"></p>
+	<!-- "Nothing found" has to say what it looked at; which sentence is honest is
+	     decided by the controller, which knows what was compared. -->
+	<div class="panel section" th:if="${emptyVerdict != null}">
+		<p th:text="${emptyVerdict}"></p>
 	</div>
 
 	<div class="panel section table-toolbar pagination-toolbar" th:if="${totalElements> 0}">
@@ -166,7 +155,7 @@
 		</nav>
 	</div>
 
-	<div class="panel section duplicate-group" th:each="group : ${groups}">
+	<div class="panel section" th:each="group : ${groups}">
 		<div class="duplicate-group-header">
 			<strong th:text="${group.headerText()}"></strong>
 			<span class="badge warn" th:text="${group.badgeText()}"></span>
@@ -200,7 +189,7 @@
 							<th:block th:if="${file.actionable()}">
 							<input type="checkbox" class="js-delete-checkbox"
 									th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
-									th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
+									th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-size-label=${file.size().formatted()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
 							<button type="button" class="icon-button small js-exclude-file"
 									th:attr="data-file-id=${file.id()},data-name=${file.fileName()}"
 									th:title="#{duplicates.exclude.file.title}">
@@ -270,7 +259,7 @@
 				<th:block th:if="${file.actionable()}">
 				<input type="checkbox" class="js-delete-checkbox tile-checkbox"
 						th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
-						th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
+						th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-size-label=${file.size().formatted()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()},data-derived-copy=${file.derivedCopy()}">
 				<button type="button" class="icon-button small tile-exclude js-exclude-file"
 						th:attr="data-file-id=${file.id()},data-name=${file.fileName()}"
 						th:title="#{duplicates.exclude.file.title}">
@@ -316,7 +305,7 @@
 	     data-analysis-type is the analysis a deletion here sets off: the page waits for it
 	     before reloading, so what it shows next is the new result and not the old one. -->
 	<div class="panel section selection-bar" id="selectionBar"
-			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope},data-analysis-type=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : (${activeTab == 'similar'} ? 'SIMILARITY_PHOTO' : null)">
+			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope},data-analysis-type=${analysisExecutionType},data-deletion-type=${deletionExecutionType}">
 		<span><strong id="selectionCount">0</strong> <span th:text="#{duplicates.selection.files}"></span> <strong id="selectionSize">0 B</strong> <span class="muted" th:text="#{duplicates.selection.scope}"></span></span>
 		<div class="selection-actions">
 			<span id="deleteStatus" class="muted" role="status" hidden></span>
@@ -407,7 +396,7 @@
 				<span th:text="#{duplicates.viewFiles}"></span>
 			</button>
 		</p>
-		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post">
+		<form th:if="${phashCanRetry}" th:action="@{${retryAction}}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<button type="submit" class="secondary" th:text="#{duplicates.retryFailures}"></button>
 		</form>

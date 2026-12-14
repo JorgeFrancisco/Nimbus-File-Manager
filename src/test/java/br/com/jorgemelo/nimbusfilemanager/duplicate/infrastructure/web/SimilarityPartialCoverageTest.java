@@ -27,57 +27,23 @@ class SimilarityPartialCoverageTest {
 	private static final Path SCREEN = Path.of("src/main/resources/templates/app/duplicates.html");
 
 	/**
-	 * The verdict is chosen by coverage, not merely accompanied by a note about
-	 * it: a user who reads "nothing found" and stops reading must not be misled by
-	 * what they skipped.
+	 * Which "nothing found" is honest is decided by the controller, which knows
+	 * what was compared - the cases are proved in
+	 * {@code DuplicatesWebControllerTest}. The screen only shows the sentence, and
+	 * no longer combines the coverage flags itself.
 	 */
 	@Test
-	void theEmptyVerdictIsScopedToWhatWasExaminedWheneverCoverageIsIncomplete() throws Exception {
-		String screen = Files.readString(SCREEN);
-
-		assertThat(screen).contains("similarityPublished and similarityCoverageComplete and similarityLibraryComplete")
-				.contains("(!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))")
-				.contains("#{duplicates.empty.similarPartial(${similarityAnalyzed})}")
-				.contains("#{duplicates.empty.videosPartial(${similarityAnalyzed})}");
-	}
-
-	/**
-	 * The second half of the condition, and the one that was missing: an analysis
-	 * can have compared everything it was able to compare while the library has no
-	 * fingerprint for most of its files. The final verdict needs both, and the
-	 * partial wording needs only one of them to be false.
-	 */
-	@Test
-	void theFinalVerdictRequiresTheLibraryToHaveBeenFingerprintedInFull() throws Exception {
-		String screen = Files.readString(SCREEN);
-
-		for (String tab : new String[] { "similar", "videos" }) {
-			assertThat(screen).as("final verdict on the %s tab", tab)
-					.contains("activeTab == '" + tab + "' and similarityPublished and similarityCoverageComplete"
-							+ " and similarityLibraryComplete");
-		}
+	void theScreenShowsTheVerdictItIsGiven() throws Exception {
+		assertThat(Files.readString(SCREEN)).contains("th:text=\"${emptyVerdict}\"")
+				.doesNotContain("similarityLibraryComplete", "similarityUnreadable", "duplicates.empty.");
 	}
 
 	/**
 	 * A library read in full except for files that could not be read gets a
-	 * verdict over everything else, naming those files - not the wording for work
-	 * still to do, which no run would ever finish.
+	 * verdict over everything else that names those files, in both languages.
 	 */
 	@Test
 	void unreadableFilesAloneGetTheirOwnVerdict() throws Exception {
-		String screen = Files.readString(SCREEN);
-
-		for (String tab : new String[] { "similar", "videos" }) {
-			assertThat(screen).as("unreadable verdict on the %s tab", tab)
-					.contains("activeTab == '" + tab + "' and similarityPublished and similarityCoverageComplete"
-							+ " and similarityUnreadable > 0");
-		}
-
-		String counts = "(${similarityAnalyzed}, ${similarityUnreadable})}";
-
-		assertThat(screen).contains("#{duplicates.empty.similarUnreadable" + counts)
-				.contains("#{duplicates.empty.videosUnreadable" + counts);
-
 		for (String bundle : new String[] { "messages.properties", "messages_en.properties" }) {
 			Properties properties = messages(bundle);
 

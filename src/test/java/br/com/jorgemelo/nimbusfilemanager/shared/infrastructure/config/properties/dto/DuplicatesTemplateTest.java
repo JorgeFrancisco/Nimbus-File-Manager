@@ -42,9 +42,9 @@ class DuplicatesTemplateTest {
 				// costs seconds, and the cycles stacked: a real navigation showed the document
 				// at 16,95 s beside a second, automatic request for the same URL at 15,42 s.
 				.contains("data-activity-watch=\"INVENTORY\" data-activity-on-idle=\"hide\"")
-				// Each tab watches its own family: a video analysis finishing says nothing
-				// about the photo one, and the panel on screen belongs to one of them.
-				.contains("'SIMILARITY_VIDEO' : 'SIMILARITY_PHOTO'")
+				// Each tab watches its own family, named by the controller: a video analysis
+				// finishing says nothing about the photo one.
+				.contains("data-activity-watch=${analysisExecutionType}")
 				// The backlog is catalog state rather than one execution's progress, so it has
 				// an endpoint of its own instead of a place in the activity snapshot - and,
 				// like the others, no longer asks for this whole page to learn four numbers.
@@ -212,8 +212,8 @@ class DuplicatesTemplateTest {
 		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
 
 		assertThat(html).contains(
-				"<form th:if=\"${phashRetryable > 0}\" th:action=\"@{${retryAction}}\" method=\"post\" style=",
-				"<form th:if=\"${phashRetryable > 0}\" th:action=\"@{${retryAction}}\" method=\"post\">",
+				"<form th:if=\"${phashCanRetry}\" th:action=\"@{${retryAction}}\" method=\"post\" style=",
+				"<form th:if=\"${phashCanRetry}\" th:action=\"@{${retryAction}}\" method=\"post\">",
 				"#{duplicates.fingerprint.leftOut.videos(${phashLeftOut})}")
 				.doesNotContain("<form th:if=\"${phashFailed> 0}\"");
 	}
@@ -229,11 +229,11 @@ class DuplicatesTemplateTest {
 		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
 
 		assertThat(html).contains("data-activity-on-idle=\"reload\"",
-				"data-analysis-type=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO'")
+				"data-analysis-type=${analysisExecutionType},data-deletion-type=${deletionExecutionType}")
 				.doesNotContain("data-activity-idle-announcement");
 
 		assertThat(javascript).contains("panel.dataset.activityOnIdle === 'reload' && !panelReloaded",
-				"if (!running.includes(analysisType) && !running.includes('DEDUP_DELETE')) {",
+				"if (!running.includes(analysisType) && !running.includes(deletionType)) {",
 				"window.setTimeout(reload, SETTLE_FALLBACK_MILLIS);");
 	}
 
@@ -249,14 +249,17 @@ class DuplicatesTemplateTest {
 				"deleteNoticeText.textContent = notice;", "deleteNoticeDialog.showModal();");
 	}
 
+	/**
+	 * Which files a folder mark ticks - and that it never ticks a whole group - is
+	 * decided by {@code DuplicateFolderMark}; the page only applies the answer.
+	 */
 	@Test
-	void folderBulkSelectionUsesSuggestionSafetyAndNeverCompletesAGroup() throws Exception {
+	void folderBulkSelectionIsDecidedByTheBackend() throws Exception {
 		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
 
-		assertThat(javascript).contains("function isDeletionCandidate(checkbox)",
-				"checkbox.checked = inFolder(checkbox);", "checkbox.checked = isDeletionCandidate(checkbox)",
-				"const recommendedKeep = groupCheckboxes.find((checkbox) => !isDeletionCandidate(checkbox))",
-				"groupCheckboxes.every((checkbox) => checkbox.checked)", "recommendedKeep.checked = false");
+		assertThat(javascript).contains("fetch('/app/duplicates/selection/folder-mark'",
+				"checkbox.checked = tickedIds.has(checkbox.dataset.fileId);")
+				.doesNotContain("recommendedKeep.checked = false", "function folderKey");
 	}
 
 	/**

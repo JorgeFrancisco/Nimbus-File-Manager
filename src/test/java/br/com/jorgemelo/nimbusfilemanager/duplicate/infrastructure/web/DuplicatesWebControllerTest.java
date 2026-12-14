@@ -121,6 +121,44 @@ class DuplicatesWebControllerTest {
 		Assertions.assertThat(model.getAttribute("similarityPublished")).isEqualTo(false);
 		Assertions.assertThat(model.getAttribute("similarityComputing")).isEqualTo(true);
 		Assertions.assertThat(groups(model)).isEmpty();
+		Assertions.assertThat(model.getAttribute("similarityAnalyzePrompt"))
+				.as("an analysis on its way is not offered again").isEqualTo(false);
+		Assertions.assertThat(model.getAttribute("emptyVerdict"))
+				.as("nothing was compared yet, so nothing may be said").isNull();
+	}
+
+	/** Nothing published and nothing running: the screen offers to analyse. */
+	@Test
+	void offersToAnalyseWhenNothingWasEverPublishedNorIsRunning() {
+		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(view(Page.empty(), false, false));
+
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.duplicates(request("similar"), null, model);
+
+		Assertions.assertThat(model.getAttribute("similarityAnalyzePrompt")).isEqualTo(true);
+		Assertions.assertThat(model.getAttribute("emptyVerdict")).isNull();
+	}
+
+	/**
+	 * Each tab names the execution its page waits on, so the page never maps a
+	 * tab to an execution type: the exact tab has no analysis to wait for.
+	 */
+	@Test
+	void eachTabNamesTheExecutionsItsPageWaitsOn() {
+		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(view(published(), true, false));
+		when(fixture.similarityView.videos(anyInt(), any())).thenReturn(view(published(), true, false));
+
+		ExtendedModelMap photos = new ExtendedModelMap();
+		ExtendedModelMap videos = new ExtendedModelMap();
+
+		controller.duplicates(request("similar"), null, photos);
+		controller.duplicates(request("videos"), null, videos);
+
+		Assertions.assertThat(photos.getAttribute("analysisExecutionType")).isEqualTo("SIMILARITY_PHOTO");
+		Assertions.assertThat(videos.getAttribute("analysisExecutionType")).isEqualTo("SIMILARITY_VIDEO");
+		Assertions.assertThat(photos.getAttribute("deletionExecutionType")).isEqualTo("DEDUP_DELETE");
+		Assertions.assertThat(photos.getAttribute("emptyVerdict")).as("groups were found").isNull();
 	}
 
 	/**
@@ -401,10 +439,9 @@ class DuplicatesWebControllerTest {
 
 		Assertions.assertThat(model.getAttribute("similarityCoverageComplete"))
 				.as("the analysis did cover everything it could compare").isEqualTo(true);
-		Assertions.assertThat(model.getAttribute("similarityLibraryComplete"))
-				.as("but the library is 500 of 5.860 fingerprinted").isEqualTo(false);
-		Assertions.assertThat(model.getAttribute("similarityUnreadable"))
-				.as("work still to do is not reported as unreadable files").isEqualTo(0L);
+		Assertions.assertThat((String) model.getAttribute("emptyVerdict"))
+				.as("but the library is 500 of 5.860 fingerprinted").contains("ainda não foi analisada por inteiro")
+				.as("work still to do is not reported as unreadable files").doesNotContain("não puderam ser lidos");
 	}
 
 	/**
@@ -419,9 +456,8 @@ class DuplicatesWebControllerTest {
 
 		controller.duplicates(request("similar"), null, model);
 
-		Assertions.assertThat(model.getAttribute("similarityCoverageComplete")).isEqualTo(true);
-		Assertions.assertThat(model.getAttribute("similarityLibraryComplete")).isEqualTo(true);
-		Assertions.assertThat(model.getAttribute("similarityUnreadable")).isEqualTo(0L);
+		Assertions.assertThat(model.getAttribute("emptyVerdict"))
+				.isEqualTo("Nenhum grupo de fotos semelhantes encontrado com esse nível de semelhança.");
 	}
 
 	/**
@@ -437,10 +473,9 @@ class DuplicatesWebControllerTest {
 
 		controller.duplicates(request("similar"), null, model);
 
-		Assertions.assertThat(model.getAttribute("similarityLibraryComplete")).isEqualTo(false);
-		Assertions.assertThat(model.getAttribute("similarityUnreadable"))
+		Assertions.assertThat((String) model.getAttribute("emptyVerdict"))
 				.as("with nothing pending, the failures are named rather than read as work left")
-				.isEqualTo(2L);
+				.contains("2 arquivo(s) não puderam ser lidos").doesNotContain("ainda não foi analisada");
 	}
 
 	/**
@@ -456,7 +491,8 @@ class DuplicatesWebControllerTest {
 
 		controller.duplicates(request("similar"), null, model);
 
-		Assertions.assertThat(model.getAttribute("similarityUnreadable")).isEqualTo(0L);
+		Assertions.assertThat((String) model.getAttribute("emptyVerdict")).contains("ainda não foi analisada")
+				.doesNotContain("não puderam ser lidos");
 	}
 
 	/** The same rule for videos, which is where it was first seen going wrong. */
@@ -470,7 +506,8 @@ class DuplicatesWebControllerTest {
 		controller.duplicates(request("videos"), null, model);
 
 		Assertions.assertThat(model.getAttribute("similarityCoverageComplete")).isEqualTo(true);
-		Assertions.assertThat(model.getAttribute("similarityLibraryComplete")).isEqualTo(false);
+		Assertions.assertThat((String) model.getAttribute("emptyVerdict")).contains("vídeos")
+				.contains("ainda não foi analisada por inteiro");
 	}
 
 	/**
@@ -490,8 +527,10 @@ class DuplicatesWebControllerTest {
 		Assertions.assertThat(model.getAttribute("phashFailed")).isEqualTo(0L);
 		Assertions.assertThat(model.getAttribute("phashLeftOut")).isEqualTo(2L);
 		Assertions.assertThat(model.getAttribute("phashRetryable")).isEqualTo(0L);
-		Assertions.assertThat(model.getAttribute("similarityLibraryComplete"))
-				.as("a clip left out for a known limit does not hold the library back").isEqualTo(true);
+		Assertions.assertThat(model.getAttribute("phashCanRetry")).isEqualTo(false);
+		Assertions.assertThat(model.getAttribute("emptyVerdict"))
+				.as("a clip left out for a known limit does not hold the library back")
+				.isEqualTo("Nenhum grupo de vídeos semelhantes encontrado com esse nível de semelhança.");
 	}
 
 	/**

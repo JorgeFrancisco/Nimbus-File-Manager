@@ -14,14 +14,9 @@ document.addEventListener('DOMContentLoaded', () => {
 	const groupToggles = Array.from(document.querySelectorAll('.js-select-group'));
 	const folderButtons = Array.from(document.querySelectorAll('.js-select-folder'));
 
-	// Type filter: each checkbox re-renders the page via its GET form. Unchecking
-	// every type is treated as "show all", so re-check them all before submitting
-	// (the server would otherwise read an empty submit as the previous saved filter).
-	const typeChecks = Array.from(document.querySelectorAll('.js-duplicates-type'));
-	typeChecks.forEach((box) => box.addEventListener('change', () => {
-		if (!typeChecks.some((other) => other.checked)) {
-			typeChecks.forEach((other) => { other.checked = true; });
-		}
+	// Type filter: each checkbox re-renders the page via its GET form; what an empty
+	// choice means is the server's call.
+	document.querySelectorAll('.js-duplicates-type').forEach((box) => box.addEventListener('change', () => {
 		box.form.submit();
 	}));
 	const selectionCount = document.getElementById('selectionCount');
@@ -65,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const selectionScope = selectionBar && selectionBar.hasAttribute('data-selection-scope')
 		? selectionBar.dataset.selectionScope : null;
 	const analysisType = selectionBar ? selectionBar.dataset.analysisType : undefined;
+	const deletionType = selectionBar ? selectionBar.dataset.deletionType : undefined;
 
 	function loadSelection() {
 		try {
@@ -113,19 +109,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		return Object.keys(selection.selected);
 	}
 
-	function formatBytes(bytes) {
-		const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-		let value = bytes;
-		let unitIndex = 0;
-
-		while (value >= 1024 && unitIndex < units.length - 1) {
-			value /= 1024;
-			unitIndex += 1;
-		}
-
-		return `${value.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
-	}
-
 	function selectedCheckboxes() {
 		return checkboxes.filter((checkbox) => checkbox.checked);
 	}
@@ -134,10 +117,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	// The file recommended for keeping must never be included by an automatic mark.
 	function isDeletionCandidate(checkbox) {
 		return checkbox.dataset.recommendedKeep !== 'true';
-	}
-
-	function folderKey(folder) {
-		return (folder || '').replace(/[\\/]+$/, '').toLocaleLowerCase();
 	}
 
 	function updateSummary() {
@@ -150,7 +129,12 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 
 		if (selectionSize) {
-			selectionSize.textContent = formatBytes(totalBytes);
+			// How a size reads is said by the backend; the sum is here because the
+			// selection spans pages and only the page keeps it.
+			fetch(`/app/duplicates/selection/size?bytes=${totalBytes}`)
+				.then(window.NimbusErrorDetails.json)
+				.then((size) => { selectionSize.textContent = size.formatted; })
+				.catch(() => {});
 		}
 
 		if (previewButton) {
@@ -330,64 +314,51 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	});
 
-	function applyFolderMark(scope, selectedFolder, groupId) {
-		const inFolder = (checkbox) => folderKey(checkbox.dataset.folder) === selectedFolder;
-		const affectedGroupIds = new Set(checkboxes
-			.filter((checkbox) => inFolder(checkbox) && (scope !== 'group' || checkbox.dataset.group === groupId))
-			.map((checkbox) => checkbox.dataset.group));
+	// Which files a folder mark leaves ticked - and the guard that no bulk mark ever
+	// ticks every copy of a group - are the backend's call. The page sends what it
+	// shows and applies the answer.
+	function applyFolderMark(scope, folder, groupId) {
+		const csrf = document.querySelector("input[name='_csrf']");
+		const members = checkboxes.map((checkbox) => ({
+			id: checkbox.dataset.fileId,
+			group: checkbox.dataset.group,
+			folder: checkbox.dataset.folder,
+			recommendedKeep: checkbox.dataset.recommendedKeep === 'true',
+			checked: checkbox.checked
+		}));
 
-		if (scope === 'replace') {
-			// "Substituir toda a seleção" means exactly this folder's files, so mark every one of
-			// them - including a group's recommended-keep when it lives here. The whole-group guard
-			// below still prevents wiping an entire group (a survivor is always kept).
-			checkboxes.forEach((checkbox) => {
-				checkbox.checked = inFolder(checkbox);
-			});
-		} else if (scope === 'clear') {
-			checkboxes.filter(inFolder).forEach((checkbox) => {
-				checkbox.checked = false;
-			});
-		} else if (scope === 'group') {
-			checkboxes
-				.filter((checkbox) => inFolder(checkbox) && checkbox.dataset.group === groupId)
-				.forEach((checkbox) => {
-					checkbox.checked = isDeletionCandidate(checkbox);
+		fetch('/app/duplicates/selection/folder-mark', {
+			method: 'POST',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-CSRF-TOKEN': csrf ? csrf.value : ''
+			},
+			body: JSON.stringify({ scope: scope, folder: folder, groupId: groupId, members: members })
+		})
+			.then(window.NimbusErrorDetails.json)
+			.then((ticked) => {
+				const tickedIds = new Set(ticked);
+
+				checkboxes.forEach((checkbox) => {
+					checkbox.checked = tickedIds.has(checkbox.dataset.fileId);
+					syncCheckbox(checkbox);
 				});
-		} else {
-			checkboxes.filter(inFolder).forEach((checkbox) => {
-				checkbox.checked = isDeletionCandidate(checkbox);
-			});
-		}
-
-		// A group's recommended-keep can now be checked - by this folder action (replace) or by an
-		// earlier manual click. If every copy of a group ends up checked, restore the same protected
-		// file used by "Sugerir seleção" so no folder action can ever wipe a whole group.
-		affectedGroupIds.forEach((affectedGroupId) => {
-			const groupCheckboxes = checkboxes.filter((checkbox) => checkbox.dataset.group === affectedGroupId);
-			const recommendedKeep = groupCheckboxes.find((checkbox) => !isDeletionCandidate(checkbox));
-
-			if (recommendedKeep && groupCheckboxes.every((checkbox) => checkbox.checked)) {
-				recommendedKeep.checked = false;
-			}
-		});
-
-		checkboxes.forEach(syncCheckbox);
-		saveSelection();
-		updateSummary();
+				saveSelection();
+				updateSummary();
+			})
+			.catch(() => {});
 	}
 
 	folderButtons.forEach((folderButton) => {
 		folderButton.addEventListener('click', () => {
-			const selectedFolder = folderKey(folderButton.dataset.folder);
+			const selectedFolder = folderButton.dataset.folder;
 			if (!selectedFolder || !folderMarkDialog) {
 				return;
 			}
 
 			folderMarkDialog.dataset.folder = selectedFolder;
 			folderMarkDialog.dataset.group = folderButton.dataset.group || '';
-			// Keep the ORIGINAL path (case preserved) for the exclude action: the DB match is
-			// case-sensitive, unlike the lowercased key used for the client-side marks.
-			folderMarkDialog.dataset.folderPath = folderButton.dataset.folder || '';
+			folderMarkDialog.dataset.folderPath = selectedFolder;
 
 			if (folderMarkPath) {
 				folderMarkPath.textContent = folderButton.dataset.folder || '-';
@@ -539,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				selectedCheckboxes().forEach((checkbox) => {
 					const item = document.createElement('li');
 
-					item.textContent = `${checkbox.dataset.path} (${formatBytes(Number(checkbox.dataset.sizeBytes || 0))})`;
+					item.textContent = `${checkbox.dataset.path} (${checkbox.dataset.sizeLabel})`;
 					previewList.appendChild(item);
 				});
 			}
@@ -583,23 +554,6 @@ document.addEventListener('DOMContentLoaded', () => {
 				}
 			});
 
-		// Keep each group card consistent with what's left in it: refresh the "N ..." count in the
-		// header, and drop the whole card when fewer than two files remain (a group needs at least
-		// two to exist). Otherwise the header would keep showing the old count over a single photo.
-		document.querySelectorAll('.duplicate-group').forEach((group) => {
-			const remaining = group.querySelectorAll('.js-delete-checkbox').length;
-
-			if (remaining < 2) {
-				group.remove();
-				return;
-			}
-
-			const header = group.querySelector('.duplicate-group-header strong');
-
-			if (header) {
-				header.textContent = header.textContent.replace(/^\d+/, String(remaining));
-			}
-		});
 	}
 
 	function setDeleteProgress(percent) {
@@ -692,7 +646,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		document.addEventListener('nimbus-file-manager:activity', (event) => {
 			const running = activeTypes(event.detail);
 
-			if (!running.includes(analysisType) && !running.includes('DEDUP_DELETE')) {
+			if (!running.includes(analysisType) && !running.includes(deletionType)) {
 				reload();
 			}
 		});
@@ -726,7 +680,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			return;
 		}
 
-		if (result.errors === 0) {
+		if (result.succeeded) {
 			// Instant feedback: drop the moved ids from the persisted selection and remove their
 			// rows in place, then reload so the server re-paginates - the page and group totals
 			// refresh and the following groups fill the gaps left behind (otherwise the counters
@@ -976,7 +930,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			// Nothing left to fingerprint: the panel has said all it had to say. What
 			// appears next needs the page, and the user asks for that.
-			if (backlog.pending === 0) {
+			if (backlog.finished) {
 				panel.hidden = true;
 
 				return null;
