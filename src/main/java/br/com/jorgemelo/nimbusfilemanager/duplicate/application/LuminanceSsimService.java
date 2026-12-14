@@ -28,6 +28,13 @@ public class LuminanceSsimService {
 	private static final double C1 = Math.pow(0.01 * 255, 2);
 	private static final double C2 = Math.pow(0.03 * 255, 2);
 
+	/**
+	 * Below this luminance variance a window is plain background: a standard
+	 * deviation of under five grey levels, which is what a white or uniformly lit
+	 * backdrop leaves in a 32x32 sample.
+	 */
+	private static final double FLAT_VARIANCE = 20;
+
 	public int similarityPercent(byte[] first, byte[] second) {
 		validateSamples(first, second);
 
@@ -39,9 +46,68 @@ public class LuminanceSsimService {
 			}
 		}
 
-		double score = Math.clamp(total / WINDOW_COUNT, 0, 1);
+		return percent(total / WINDOW_COUNT);
+	}
 
-		return (int) Math.round(score * 100);
+	/**
+	 * The same score over the windows where at least one sample has something in
+	 * it. Two flat windows of the same tone score as identical, so two product
+	 * shots on white read as nearly the same photo whatever stands in front of
+	 * the backdrop; leaving those windows out lets the objects decide. A window
+	 * flat in one sample and busy in the other still counts, since that difference
+	 * is real. Samples flat everywhere have nothing else to compare and get the
+	 * plain score.
+	 */
+	int contentSimilarityPercent(byte[] first, byte[] second) {
+		validateSamples(first, second);
+
+		double total = 0;
+		int windows = 0;
+
+		for (int row = 0; row < SAMPLE_SIDE; row += WINDOW_SIDE) {
+			for (int column = 0; column < SAMPLE_SIDE; column += WINDOW_SIDE) {
+				if (isFlat(first, row, column) && isFlat(second, row, column)) {
+					continue;
+				}
+
+				total += windowSsim(first, second, row, column);
+				windows++;
+			}
+		}
+
+		if (windows == 0) {
+			return similarityPercent(first, second);
+		}
+
+		return percent(total / windows);
+	}
+
+	private static int percent(double meanSsim) {
+		return (int) Math.round(Math.clamp(meanSsim, 0, 1) * 100);
+	}
+
+	private static boolean isFlat(byte[] sample, int startRow, int startColumn) {
+		double mean = 0;
+
+		for (int row = startRow; row < startRow + WINDOW_SIDE; row++) {
+			for (int column = startColumn; column < startColumn + WINDOW_SIDE; column++) {
+				mean += sample[row * SAMPLE_SIDE + column] & 0xFF;
+			}
+		}
+
+		mean /= WINDOW_SAMPLE_COUNT;
+
+		double variance = 0;
+
+		for (int row = startRow; row < startRow + WINDOW_SIDE; row++) {
+			for (int column = startColumn; column < startColumn + WINDOW_SIDE; column++) {
+				double delta = (sample[row * SAMPLE_SIDE + column] & 0xFF) - mean;
+
+				variance += delta * delta;
+			}
+		}
+
+		return variance / (WINDOW_SAMPLE_COUNT - 1) < FLAT_VARIANCE;
 	}
 
 	private void validateSamples(byte[] first, byte[] second) {

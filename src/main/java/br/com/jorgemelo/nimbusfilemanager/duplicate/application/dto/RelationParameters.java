@@ -14,12 +14,12 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto;
  * inheriting the same problem.
  *
  * <p>
- * The fourth is empty for photos and holds the video comparison's quorum, trim
- * and tolerances for videos. A digest rather than four more fields because the
- * shared storage should not grow a column per medium, and because what a reader
- * needs from it is only whether two runs used the same settings. What it must
- * never absorb is anything the other three already say, or the two would
- * disagree about the same fact.
+ * The fourth holds how SSIM is applied for photos, and the video comparison's
+ * quorum, trim and tolerances for videos. A digest rather than four more fields
+ * because the shared storage should not grow a column per medium, and because
+ * what a reader needs from it is only whether two runs used the same settings.
+ * What it must never absorb is anything the other three already say, or the two
+ * would disagree about the same fact.
  *
  * <p>
  * Deliberately narrower than {@code SimilarityGrouping.parametersDigest}, which

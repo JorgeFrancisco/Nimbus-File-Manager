@@ -77,7 +77,7 @@ class SimilarityProductionPathSpike {
 
 		long approveStarted = System.nanoTime();
 		ApprovedRelations relations = new PhotoRelationBuilder(new LuminanceSsimService(), RADIUS)
-				.approve(candidates, pairs, MINIMUM, (_, _) -> {
+				.approve(candidates, PhotoRelationBuilder.pack(candidates), pairs, MINIMUM, (_, _) -> {
 				}).relations();
 		long approveNanos = System.nanoTime() - approveStarted;
 
@@ -175,7 +175,10 @@ class SimilarityProductionPathSpike {
 		return hash;
 	}
 
-	/** A reading taken after a collection, so the baseline is not last run's litter. */
+	/**
+	 * A reading taken after a collection, so the baseline is not last run's
+	 * litter.
+	 */
 	private long settle() {
 		System.gc();
 

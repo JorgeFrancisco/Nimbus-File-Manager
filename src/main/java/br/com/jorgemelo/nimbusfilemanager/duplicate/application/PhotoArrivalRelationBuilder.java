@@ -99,8 +99,8 @@ final class PhotoArrivalRelationBuilder {
 
 		byte[][] luminance = samples(parameters, ids, count, pairs);
 
-		BuiltRelations built = new PhotoRelationBuilder(luminanceSsimService, radius).approve(luminance, pairs, minimum,
-				arrived, progress);
+		BuiltRelations built = new PhotoRelationBuilder(luminanceSsimService, radius).approve(luminance, packed, pairs,
+				minimum, arrived, progress);
 
 		return new ArrivingRelations(built, Arrays.copyOf(ids, count), incorporated(ids, newcomer, count, arrived),
 				pairs.length, loaded(luminance));

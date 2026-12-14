@@ -73,6 +73,14 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 */
 	private static final int MAX_PHASH_CANDIDATE_DISTANCE = 96;
 
+	/**
+	 * How a pair the hash finds unalike is scored: without the flat background
+	 * both samples share. Named in the parameters so that a change to the rule
+	 * makes earlier relations and results stop being read, instead of being served
+	 * as answers the rule would no longer give.
+	 */
+	private static final String FLAT_BACKGROUND_RULE = "ignored-when-hash-below-threshold";
+
 	private final MediaFingerprintRepository mediaFingerprintRepository;
 	private final DuplicateGroupAssembler duplicateGroupAssembler;
 	private final LuminanceSsimService luminanceSsimService;
@@ -121,6 +129,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	private String parametersDigest(int minimumSsim) {
 		return new SimilarityParameters().with("minSimilarity", minimumSsim)
 				.with("maxPhashCandidateDistance", MAX_PHASH_CANDIDATE_DISTANCE)
+				.with("flatBackground", FLAT_BACKGROUND_RULE)
 				.with("selectionPolicy", SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST)
 				.with("exclusions", duplicateExclusionService.signature()).digest();
 	}
@@ -133,7 +142,12 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 */
 	private RelationParameters relationParameters(int minimumSsim) {
 		return new RelationParameters(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
-				MAX_PHASH_CANDIDATE_DISTANCE, minimumSsim);
+				MAX_PHASH_CANDIDATE_DISTANCE, minimumSsim, relationDigest());
+	}
+
+	/** The photo-specific half of the relation key: how SSIM is applied. */
+	static String relationDigest() {
+		return new SimilarityParameters().with("flatBackground", FLAT_BACKGROUND_RULE).digest();
 	}
 
 	@Override
@@ -159,7 +173,7 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 */
 	List<Integer> analysedThresholds() {
 		return similarityRelationRepository.findAnalysedThresholds(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2,
-				MAX_PHASH_CANDIDATE_DISTANCE, RelationParameters.NO_MEDIA_PARAMETERS);
+				MAX_PHASH_CANDIDATE_DISTANCE, relationDigest());
 	}
 
 	@Override

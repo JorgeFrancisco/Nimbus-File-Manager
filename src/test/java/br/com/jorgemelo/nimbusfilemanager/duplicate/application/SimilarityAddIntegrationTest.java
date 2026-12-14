@@ -24,7 +24,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.FingerprintAlgorithm;
-import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.RelationParameters;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
@@ -262,7 +261,7 @@ class SimilarityAddIntegrationTest {
 
 	private List<Long> covered() {
 		return relationRepository.findCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, 96, MINIMUM,
-				RelationParameters.NO_MEDIA_PARAMETERS);
+				PhotoSimilarityService.relationDigest());
 	}
 
 	private List<Long> notCovered() {
@@ -270,6 +269,6 @@ class SimilarityAddIntegrationTest {
 				FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2);
 
 		return relationRepository.findEligibleNotCovered(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2, 96, MINIMUM,
-				RelationParameters.NO_MEDIA_PARAMETERS, eligible.toArray(Long[]::new));
+				PhotoSimilarityService.relationDigest(), eligible.toArray(Long[]::new));
 	}
 }

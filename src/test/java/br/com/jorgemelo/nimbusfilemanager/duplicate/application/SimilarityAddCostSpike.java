@@ -134,7 +134,7 @@ class SimilarityAddCostSpike {
 
 		long ssimStarted = System.nanoTime();
 		int approved = new PhotoRelationBuilder(new LuminanceSsimService(), RADIUS)
-				.approve(luminance, pairs, MINIMUM, arrivals, SILENT).count();
+				.approve(luminance, hashes.packed(), pairs, MINIMUM, arrivals, SILENT).count();
 		long ssimNanos = System.nanoTime() - ssimStarted;
 
 		long comparisons = (long) arrivals * (library - arrivals) + (long) arrivals * (arrivals - 1) / 2;

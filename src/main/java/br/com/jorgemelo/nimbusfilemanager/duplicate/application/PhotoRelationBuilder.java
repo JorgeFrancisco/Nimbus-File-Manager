@@ -24,9 +24,9 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
  *
  * <p>
  * The two filters are the production ones and in the production order: distance
- * first, SSIM only inside the radius. Nothing here decides what is similar - it
- * computes the same answers earlier, so the grouping can read them instead of
- * asking for them.
+ * first, SSIM only inside the radius. Nothing here decides what is similar
+ * beyond them - it computes the same answers earlier, so the grouping can read
+ * them instead of asking for them.
  *
  * <p>
  * Only approvals are kept. A pair that fails is not stored, because the grouping
@@ -36,6 +36,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
 final class PhotoRelationBuilder {
 
 	private static final int LONGS_PER_HASH = 4;
+	private static final int HASH_BITS = LONGS_PER_HASH * Long.SIZE;
 
 	/**
 	 * How the progress bar is split between the two passes. Taken from the measured
@@ -67,9 +68,10 @@ final class PhotoRelationBuilder {
 	BuiltRelations build(List<PhotoHashRawResponse> candidates, int minimum, SimilarityProgressCallback progress) {
 		int count = candidates.size();
 
-		long[] pairs = withinRadius(pack(candidates), count, radius, progress);
+		long[] hashes = pack(candidates);
+		long[] pairs = withinRadius(hashes, count, radius, progress);
 
-		return approve(candidates, pairs, minimum, progress);
+		return approve(candidates, hashes, pairs, minimum, progress);
 	}
 
 	/**
@@ -184,7 +186,7 @@ final class PhotoRelationBuilder {
 	 * touched here for the first time, when the set of pairs that need them is
 	 * already known and small.
 	 */
-	BuiltRelations approve(List<PhotoHashRawResponse> candidates, long[] pairs, int minimum,
+	BuiltRelations approve(List<PhotoHashRawResponse> candidates, long[] hashes, long[] pairs, int minimum,
 			SimilarityProgressCallback progress) {
 		byte[][] luminance = new byte[candidates.size()][];
 
@@ -192,7 +194,7 @@ final class PhotoRelationBuilder {
 			luminance[index] = candidates.get(index).luminance();
 		}
 
-		return approve(luminance, pairs, minimum, candidates.size(), progress);
+		return approve(luminance, hashes, pairs, minimum, candidates.size(), progress);
 	}
 
 	/**
@@ -204,13 +206,21 @@ final class PhotoRelationBuilder {
 	 * need, so what it can offer is an array with holes in it - which is what a
 	 * missing sample has always looked like here.
 	 *
+	 * <p>
+	 * A pair whose hashes alone fall short of the threshold is scored without the
+	 * flat background both samples share. The hash had already seen two different
+	 * pictures, and it is the backdrop - white behind a product, the same frame
+	 * around two screens - that lifts SSIM over the line; pairs the hash already
+	 * finds alike, bursts among them, keep the plain score.
+	 *
 	 * @param luminance one sample per candidate position, {@code null} where the
 	 * sample was not loaded or does not exist
+	 * @param hashes the packed hashes, in the same positions as the samples
 	 * @param reported what the progress bar counts, which is not always the number
 	 * of candidates: an arrival is measured against the library but is working
 	 * through its arrivals
 	 */
-	BuiltRelations approve(byte[][] luminance, long[] pairs, int minimum, int reported,
+	BuiltRelations approve(byte[][] luminance, long[] hashes, long[] pairs, int minimum, int reported,
 			SimilarityProgressCallback progress) {
 		RelationAccumulator approved = new RelationAccumulator();
 
@@ -222,7 +232,9 @@ final class PhotoRelationBuilder {
 				continue;
 			}
 
-			int score = luminanceSsimService.similarityPercent(luminance[left], luminance[right]);
+			int score = hashBelowThreshold(hashes, left, right, minimum)
+					? luminanceSsimService.contentSimilarityPercent(luminance[left], luminance[right])
+					: luminanceSsimService.similarityPercent(luminance[left], luminance[right]);
 
 			if (score >= minimum) {
 				approved.approve(left, right, score);
@@ -232,6 +244,22 @@ final class PhotoRelationBuilder {
 		}
 
 		return approved.toRelations(luminance.length);
+	}
+
+	/**
+	 * Whether the share of hash bits two photos have in common is below the
+	 * threshold, compared in whole numbers so the boundary is exact.
+	 */
+	static boolean hashBelowThreshold(long[] hashes, int left, int right, int minimum) {
+		int first = left * LONGS_PER_HASH;
+		int second = right * LONGS_PER_HASH;
+		int distance = 0;
+
+		for (int word = 0; word < LONGS_PER_HASH; word++) {
+			distance += Long.bitCount(hashes[first + word] ^ hashes[second + word]);
+		}
+
+		return distance * 100 > (100 - minimum) * HASH_BITS;
 	}
 
 	/**
