@@ -53,6 +53,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const failuresTableWrap = document.getElementById('fingerprintFailuresTableWrap');
 	const failuresRows = document.getElementById('fingerprintFailuresRows');
 	let failuresLoaded = false;
+	// How long a finished deletion waits for its analysis before reloading regardless.
+	const SETTLE_FALLBACK_MILLIS = 60000;
 
 	// ---- Cross-page selection store (localStorage, per tab) --------------------
 	const selectionTab = new URLSearchParams(window.location.search).get('tab') || 'exact';
@@ -61,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	// earlier one is not carried over: its files may have left the library since.
 	const selectionScope = selectionBar && selectionBar.hasAttribute('data-selection-scope')
 		? selectionBar.dataset.selectionScope : null;
+	const analysisType = selectionBar ? selectionBar.dataset.analysisType : undefined;
 
 	function loadSelection() {
 		try {
@@ -614,6 +617,36 @@ document.addEventListener('DOMContentLoaded', () => {
 			});
 	}
 
+	// The files that left change what is similar, so the deletion sets off a new analysis
+	// of this tab. Reloading before it ends showed the old result, with the moved files
+	// marked as gone and a "calculating" panel, until somebody reloaded again. So the page
+	// waits for the shared activity poll to report neither the deletion nor the analysis
+	// still running - queued counts as running - and reloads then. The exact tab has no
+	// analysis to wait for, and a poll that never answers falls back to reloading anyway.
+	function reloadWhenSettled() {
+		if (!analysisType) {
+			window.setTimeout(() => window.location.reload(), 1200);
+			return;
+		}
+
+		let reloaded = false;
+		const reload = () => {
+			if (!reloaded) {
+				reloaded = true;
+				window.location.reload();
+			}
+		};
+
+		document.addEventListener('nimbus-file-manager:activity', (event) => {
+			const running = activeTypes(event.detail);
+
+			if (!running.includes(analysisType) && !running.includes('DEDUP_DELETE')) {
+				reload();
+			}
+		});
+		window.setTimeout(reload, SETTLE_FALLBACK_MILLIS);
+	}
+
 	// The server's sentence on why some files were not moved, in a dialog: a status line
 	// reading "0 moved" is read as success. Closing it runs whatever comes next.
 	function showDeleteNotice(notice, onClose) {
@@ -650,12 +683,17 @@ document.addEventListener('DOMContentLoaded', () => {
 			forgetDeleted(ids);
 			removeDeletedRows(ids);
 			updateSummary();
-			setDeleteStatus(t('js.duplicates.moved', result.moved), false);
+
+			if (analysisType) {
+				setDeleteStatus(t('js.duplicates.movedRefreshing', result.moved), false);
+			} else {
+				setDeleteStatus(t('js.duplicates.moved', result.moved), false);
+			}
 
 			if (notice) {
-				showDeleteNotice(notice, () => window.location.reload());
+				showDeleteNotice(notice, reloadWhenSettled);
 			} else {
-				window.setTimeout(() => window.location.reload(), 1200);
+				reloadWhenSettled();
 			}
 
 			return;
@@ -770,29 +808,29 @@ document.addEventListener('DOMContentLoaded', () => {
 	// which on a large library is seconds of server work per cycle, and stacked with
 	// whatever else was running. The backend still decides what is running; this only
 	// shows or hides markup the server already sent.
+	// Every active execution, not only the one the banner draws: the snapshot names a
+	// primary and lists the rest, and an inventory can be the one it is not drawing.
+	function activeTypes(snapshot) {
+		const activities = [];
+
+		if (snapshot && snapshot.primary) {
+			activities.push(snapshot.primary);
+		}
+
+		if (snapshot && snapshot.others) {
+			activities.push(...snapshot.others);
+		}
+
+		return activities.map((activity) => activity.executionType);
+	}
+
 	function bindActivityPanels() {
 		const panels = Array.from(document.querySelectorAll('[data-activity-watch]'));
+		let panelReloaded = false;
 
 		if (!panels.length) {
 			return;
 		}
-
-		// Every active execution, not only the one the banner draws: the snapshot names
-		// a primary and lists the rest, and an inventory can be the one it is not
-		// drawing.
-		const activeTypes = (snapshot) => {
-			const activities = [];
-
-			if (snapshot && snapshot.primary) {
-				activities.push(snapshot.primary);
-			}
-
-			if (snapshot && snapshot.others) {
-				activities.push(...snapshot.others);
-			}
-
-			return activities.map((activity) => activity.executionType);
-		};
 
 		document.addEventListener('nimbus-file-manager:activity', (event) => {
 			const running = activeTypes(event.detail);
@@ -807,12 +845,11 @@ document.addEventListener('DOMContentLoaded', () => {
 					return;
 				}
 
-				// The analysis produced groups, and those are rendered by the server. The
-				// screen says so and offers the way there; it does not navigate on its own.
-				const announcement = panel.querySelector('[data-activity-idle-announcement]');
-
-				if (announcement) {
-					announcement.hidden = false;
+				// The analysis produced groups, and those are rendered by the server, so the
+				// page is loaded once to show them.
+				if (panel.dataset.activityOnIdle === 'reload' && !panelReloaded) {
+					panelReloaded = true;
+					window.location.reload();
 				}
 			});
 		});

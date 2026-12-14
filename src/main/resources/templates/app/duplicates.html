@@ -95,16 +95,15 @@
 	<!-- Similar grouping runs in the background. This panel watches the activity poll the whole app
 	     already runs - it used to re-fetch this entire page every 3 seconds, which on a large library
 	     costs seconds of server work per cycle and stacks with itself. When the analysis leaves the
-	     queue the page is loaded once, because the groups it produced are what has to appear. -->
+	     queue the page is loaded once, on its own, because the groups it produced are what has to
+	     appear: offering a link instead left the old result on screen until somebody clicked. -->
 	<section class="panel section" id="similarityProgressRegion"
 			th:if="${similarityComputing}" role="status"
 			th:attr="data-activity-watch=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : 'SIMILARITY_PHOTO'"
-			data-activity-on-idle="announce">
+			data-activity-on-idle="reload">
 		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.calculatingVideos} : #{duplicates.similarity.calculating}">Calculando fotos semelhantes…</h2>
 		<p class="muted" th:text="#{duplicates.similarity.calculating.description}">A análise roda no worker, em segundo plano.</p>
 		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}">0 arquivo(s) elegível(is).</p>
-		<p data-activity-idle-announcement hidden><a class="button secondary" th:href="@{''}"
-				th:text="#{duplicates.similarity.finished}">Análise concluída - ver resultados</a></p>
 	</section>
 
 	<!-- Nothing published for these parameters yet. The screen never computes: it asks for the
@@ -192,7 +191,8 @@
 				</colgroup>
 				<thead><tr><th></th><th th:text="#{quarantine.col.file}">Arquivo</th><th th:text="#{duplicates.folder}">Pasta</th><th th:text="#{common.size}">Tamanho</th><th th:text="#{duplicates.resolution}">Resolução</th><th th:text="#{common.date}">Data</th><th th:text="#{files.modified}">Modificado</th></tr></thead>
 				<tbody>
-				<tr th:each="file : ${group.files()}" th:classappend="${file.keep()} ? 'keep-row'">
+				<tr th:each="file : ${group.files()}"
+						th:classappend="${(file.keep() ? 'keep-row' : '') + (file.actionable() ? '' : ' gone-row')}">
 					<td>
 						<div class="duplicate-selection-cell">
 							<span class="badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
@@ -209,10 +209,13 @@
 							</button>
 							</th:block>
 							<!-- Left the library after this analysis: shown as part of the group it was
-							     found in, never offered for an action. -->
-							<span th:unless="${file.actionable()}" class="badge muted js-gone-member"
-									th:attr="data-file-id=${file.id()}" th:title="#{duplicates.member.gone.title}"
-									th:text="#{duplicates.member.gone}">Fora da biblioteca</span>
+							     found in, never offered for an action. An icon in the place of the two
+							     controls, so the fixed column keeps its width; the sentence is its title. -->
+							<span th:unless="${file.actionable()}" class="gone-marker js-gone-member" role="img"
+									th:attr="data-file-id=${file.id()},aria-label=#{duplicates.member.gone}"
+									th:title="#{duplicates.member.gone.title}">
+								<i class="bi bi-archive" aria-hidden="true"></i>
+							</span>
 						</div>
 					</td>
 					<td>
@@ -262,7 +265,8 @@
 
 		<!-- Icon views: small/large/xlarge tile grid, mirrors the Arquivos explorer. -->
 		<div th:unless="${view == 'details'}" th:class="|explorer-icons ${view}|">
-			<div class="explorer-tile" th:each="file : ${group.files()}" th:classappend="${file.keep()} ? 'keep'">
+			<div class="explorer-tile" th:each="file : ${group.files()}"
+					th:classappend="${(file.keep() ? 'keep' : '') + (file.actionable() ? '' : ' gone')}">
 				<span class="badge tile-badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
 						th:classappend="${h == 'ORIGINAL' or h == 'BEST_IN_GROUP'} ? 'ok' : (${h == 'REVIEW_NO_CLEAR_ORIGINAL'} ? 'warn' : 'muted')"
 						th:text="${h == 'ORIGINAL'} ? '📷' : (${h == 'BEST_IN_GROUP'} ? '✅' : (${h == 'WHATSAPP_COPY'} ? '📱' : (${h == 'EDITED_COPY'} ? '🎨' : (${h == 'DERIVATIVE' or h == 'IDENTICAL_COPY'} ? '🗑' : '❓'))))">•</span>
@@ -276,9 +280,11 @@
 					<i class="bi bi-eye-slash" aria-hidden="true"></i>
 				</button>
 				</th:block>
-				<span th:unless="${file.actionable()}" class="badge muted tile-checkbox js-gone-member"
-						th:attr="data-file-id=${file.id()}" th:title="#{duplicates.member.gone.title}"
-						th:text="#{duplicates.member.gone}">Fora da biblioteca</span>
+				<span th:unless="${file.actionable()}" class="gone-marker tile-checkbox js-gone-member" role="img"
+						th:attr="data-file-id=${file.id()},aria-label=#{duplicates.member.gone}"
+						th:title="#{duplicates.member.gone.title}">
+					<i class="bi bi-archive" aria-hidden="true"></i>
+				</span>
 				<a th:if="${file.image() or file.video()}" href="#" class="media-preview-link"
 						th:classappend="${file.video()} ? 'js-lightbox-video' : 'js-lightbox-image'"
 						th:attr="data-public-id=${file.id()},data-name=${file.fileName()}"
@@ -309,9 +315,11 @@
 
 	<!-- data-selection-scope names the published analysis on the similarity tabs: a
 	     selection stored against another one is dropped, because what it marked may no
-	     longer be a duplicate or still be in the library. The exact tab has none. -->
+	     longer be a duplicate or still be in the library. The exact tab has none.
+	     data-analysis-type is the analysis a deletion here sets off: the page waits for it
+	     before reloading, so what it shows next is the new result and not the old one. -->
 	<div class="panel section selection-bar" id="selectionBar"
-			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope}">
+			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope},data-analysis-type=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : (${activeTab == 'similar'} ? 'SIMILARITY_PHOTO' : null)">
 		<span><strong id="selectionCount">0</strong> <span th:text="#{duplicates.selection.files}">arquivo(s) selecionado(s) -</span> <strong id="selectionSize">0 B</strong> <span class="muted" th:text="#{duplicates.selection.scope}">(nas páginas que você abriu)</span></span>
 		<div class="selection-actions">
 			<span id="deleteStatus" class="muted" role="status" hidden></span>

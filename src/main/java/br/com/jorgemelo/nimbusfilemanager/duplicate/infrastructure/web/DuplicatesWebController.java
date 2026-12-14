@@ -93,7 +93,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.enums.Kind;
 @Controller
 public class DuplicatesWebController extends LocalizedComponent {
 
-	private static final List<Integer> PAGE_SIZES = List.of(50, 100, 200);
+	private static final List<Integer> PAGE_SIZES = List.of(50, 100, 200, 500, 1000);
 	private static final int DEFAULT_PAGE_SIZE = 50;
 	private static final Set<String> VIEW_MODES = Set.of("details", "small", "large", "xlarge");
 	private static final String DEFAULT_TAB = "exact";

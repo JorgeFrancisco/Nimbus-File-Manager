@@ -67,6 +67,27 @@ class DuplicatesWebControllerCoverageTest {
 	/** When the file was last written to, which is a moment on the timeline. */
 	private static final Instant WRITTEN_AT = Instant.parse("2026-07-15T12:00:00Z");
 
+	/**
+	 * The largest page offered is accepted and listed, and one past it falls back
+	 * to the default rather than being read as asked.
+	 */
+	@Test
+	void offersAndAcceptsPagesOfUpToAThousandGroups() throws Exception {
+		Fixture fixture = new Fixture();
+		MockMvc mockMvc = MockMvcBuilders.standaloneSetup(fixture.controller())
+				.setViewResolvers(new InternalResourceViewResolver()).build();
+
+		Map<String, Object> largest = mockMvc.perform(get("/app/duplicates").param("size", "1000"))
+				.andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+		Map<String, Object> pastIt = mockMvc.perform(get("/app/duplicates").param("size", "1001"))
+				.andExpect(status().isOk()).andReturn().getModelAndView().getModel();
+
+		Assertions.assertThat(largest).containsEntry("pageSize", 1000);
+		Assertions.assertThat(largest.get("pageSizes")).asInstanceOf(InstanceOfAssertFactories.iterable(Integer.class))
+				.containsExactly(50, 100, 200, 500, 1000);
+		Assertions.assertThat(pastIt).containsEntry("pageSize", 50);
+	}
+
 	@Test
 	void duplicatesBindsQueryParamsIncludingTheRepeatedTypesListThroughRealHttp() throws Exception {
 		Fixture fixture = new Fixture();
@@ -422,7 +443,8 @@ class DuplicatesWebControllerCoverageTest {
 		fixture.controller().duplicates(new DuplicatesViewRequest("exact", 0, 70, "details", null, null), null, model);
 
 		Assertions.assertThat(model.get("deletionBlockedMessage")).asString().isEqualTo(
-				"Uma conversão está em andamento e usa a pasta de quarentena. A exclusão fica bloqueada até ela terminar.");
+				"Uma conversão está em andamento e usa a pasta de quarentena. "
+						+ "A exclusão fica bloqueada até ela terminar.");
 	}
 
 	/** No quarantine to move files into is said up front the same way. */

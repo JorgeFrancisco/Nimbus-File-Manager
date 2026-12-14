@@ -262,6 +262,27 @@
 	background: var(--bg-subtle);
 }
 
+/* A member that left the library after the analysis: kept in its group, faded, and
+   marked by an icon the size of the controls it replaces, so the fixed selection
+   column never overflows into the file name. */
+.gone-row td,
+.explorer-tile.gone {
+	opacity: 0.55;
+}
+
+.gone-marker {
+	align-items: center;
+	border: 1px dashed var(--line);
+	border-radius: 6px;
+	box-sizing: border-box;
+	color: var(--muted);
+	display: inline-flex;
+	flex: 0 0 auto;
+	height: 26px;
+	justify-content: center;
+	width: 26px;
+}
+
 /* Each duplicate group renders its own table. A fixed shared column grid prevents the browser
  * from shifting columns according to the longest badge, file name or path in each group. */
 .duplicate-details-table {

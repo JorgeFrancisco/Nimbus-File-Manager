@@ -151,8 +151,9 @@ class DuplicatesTemplateTest {
 
 		assertThat(html).contains("<th:block th:if=\"${file.actionable()}\">",
 				"class=\"secondary small js-select-folder\" th:if=\"${file.actionable()}\"",
-				"th:unless=\"${file.actionable()}\" class=\"badge muted js-gone-member\"",
-				"th:unless=\"${file.actionable()}\" class=\"badge muted tile-checkbox js-gone-member\"");
+				"th:unless=\"${file.actionable()}\" class=\"gone-marker js-gone-member\"",
+				"th:unless=\"${file.actionable()}\" class=\"gone-marker tile-checkbox js-gone-member\"",
+				"(file.actionable() ? '' : ' gone-row')");
 		assertThat(html.split("<th:block th:if=\"\\$\\{file.actionable\\(\\)\\}\">", -1)).hasSize(3);
 
 		assertThat(javascript).contains("document.querySelectorAll('.js-gone-member').forEach((member) => {",
@@ -192,6 +193,25 @@ class DuplicatesTemplateTest {
 				"<form th:if=\"${phashRetryable > 0}\" th:action=\"@{${retryAction}}\" method=\"post\">",
 				"#{duplicates.fingerprint.leftOut.videos(${phashLeftOut})}")
 				.doesNotContain("<form th:if=\"${phashFailed> 0}\"");
+	}
+
+	/**
+	 * The new result appears without anybody reloading: the calculating panel
+	 * loads the page once its analysis ends, and a deletion waits for the
+	 * analysis it set off instead of reloading into the old result.
+	 */
+	@Test
+	void theNewResultAppearsWithoutAManualReload() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
+
+		assertThat(html).contains("data-activity-on-idle=\"reload\"",
+				"data-analysis-type=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO'")
+				.doesNotContain("data-activity-idle-announcement");
+
+		assertThat(javascript).contains("panel.dataset.activityOnIdle === 'reload' && !panelReloaded",
+				"if (!running.includes(analysisType) && !running.includes('DEDUP_DELETE')) {",
+				"window.setTimeout(reload, SETTLE_FALLBACK_MILLIS);");
 	}
 
 	@Test
