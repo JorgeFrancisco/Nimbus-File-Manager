@@ -75,6 +75,16 @@ public class DuplicateFolderMark {
 	 * Windows names them.
 	 */
 	private static String folderKey(String folder) {
-		return folder == null ? "" : folder.replaceAll("[\\\\/]+$", "").toLowerCase(Locale.ROOT);
+		if (folder == null) {
+			return "";
+		}
+
+		int end = folder.length();
+
+		while (end > 0 && (folder.charAt(end - 1) == '/' || folder.charAt(end - 1) == '\\')) {
+			end--;
+		}
+
+		return folder.substring(0, end).toLowerCase(Locale.ROOT);
 	}
 }

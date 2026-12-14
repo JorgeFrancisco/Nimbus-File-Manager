@@ -102,6 +102,31 @@ class UpdateSettingsModelTest {
 		Assertions.assertThat(failed.getAttribute("updateRestarting")).isEqualTo(false);
 	}
 
+	/**
+	 * A download whose size is known reads in percent; the check that follows it
+	 * has words of its own.
+	 */
+	@Test
+	void wordsAKnownDownloadInPercentAndTheVerification() {
+		when(updateCheckService.available()).thenReturn(Optional.empty());
+
+		UpdateInstallProgress progress = new UpdateInstallProgress();
+
+		progress.start();
+		progress.startDownload(200);
+		progress.addDownloadedBytes(100);
+
+		Model downloading = render(progress);
+
+		progress.verifying();
+
+		Model verifying = render(progress);
+
+		Assertions.assertThat((String) downloading.getAttribute("updatePhaseLabel")).contains("50");
+		Assertions.assertThat(verifying.getAttribute("updatePhaseLabel")).isNotNull()
+				.isNotEqualTo(downloading.getAttribute("updatePhaseLabel"));
+	}
+
 	private Model render(UpdateInstallProgress progress) {
 		Model model = new ConcurrentModel();
 

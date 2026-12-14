@@ -19,7 +19,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncRunner;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
+import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.web.ExecutionRetentionSettingsAdvice;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.web.MetadataRebuildSettingsAdvice;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.OrganizationPreviewExportService;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.OrganizationService;
@@ -31,14 +31,16 @@ import br.com.jorgemelo.nimbusfilemanager.security.application.LogoutAwareAccess
 import br.com.jorgemelo.nimbusfilemanager.security.application.OAuth2LoginSuccessHandler;
 import br.com.jorgemelo.nimbusfilemanager.security.application.TwoFactorAuthenticationSuccessHandler;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.repository.AppUserRepository;
-import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.AppViewModelAdvice;
+import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 
 @WebMvcTest(controllers = OrganizationController.class,
 		properties = "nimbus-file-manager.security.google-login-enabled=false",
 		excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = { WebMvcConfig.class,
-				LocaleConfig.class, AppViewModelAdvice.class, MetadataRebuildSettingsAdvice.class }))
+				LocaleConfig.class, AppViewModelAdvice.class, MetadataRebuildSettingsAdvice.class,
+				ExecutionRetentionSettingsAdvice.class }))
 // The real LogoutAwareAccessDeniedHandler (no dependencies) is imported
 // alongside SecurityConfig so the slice context loads and access-denied still
 // yields a real 403 (a mock handler would swallow it and break the isForbidden

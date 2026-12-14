@@ -9,6 +9,8 @@ import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.ByteRange;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.MediaDetails;
@@ -163,6 +165,25 @@ class MediaContentServiceTest {
 		Assertions.assertThat(resolved.labels().duration()).isEqualTo("1:02:05");
 		Assertions.assertThat(resolved.labels().locationConfidenceReason()).contains("município");
 		Assertions.assertThat(resolved.labels().awaitsLocation()).as("the GPS has a place").isFalse();
+	}
+
+	/** Every confidence level explains itself, and a missing one says nothing. */
+	@ParameterizedTest
+	@CsvSource(nullValues = "null", value = { "HIGH,alta precisão", "MEDIUM,estado", "LOW,aproximada",
+			"VERY_LOW,Não foi possível", "' ',null" })
+	void eachConfidenceLevelHasItsOwnReason(String level, String reason) {
+		MediaDetails raw = new MediaDetails(id, "f.jpg", FileType.PHOTO, null, null, null, null, null, null, null,
+				null, -23.5, -46.6, null, null, null, "São Paulo", null, null, level, null, null, null);
+
+		when(repository.findDetails(id)).thenReturn(Optional.of(raw));
+
+		String resolved = service.findDetails(id).orElseThrow().labels().locationConfidenceReason();
+
+		if (reason == null) {
+			Assertions.assertThat(resolved).isNull();
+		} else {
+			Assertions.assertThat(resolved).contains(reason);
+		}
 	}
 
 	/** GPS with no place is what the timeline points at when geo is missing. */

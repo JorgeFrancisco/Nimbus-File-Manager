@@ -1756,8 +1756,8 @@ Run unit/integration tests with JaCoCo:
 Most recent clean local build (PostgreSQL, on Linux):
 
 ```text
-Tests:       4521 run, 0 failures, 0 errors, 17 skipped
-JaCoCo:      98.54% instruction, 93.00% branch, 97.90% line, 99.12% method, 99.84% class
+Tests:       4635 run, 0 failures, 0 errors, 17 skipped
+JaCoCo:      98.56% instruction, 93.17% branch, 97.92% line, 99.11% method, 99.84% class
 ```
 
 **These numbers assume a complete test environment.** They are comparable only when every

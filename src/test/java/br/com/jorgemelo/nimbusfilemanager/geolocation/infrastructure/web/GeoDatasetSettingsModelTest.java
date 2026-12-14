@@ -1,5 +1,6 @@
 package br.com.jorgemelo.nimbusfilemanager.geolocation.infrastructure.web;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -78,6 +79,36 @@ class GeoDatasetSettingsModelTest {
 		Assertions.assertThat(idle.get("geoRebuildScopes")).isEqualTo(List.of(
 				new ChoiceOption("PENDING", "Apenas pendentes"), new ChoiceOption("LOW_CONFIDENCE", "Baixa confiança"),
 				new ChoiceOption("ALL", "Todas")));
+	}
+
+	/**
+	 * An installed dataset can be used once nothing else holds it - and an import
+	 * or an inventory holds it as much as a rebuild does.
+	 */
+	@Test
+	void offersAnInstalledDatasetOnlyWhileNoImportOrInventoryRuns() {
+		when(offlineGeoDataset.status()).thenReturn(
+				new OfflineGeoDatasetStatus(true, "2026-08-16", 10, 100, null, "C:/geo", "geoBoundaries", "CC BY"));
+
+		ExtendedModelMap idle = new ExtendedModelMap();
+		ExtendedModelMap importing = new ExtendedModelMap();
+		ExtendedModelMap inventory = new ExtendedModelMap();
+
+		model.addTo(idle, authentication);
+
+		when(geoRunReader.importRunning()).thenReturn(true);
+
+		model.addTo(importing, authentication);
+
+		when(geoRunReader.importRunning()).thenReturn(false);
+		when(executionRepository.existsByExecutionTypeAndStatusIn(any(), any())).thenReturn(true);
+
+		model.addTo(inventory, authentication);
+
+		Assertions.assertThat(idle).containsEntry("geoCanChange", true).containsEntry("geoCanUseDataset", true);
+		Assertions.assertThat(importing).containsEntry("geoCanChange", false).containsEntry("geoCanUseDataset", false);
+		Assertions.assertThat(inventory).containsEntry("geoCanChange", false)
+				.containsEntry("geoCanUseDataset", false);
 	}
 
 	@Test
