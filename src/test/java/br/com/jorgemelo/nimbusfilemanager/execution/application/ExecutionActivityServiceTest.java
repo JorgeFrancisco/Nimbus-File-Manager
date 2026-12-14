@@ -311,6 +311,8 @@ class ExecutionActivityServiceTest {
 	 */
 	@Test
 	void workThatWasAskedToStopIsStillRunningAndSaysSo() {
+		LocaleContextHolder.setLocale(PT_BR);
+
 		Execution execution = execution(ExecutionType.CONVERSION, ExecutionStatus.RUNNING, 0, NOON);
 
 		execution.setCancelRequested(true);
