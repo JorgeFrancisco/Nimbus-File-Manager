@@ -12,7 +12,7 @@ public record ExecutionResponse(UUID executionId, String executionType, String s
 		Double percentComplete, Integer currentItemPercent, EtaEstimate eta, String message,
 		Boolean executeFlag, String statusLabel,
 		Boolean finished, String typeLabel, String triggerLabel, String startedAtLabel, String finishedAtLabel,
-		String progressTitle) {
+		String progressTitle, Boolean succeeded, String statusTone) {
 
 	public ExecutionResponse(UUID executionId, String executionType, String status, LocalDateTime startedAt,
 			LocalDateTime finishedAt, String sourcePath, String targetPath, Integer filesFound, Integer filesAnalyzed,
@@ -20,7 +20,8 @@ public record ExecutionResponse(UUID executionId, String executionType, String s
 			Double percentComplete, String message, Boolean executeFlag) {
 		this(executionId, executionType, status, null, startedAt, finishedAt, sourcePath, targetPath, filesFound,
 				filesAnalyzed, cacheHits, filesMoved, simulatedFiles, errors, totalExpected, percentComplete, null,
-				EtaEstimate.notApplicable(), message, executeFlag, null, null, null, null, null, null, null);
+				EtaEstimate.notApplicable(), message, executeFlag, null, null, null, null, null, null, null, null,
+				null);
 	}
 
 	public ExecutionResponse(Long executionId, String executionType, String status, LocalDateTime startedAt,
@@ -30,6 +31,6 @@ public record ExecutionResponse(UUID executionId, String executionType, String s
 		this(UuidV7.fromLegacy(executionId), executionType, status, null, startedAt, finishedAt, sourcePath, targetPath,
 				filesFound, filesAnalyzed, cacheHits, filesMoved, simulatedFiles, errors, totalExpected,
 				percentComplete, null, EtaEstimate.notApplicable(), message, executeFlag, null, null, null, null, null,
-				null, null);
+				null, null, null, null);
 	}
 }

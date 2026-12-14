@@ -57,7 +57,8 @@ public class ExecutionMapper extends LocalizedComponent {
 				execution.getExecuteFlag(),
 				executionLabels.status(status), status.isTerminal(), executionLabels.type(execution.getExecutionType()),
 				triggerLabel(execution.getTriggerEvent()), DateTimeFormatUtils.human(execution.getStartedAt()),
-				DateTimeFormatUtils.human(execution.getFinishedAt()), progressTitle(status));
+				DateTimeFormatUtils.human(execution.getFinishedAt()), progressTitle(status),
+				status == ExecutionStatus.FINISHED, executionLabels.statusTone(status));
 	}
 
 	/**

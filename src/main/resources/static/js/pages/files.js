@@ -304,7 +304,13 @@
 				host: host,
 				path: host.dataset.entryPath,
 				name: host.dataset.entryName,
-				directory: host.dataset.entryDirectory === "true"
+				directory: host.dataset.entryDirectory === "true",
+				countsContents: host.dataset.countsContents === "true",
+				allowed: {
+					download: host.dataset.canDownload === "true",
+					rename: host.dataset.canRename === "true",
+					delete: host.dataset.canDelete === "true"
+				}
 			};
 		}
 
@@ -315,17 +321,10 @@
 		function openMenu(entry, x, y) {
 			current = entry;
 
-			var root = document.getElementById("explorerRoot");
-			var alreadyHere = folderOf(entry.path) === (root ? root.dataset.path : "");
-
+			// Which actions an entry allows is the backend's call; an action it says
+			// nothing about is always offered.
 			menu.querySelectorAll("[data-action]").forEach(function (item) {
-				var action = item.dataset.action;
-
-				// Downloading a folder means nothing, and every listed entry already lives in
-				// the folder on screen - offering to go there would reload the same listing and
-				// read as a broken action.
-				item.hidden = (action === "download" && entry.directory)
-						|| (action === "openFolder" && (entry.directory || alreadyHere));
+				item.hidden = entry.allowed[item.dataset.action] === false;
 			});
 
 			menu.hidden = false;
@@ -489,7 +488,7 @@
 							return;
 						}
 
-						if (execution.status !== "FINISHED") {
+						if (!execution.succeeded) {
 							window.alert(execution.message);
 						}
 
@@ -501,10 +500,6 @@
 
 	function failed() {
 		window.alert(t("js.files.actionFailed"));
-	}
-
-	function folderOf(path) {
-		return path.substring(0, Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/")));
 	}
 
 	/**
@@ -532,8 +527,6 @@
 	function runAction(action, entry) {
 		if (action === "open") {
 			openEntry(entry);
-		} else if (action === "openFolder") {
-			browseTo(folderOf(entry.path));
 		} else if (action === "download") {
 			window.location.href = "/app/files/preview?path=" + encodeURIComponent(entry.path);
 		} else if (action === "copyPath") {
@@ -624,7 +617,7 @@
 
 			// Erasing a folder takes everything under it, so the amount at stake is stated
 			// in a second dialog before the button that cannot be undone.
-			if (entry.directory) {
+			if (entry.countsContents) {
 				confirmFolderDeletion(entry);
 			} else {
 				deleteForGood(entry);

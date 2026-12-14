@@ -23,6 +23,62 @@ class FileExplorerEntryTest {
 		assertEntry(null, false, false, "bi-file-earmark-fill generic", "filetype.generic");
 	}
 
+	@Test
+	void aFileOnDiskOffersEveryAction() {
+		FileExplorerEntry file = entry("JPG", false, false, true);
+
+		Assertions.assertThat(file.canDownload()).isTrue();
+		Assertions.assertThat(file.canRename()).isTrue();
+		Assertions.assertThat(file.canDelete()).isTrue();
+		Assertions.assertThat(file.countsContentsBeforeDeleting()).isFalse();
+	}
+
+	@Test
+	void aFolderHasNothingToDownloadAndCountsWhatADeletionTakes() {
+		FileExplorerEntry folder = entry("FOLDER", true, false, false);
+
+		Assertions.assertThat(folder.canDownload()).isFalse();
+		Assertions.assertThat(folder.canRename()).isTrue();
+		Assertions.assertThat(folder.countsContentsBeforeDeleting()).isTrue();
+	}
+
+	/** Only the catalog record is left, and the reconcile takes care of it. */
+	@Test
+	void aMissingFileOffersNothingThatTouchesTheDisk() {
+		FileExplorerEntry missing = entry("PHOTO", false, true, true);
+
+		Assertions.assertThat(missing.canDownload()).isFalse();
+		Assertions.assertThat(missing.canRename()).isFalse();
+		Assertions.assertThat(missing.canDelete()).isFalse();
+	}
+
+	@Test
+	void theStateComesWithItsTone() {
+		Assertions.assertThat(entry("JPG", false, false, true).statusKey()).isEqualTo("files.status.cataloged");
+		Assertions.assertThat(entry("JPG", false, false, true).statusTone()).isEqualTo("ok");
+		Assertions.assertThat(entry("JPG", false, false, false).statusKey()).isEqualTo("files.status.notCataloged");
+		Assertions.assertThat(entry("JPG", false, false, false).statusTone()).isEqualTo("warn");
+		Assertions.assertThat(entry("PHOTO", false, true, true).statusKey()).isEqualTo("files.status.missing");
+		Assertions.assertThat(entry("PHOTO", false, true, true).statusTone()).isEqualTo("warn");
+		Assertions.assertThat(entry("FOLDER", true, false, false).statusKey()).isNull();
+	}
+
+	/**
+	 * A known type reads as a name; one the application has no name for keeps its
+	 * extension, which says more than "file".
+	 */
+	@Test
+	void theTypeReadsAsANameWhenThereIsOne() {
+		Assertions.assertThat(entry("PHOTO", false, true, true).typeLabelKey()).isEqualTo("filetype.image");
+		Assertions.assertThat(entry("FOLDER", true, false, false).typeLabelKey()).isEqualTo("filetype.folder");
+		Assertions.assertThat(entry("PSD", false, false, false).typeLabelKey()).isNull();
+	}
+
+	private FileExplorerEntry entry(String type, boolean directory, boolean missing, boolean registered) {
+		return new FileExplorerEntry("name", "path", directory, missing, registered, type, false, false, false, false,
+				false, null, null, null, null, null, null);
+	}
+
 	private void assertEntry(String type, boolean directory, boolean missing, String icon, String labelKey) {
 		FileExplorerEntry entry = new FileExplorerEntry("name", "path", directory, missing, false, type, false, false,
 				false, false, false, null, null, null, null, null, null);

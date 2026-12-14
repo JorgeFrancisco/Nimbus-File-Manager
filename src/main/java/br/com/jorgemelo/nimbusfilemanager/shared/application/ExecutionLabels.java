@@ -62,6 +62,20 @@ public class ExecutionLabels extends LocalizedComponent {
 		};
 	}
 
+	/**
+	 * The badge tone of a status, decided once for every screen. Each screen used
+	 * to map it on its own, and a cancelled run read as an error on one, as
+	 * nothing on another and as information on a third.
+	 */
+	public String statusTone(ExecutionStatus status) {
+		return switch (status) {
+		case FINISHED -> "ok";
+		case FINISHED_WITH_ERRORS, INTERRUPTED, REJECTED -> "warn";
+		case PENDING, RUNNING, CANCELLED -> "info";
+		case ERROR -> "error";
+		};
+	}
+
 	private String phase(ExecutionPhaseType phase) {
 		return switch (phase) {
 		case SCAN_COUNT -> message("enum.executionPhaseType.SCAN_COUNT");

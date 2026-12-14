@@ -72,6 +72,22 @@ class ExecutionMapperTest {
 
 		assertThat(response.statusLabel()).isEqualTo("Concluído");
 		assertThat(response.finished()).isTrue();
+		assertThat(response.succeeded()).isTrue();
+		assertThat(response.statusTone()).isEqualTo("ok");
+	}
+
+	/**
+	 * Over is not the same as successful: a run that ended with errors is
+	 * finished, and the screen must still tell the user what went wrong.
+	 */
+	@Test
+	void aRunThatEndedWithErrorsIsFinishedButNotSuccessful() {
+		ExecutionResponse response = mapper().toResponse(
+				execution(ExecutionStatus.FINISHED_WITH_ERRORS, ExecutionMessages.INVENTORY_COMPLETED, null));
+
+		assertThat(response.finished()).isTrue();
+		assertThat(response.succeeded()).isFalse();
+		assertThat(response.statusTone()).isEqualTo("warn");
 	}
 
 	@Test

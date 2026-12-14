@@ -103,7 +103,9 @@
 			<tbody id="explorerRows" th:fragment="rows">
 			<tr th:each="item : ${explorer.entries()}" th:classappend="${item.missing()} ? 'missing'"
 					th:data-entry-path="${item.path()}" th:data-entry-name="${item.name()}"
-					th:data-entry-directory="${item.directory()}">
+					th:data-entry-directory="${item.directory()}" th:data-can-download="${item.canDownload()}"
+					th:data-can-rename="${item.canRename()}" th:data-can-delete="${item.canDelete()}"
+					th:data-counts-contents="${item.countsContentsBeforeDeleting()}">
 				<td class="media-cell" th:title="${item.path()}">
 					<a th:if="${item.directory()}" class="media-card-open"
 							th:href="@{/app/files(path=${item.path()}, view=${explorer.viewMode()}, size=${explorer.size()}, sort=${sort})}">
@@ -116,14 +118,13 @@
 						<th:block th:replace="~{fragments/media-cards :: card(${item}, 320)}"></th:block>
 					</th:block>
 				</td>
-				<td th:text="${item.fileType()}"></td>
+				<td th:text="${item.typeLabelKey() != null ? #messages.msg(item.typeLabelKey()) : item.fileType()}"></td>
 				<td th:text="${item.sizeBytes() == null ? '-' : item.sizeBytes()}"></td>
 				<td th:text="${item.modifiedAtLabel()}"></td>
 				<td>
-					<span class="badge warn" th:if="${item.missing()}" th:text="#{files.status.missing}"></span>
-					<span class="badge ok" th:if="${!item.missing() and !item.directory() and item.registered()}" th:text="#{files.status.cataloged}"></span>
-					<span class="badge warn" th:if="${!item.missing() and !item.directory() and !item.registered()}" th:text="#{files.status.notCataloged}"></span>
-					<span class="muted" th:if="${!item.missing() and item.directory()}">-</span>
+					<span class="badge" th:if="${item.statusKey() != null}" th:classappend="${item.statusTone()}"
+							th:text="${#messages.msg(item.statusKey())}"></span>
+					<span class="muted" th:if="${item.statusKey() == null}">-</span>
 				</td>
 			</tr>
 			</tbody>
@@ -142,12 +143,13 @@
 				th:with="thumbWidth=${explorer.viewMode() == 'xlarge' or explorer.viewMode() == 'large' ? 640 : 320}">
 			<div class="media-tile" th:each="item : ${explorer.entries()}" th:classappend="${item.missing()} ? 'missing'"
 					th:data-entry-path="${item.path()}" th:data-entry-name="${item.name()}"
-					th:data-entry-directory="${item.directory()}">
+					th:data-entry-directory="${item.directory()}" th:data-can-download="${item.canDownload()}"
+					th:data-can-rename="${item.canRename()}" th:data-can-delete="${item.canDelete()}"
+					th:data-counts-contents="${item.countsContentsBeforeDeleting()}">
 				<button type="button" class="tile-menu-open" th:title="#{files.menu.title}"
 						th:aria-label="#{files.menu.title}"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
-				<span th:if="${!item.missing() and !item.directory()}" class="inventory-dot"
-						th:classappend="${item.registered()} ? 'ok' : 'warn'"
-						th:title="${item.registered()} ? #{files.status.cataloged} : #{files.status.notCataloged}"></span>
+				<span th:if="${item.statusKey() != null and !item.missing()}" class="inventory-dot"
+						th:classappend="${item.statusTone()}" th:title="${#messages.msg(item.statusKey())}"></span>
 				<a th:if="${item.directory()}" class="media-card-open"
 						th:href="@{/app/files(path=${item.path()}, view=${explorer.viewMode()}, size=${explorer.size()}, sort=${sort})}"
 						th:title="${item.name()}">
@@ -178,7 +180,6 @@
 	<div id="entryMenu" class="entry-menu" role="menu" hidden>
 		<button type="button" role="menuitem" data-action="open" th:text="#{files.menu.open}"></button>
 		<button type="button" role="menuitem" data-action="download" th:text="#{files.menu.download}"></button>
-		<button type="button" role="menuitem" data-action="openFolder" th:text="#{files.menu.openFolder}"></button>
 		<button type="button" role="menuitem" data-action="copyPath" th:text="#{files.menu.copyPath}"></button>
 		<button type="button" role="menuitem" data-action="rename" th:text="#{files.menu.rename}"></button>
 		<button type="button" role="menuitem" data-action="properties" th:text="#{files.menu.properties}"></button>

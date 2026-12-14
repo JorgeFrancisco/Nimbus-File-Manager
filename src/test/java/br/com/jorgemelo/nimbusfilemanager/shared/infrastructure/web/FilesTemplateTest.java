@@ -13,6 +13,24 @@ import org.junit.jupiter.api.Test;
  */
 class FilesTemplateTest {
 
+	/**
+	 * Which actions an entry allows is decided by the backend; the menu only
+	 * hides what the entry says it does not allow.
+	 */
+	@Test
+	void theMenuOffersWhatTheBackendAllows() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/files.html"));
+		String script = Files.readString(Path.of("src/main/resources/static/js/pages/files.js"));
+
+		assertThat(html).contains("th:data-can-download=\"${item.canDownload()}\"",
+				"th:data-can-rename=\"${item.canRename()}\"", "th:data-can-delete=\"${item.canDelete()}\"",
+				"th:data-counts-contents=\"${item.countsContentsBeforeDeleting()}\"", "item.statusKey()");
+		assertThat(script)
+				.contains("entry.allowed[item.dataset.action] === false", "entry.countsContents",
+						"!execution.succeeded")
+				.doesNotContain("execution.status", "action === \"download\" && entry.directory");
+	}
+
 	@Test
 	void explorerReusesTheSharedMediaCardComponentInBothViews() throws Exception {
 		String html = Files.readString(Path.of("src/main/resources/templates/app/files.html"));

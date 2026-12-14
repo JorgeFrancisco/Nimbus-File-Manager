@@ -20,9 +20,8 @@ import org.springframework.context.annotation.FilterType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncRunner;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.FileExplorerEntry;
 import br.com.jorgemelo.nimbusfilemanager.media.application.dto.FileExplorerView;
@@ -31,12 +30,14 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRebuildLa
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRunReader;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.repository.AppUserRepository;
-import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ScanExclusionService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.LocaleConfig;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WebMvcConfig;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.AppViewModelAdvice;
+import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 
 /**
  * Infinite scroll renders {@code app/files :: tiles} on its own, with no page
@@ -65,6 +66,11 @@ class FileExplorerTilesFragmentTest {
 
 	@MockitoBean
 	private CatalogBackupAsyncRunner catalogBackupAsyncRunner;
+
+	// Reached by the history cleanup panel of the settings page, which this slice
+	// never renders - only its advice has to be built.
+	@MockitoBean
+	private ExecutionLabels executionLabels;
 
 	@MockitoBean
 	private BackgroundWorkGate backgroundWorkGate;
