@@ -243,7 +243,7 @@ class QuarantineWebControllerTest {
 
 		Assertions.assertThat(items).hasSize(2);
 		Assertions.assertThat(model.getAttribute("pageSize")).isEqualTo(50);
-		Assertions.assertThat(model.getAttribute("pageSizes")).isEqualTo(List.of(50, 100, 200));
+		Assertions.assertThat(model.getAttribute("pageSizes")).isEqualTo(List.of(50, 100, 200, 500, 1000));
 	}
 
 	@Test
@@ -273,6 +273,30 @@ class QuarantineWebControllerTest {
 		verify(preferences).save("tester", QuarantineConstants.PAGE_KEY, SharedConstants.PAGE_SIZE_KEY, "100");
 
 		Assertions.assertThat(requestedModel.getAttribute("pageSize")).isEqualTo(100);
+	}
+
+	/**
+	 * The largest page offered is honoured and remembered; one past it is not an
+	 * option, so the saved size answers instead.
+	 */
+	@Test
+	void acceptsPagesOfUpToAThousandItemsAndNothingBeyond() {
+		Authentication authentication = mock(Authentication.class);
+
+		when(authentication.getName()).thenReturn("tester");
+		when(preferences.find("tester", QuarantineConstants.PAGE_KEY)).thenReturn(Map.of());
+		when(quarantineListing.list(any())).thenReturn(Page.empty());
+
+		Model largest = new ExtendedModelMap();
+		Model pastIt = new ExtendedModelMap();
+
+		controller.quarantine(0, null, 1000, authentication, largest);
+		controller.quarantine(0, null, 1001, authentication, pastIt);
+
+		Assertions.assertThat(largest.getAttribute("pageSize")).isEqualTo(1000);
+		Assertions.assertThat(pastIt.getAttribute("pageSize")).isEqualTo(50);
+
+		verify(preferences).save("tester", QuarantineConstants.PAGE_KEY, SharedConstants.PAGE_SIZE_KEY, "1000");
 	}
 
 	@Test
