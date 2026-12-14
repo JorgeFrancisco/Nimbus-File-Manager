@@ -127,6 +127,27 @@ class QuarantineProgressServiceTest {
 		Assertions.assertThat(progress.message()).isEqualTo("the quarantine folder is not configured");
 	}
 
+	@Test
+	void aBatchThatLeftSomethingBehindReadsAsAWarning() {
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 3, 3, 0, 0, "done").tone()).isEqualTo("ok");
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 3, 2, 1, 0, "done").tone()).isEqualTo("warn");
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 3, 2, 0, 1, "done").tone()).isEqualTo("warn");
+	}
+
+	/**
+	 * A batch that had work and did none of it says why in a dialog; one that did
+	 * something, or had nothing to do, does not interrupt.
+	 */
+	@Test
+	void aBatchThatDidNothingOfItsWorkShowsTheReason() {
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 2, 0, 2, 0, "busy").showsOutcome()).isTrue();
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 2, 1, 1, 0, "busy").showsOutcome())
+				.isFalse();
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 0, 0, 0, 0, "idle").showsOutcome())
+				.isFalse();
+		Assertions.assertThat(QuarantineProgressService.of(false, null, 2, 0, 2, 0, null).showsOutcome()).isFalse();
+	}
+
 	private void latest(ExecutionType executionType, Execution execution) {
 		when(executionRepository.findFirstByExecutionTypeOrderByCreatedAtDesc(executionType))
 				.thenReturn(Optional.ofNullable(execution));
@@ -134,8 +155,8 @@ class QuarantineProgressServiceTest {
 
 	private Execution row(ExecutionType executionType, ExecutionStatus status, LocalDateTime createdAt, int total,
 			int succeeded, int skipped, int errors) {
-		return Execution.builder().id(5L).executionPublicId(UUID.randomUUID()).executionType(executionType).status(status)
-				.createdAt(createdAt).filesFound(total).filesMoved(succeeded).cacheHits(skipped).errors(errors)
+		return Execution.builder().id(5L).executionPublicId(UUID.randomUUID()).executionType(executionType)
+				.status(status).createdAt(createdAt).filesFound(total).filesMoved(succeeded).cacheHits(skipped).errors(errors)
 				.statusMessage(StatusMessage.raw("done")).build();
 	}
 

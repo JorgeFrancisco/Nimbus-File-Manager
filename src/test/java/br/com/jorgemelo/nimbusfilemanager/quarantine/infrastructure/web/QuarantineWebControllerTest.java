@@ -156,7 +156,8 @@ class QuarantineWebControllerTest {
 		doThrow(new IllegalArgumentException("the quarantine folder is not configured"))
 				.when(quarantineLauncherService).launchPurge(List.of(picked));
 		when(quarantineProgressService.refused("the quarantine folder is not configured"))
-				.thenReturn(new QuarantineProgress(false, null, 0, 0, 0, 0, "the quarantine folder is not configured"));
+				.thenReturn(new QuarantineProgress(false, null, 0, 0, 0, 0, "the quarantine folder is not configured",
+						"ok", false));
 
 		QuarantineProgress progress = controller.deleteSelected(new QuarantineRestoreSelectedRequest(List.of(picked)));
 
@@ -354,11 +355,11 @@ class QuarantineWebControllerTest {
 	}
 
 	private QuarantineProgress idle() {
-		return new QuarantineProgress(false, null, 0, 0, 0, 0, null);
+		return new QuarantineProgress(false, null, 0, 0, 0, 0, null, "ok", false);
 	}
 
 	private QuarantineProgress running(String executionType, int total) {
-		return new QuarantineProgress(true, executionType, total, 0, 0, 0, null);
+		return new QuarantineProgress(true, executionType, total, 0, 0, 0, null, "ok", false);
 	}
 
 	private QuarantineItemResponse item(String name) {

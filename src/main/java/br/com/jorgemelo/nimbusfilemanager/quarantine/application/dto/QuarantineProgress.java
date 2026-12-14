@@ -12,5 +12,5 @@ package br.com.jorgemelo.nimbusfilemanager.quarantine.application.dto;
  * @param message the outcome, already localized from the code the row carries
  */
 public record QuarantineProgress(boolean running, String executionType, int total, int succeeded, int skipped,
-		int errors, String message) {
+		int errors, String message, String tone, boolean showsOutcome) {
 }

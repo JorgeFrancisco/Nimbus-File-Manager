@@ -24,7 +24,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.NumberUtils;
 @Service
 public class QuarantineProgressService {
 
-	private static final QuarantineProgress IDLE = new QuarantineProgress(false, null, 0, 0, 0, 0, null);
+	private static final QuarantineProgress IDLE = of(false, null, 0, 0, 0, 0, null);
 
 	private static final List<ExecutionType> BATCHES = List.of(ExecutionType.QUARANTINE_RESTORE,
 			ExecutionType.QUARANTINE_PURGE, ExecutionType.QUARANTINE_CLEANUP);
@@ -51,7 +51,7 @@ public class QuarantineProgressService {
 	 * localized, so the screen can say it without knowing anything about it.
 	 */
 	public QuarantineProgress refused(String message) {
-		return new QuarantineProgress(false, null, 0, 0, 0, 0, message);
+		return of(false, null, 0, 0, 0, 0, message);
 	}
 
 	/**
@@ -68,9 +68,24 @@ public class QuarantineProgressService {
 	}
 
 	private QuarantineProgress snapshotOf(Execution execution) {
-		return new QuarantineProgress(!execution.getStatus().isTerminal(), execution.getExecutionType().name(),
+		return of(!execution.getStatus().isTerminal(), execution.getExecutionType().name(),
 				NumberUtils.toInt(execution.getFilesFound()), NumberUtils.toInt(execution.getFilesMoved()),
 				NumberUtils.toInt(execution.getCacheHits()), NumberUtils.toInt(execution.getErrors()),
 				executionMapper.toResponse(execution).message());
+	}
+
+	/**
+	 * The snapshot with what the screen does about it decided here: anything left
+	 * behind reads as a warning, and a batch that had work and did none of it is
+	 * never a success - its reason goes in a dialog, because a status line with a
+	 * zero is read as the button having worked.
+	 */
+	static QuarantineProgress of(boolean running, String executionType, int total, int succeeded, int skipped,
+			int errors, String message) {
+		String tone = errors > 0 || skipped > 0 ? "warn" : "ok";
+		boolean showsOutcome = succeeded == 0 && total > 0 && message != null;
+
+		return new QuarantineProgress(running, executionType, total, succeeded, skipped, errors, message, tone,
+				showsOutcome);
 	}
 }

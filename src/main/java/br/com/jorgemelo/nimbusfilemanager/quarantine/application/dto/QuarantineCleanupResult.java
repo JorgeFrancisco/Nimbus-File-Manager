@@ -14,7 +14,7 @@ package br.com.jorgemelo.nimbusfilemanager.quarantine.application.dto;
  * @param message already localized, because it is the sentence to show and not
  * a code the screen would have to know how to turn into one
  */
-public record QuarantineCleanupResult(int removed, boolean pending, String message) {
+public record QuarantineCleanupResult(int removed, boolean pending, String message, boolean showsOutcome) {
 
 	/**
 	 * The request was not made, and this is why. Not the same as having found
@@ -22,18 +22,18 @@ public record QuarantineCleanupResult(int removed, boolean pending, String messa
 	 * asked for at all.
 	 */
 	public static QuarantineCleanupResult refused(String message) {
-		return new QuarantineCleanupResult(0, false, message);
+		return new QuarantineCleanupResult(0, false, message, true);
 	}
 
 	public static QuarantineCleanupResult nothingToClear(String message) {
-		return new QuarantineCleanupResult(0, false, message);
+		return new QuarantineCleanupResult(0, false, message, true);
 	}
 
 	public static QuarantineCleanupResult queued(String message) {
-		return new QuarantineCleanupResult(0, true, message);
+		return new QuarantineCleanupResult(0, true, message, false);
 	}
 
 	public static QuarantineCleanupResult cleared(int removed, String message) {
-		return new QuarantineCleanupResult(removed, false, message);
+		return new QuarantineCleanupResult(removed, false, message, removed == 0);
 	}
 }

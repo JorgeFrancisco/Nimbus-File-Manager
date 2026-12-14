@@ -89,6 +89,21 @@ class JavaScriptI18nTest {
 	}
 
 	/**
+	 * The tone of a status line, whether a reason goes in a dialog and which
+	 * items can be restored all arrive decided; the script only applies them.
+	 */
+	@Test
+	void theQuarantineScreenAppliesWhatTheBackendDecided() throws Exception {
+		String quarantine = read("src/main/resources/static/js/pages/quarantine.js");
+		String html = read("src/main/resources/templates/app/quarantine.html");
+
+		assertThat(quarantine).contains("result.tone", "result.showsOutcome", "data-can-restore")
+				.doesNotContain("errors > 0", "!result.removed", "\"BLOCK\"", "data-present");
+		assertThat(html).contains("item.restoreStateKey()", "item.restoreStateTone()", "item.canRestore()")
+				.doesNotContain("presentInQuarantine", "originFolderExists");
+	}
+
+	/**
 	 * The Conversao screen keeps its selection in the browser so it survives
 	 * pagination, which also means it survives a batch that converted those very
 	 * files while the screen was closed: the counter then announced 600 files on a

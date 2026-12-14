@@ -28,4 +28,33 @@ public record QuarantineItemResponse(UUID movementId, UUID executionId, UUID med
 	public String name() {
 		return fileName;
 	}
+
+	/** Only a file still in the quarantine folder has anything to give back. */
+	public boolean canRestore() {
+		return presentInQuarantine;
+	}
+
+	/**
+	 * Where the item stands for a restore, as the bundle key of its badge; the
+	 * tiles add {@code .short} for their narrower label.
+	 */
+	public String restoreStateKey() {
+		if (!presentInQuarantine) {
+			return "quarantine.status.absent";
+		}
+
+		if (!originFolderExists) {
+			return "quarantine.status.originGone";
+		}
+
+		return conflict ? "quarantine.status.conflict" : "quarantine.status.ready";
+	}
+
+	public String restoreStateTone() {
+		if (!presentInQuarantine) {
+			return "error";
+		}
+
+		return originFolderExists && !conflict ? "ok" : "warn";
+	}
 }

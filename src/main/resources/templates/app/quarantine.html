@@ -78,13 +78,13 @@
 				<tr th:each="item : ${items}" th:attr="data-movement-id=${item.movementId()}">
 					<td>
 						<input type="checkbox" class="js-select" th:attr="data-movement-id=${item.movementId()}"
-								th:disabled="${!item.presentInQuarantine()}">
+								th:disabled="${!item.canRestore()}">
 					</td>
 					<td class="media-cell" th:title="${item.originalPath()}">
-						<th:block th:if="${item.presentInQuarantine()}">
+						<th:block th:if="${item.canRestore()}">
 							<th:block th:replace="~{fragments/media-cards :: card(${item}, ${thumbWidth})}"></th:block>
 						</th:block>
-						<span class="media-card-open static" th:unless="${item.presentInQuarantine()}">
+						<span class="media-card-open static" th:unless="${item.canRestore()}">
 							<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 							<span class="media-card-name" th:text="${item.name()}"></span>
 						</span>
@@ -94,22 +94,15 @@
 					<td th:text="${item.sizeLabel()}"></td>
 					<td th:text="${#temporals.format(item.quarantinedAt(), 'dd/MM/yyyy HH:mm')}"></td>
 					<td>
-						<span class="badge error" th:unless="${item.presentInQuarantine()}" th:text="#{quarantine.status.absent}"></span>
-						<span class="badge warn"
-								th:if="${item.presentInQuarantine() and !item.originFolderExists()}" th:text="#{quarantine.status.originGone}"></span>
-						<span class="badge warn"
-								th:if="${item.presentInQuarantine() and item.originFolderExists() and item.conflict()}" th:text="#{quarantine.status.conflict}"></span>
-						<span class="badge ok"
-								th:if="${item.presentInQuarantine() and item.originFolderExists() and !item.conflict()}" th:text="#{quarantine.status.ready}"></span>
+						<span class="badge" th:classappend="${item.restoreStateTone()}"
+								th:text="${#messages.msg(item.restoreStateKey())}"></span>
 					</td>
 					<td>
 						<button type="button" class="button small js-restore-item"
 								th:attr="data-movement-id=${item.movementId()},
-										data-origin-missing=${!item.originFolderExists()},
-										data-conflict=${item.conflict()},
-										data-present=${item.presentInQuarantine()},
+										data-can-restore=${item.canRestore()},
 										data-file-name=${item.name()}"
-								th:disabled="${!item.presentInQuarantine()}" th:text="#{action.restore}"></button>
+								th:disabled="${!item.canRestore()}" th:text="#{action.restore}"></button>
 					</td>
 				</tr>
 				</tbody>
@@ -121,31 +114,24 @@
 		<div th:class="|media-grid ${viewMode}|">
 			<div class="media-tile" th:each="item : ${items}" th:attr="data-movement-id=${item.movementId()}">
 				<input type="checkbox" class="js-select media-tile-select" th:attr="data-movement-id=${item.movementId()}"
-						th:disabled="${!item.presentInQuarantine()}" th:title="#{quarantine.selectItem}">
-				<th:block th:if="${item.presentInQuarantine()}">
+						th:disabled="${!item.canRestore()}" th:title="#{quarantine.selectItem}">
+				<th:block th:if="${item.canRestore()}">
 					<th:block th:replace="~{fragments/media-cards :: card(${item}, ${thumbWidth})}"></th:block>
 				</th:block>
-				<span class="media-card-open static" th:unless="${item.presentInQuarantine()}">
+				<span class="media-card-open static" th:unless="${item.canRestore()}">
 					<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
 					<span class="media-card-name" th:text="${item.name()}"></span>
 				</span>
 				<div class="media-tile-meta">
 					<div class="media-tile-status">
-						<span class="badge error" th:unless="${item.presentInQuarantine()}" th:text="#{quarantine.status.absent.short}"></span>
-						<span class="badge warn"
-								th:if="${item.presentInQuarantine() and !item.originFolderExists()}" th:text="#{quarantine.status.originGone.short}"></span>
-						<span class="badge warn"
-								th:if="${item.presentInQuarantine() and item.originFolderExists() and item.conflict()}" th:text="#{quarantine.status.conflict.short}"></span>
-						<span class="badge ok"
-								th:if="${item.presentInQuarantine() and item.originFolderExists() and !item.conflict()}" th:text="#{quarantine.status.ready.short}"></span>
+						<span class="badge" th:classappend="${item.restoreStateTone()}"
+								th:text="${#messages.msg(item.restoreStateKey() + '.short')}"></span>
 					</div>
 					<button type="button" class="button small js-restore-item"
 							th:attr="data-movement-id=${item.movementId()},
-									data-origin-missing=${!item.originFolderExists()},
-									data-conflict=${item.conflict()},
-									data-present=${item.presentInQuarantine()},
+									data-can-restore=${item.canRestore()},
 									data-file-name=${item.name()}"
-							th:disabled="${!item.presentInQuarantine()}" th:text="#{action.restore}"></button>
+							th:disabled="${!item.canRestore()}" th:text="#{action.restore}"></button>
 				</div>
 			</div>
 		</div>
