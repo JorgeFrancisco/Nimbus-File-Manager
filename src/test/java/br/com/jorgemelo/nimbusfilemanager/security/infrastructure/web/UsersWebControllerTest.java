@@ -20,6 +20,7 @@ import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePrefer
 import br.com.jorgemelo.nimbusfilemanager.security.application.AppUserAccountService;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.enums.Role;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.model.AppUser;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 
 class UsersWebControllerTest {
 
@@ -36,7 +37,10 @@ class UsersWebControllerTest {
 
 		Assertions.assertThat(controller.users("admin", 0, 50, null, model)).isEqualTo("app/users");
 		Assertions.assertThat(model).containsEntry("users", List.of(user)).containsEntry("q", "admin")
-				.containsEntry("size", 50);
+				.containsEntry("size", 50)
+				.containsEntry("roles",
+						List.of(new ChoiceOption("USER", "Usuário"), new ChoiceOption("ADMIN", "Administrador")))
+				.containsEntry("roleLabels", Map.of("USER", "Usuário", "ADMIN", "Administrador"));
 		Assertions.assertThat(
 				controller.create("new@example.com", "New User", "secret1", "USER", new RedirectAttributesModelMap()))
 				.isEqualTo("redirect:/app/users");

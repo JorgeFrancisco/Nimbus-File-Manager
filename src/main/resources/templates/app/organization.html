@@ -43,10 +43,9 @@
 			<label><span th:text="#{org.minConfidence}"></span>
 				<select name="locationMinConfidence">
 					<option value="" th:selected="${locationMinConfidenceValue == null}" th:text="#{org.anyConfidence}"></option>
-					<option th:each="option : ${locationConfidences}" th:value="${option}"
-							th:selected="${option == locationMinConfidenceValue}"
-							th:with="label=${#messages.msg('enum.locationConfidence.' + option.name())}"
-							th:text="${option.name() != 'VERY_HIGH'} ? #{org.orHigher(${label})} : ${label}"></option>
+					<option th:each="option : ${locationConfidences}" th:value="${option.value()}"
+							th:selected="${locationMinConfidenceValue != null and option.value() == locationMinConfidenceValue.name()}"
+							th:text="${option.label()}"></option>
 				</select>
 			</label>
 			<label><span th:text="#{org.noReliableLocation}"></span>

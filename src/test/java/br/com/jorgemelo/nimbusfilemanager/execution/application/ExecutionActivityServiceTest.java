@@ -321,6 +321,7 @@ class ExecutionActivityServiceTest {
 
 		assertThat(primary.cancelRequested()).isTrue();
 		assertThat(primary.status()).isEqualTo("RUNNING");
+		assertThat(primary.statusLabel()).isEqualTo("Cancelando");
 	}
 
 	@Test

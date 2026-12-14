@@ -25,7 +25,7 @@
 				</label>
 				<label><span th:text="#{users.role}"></span>
 					<select name="role">
-						<option th:each="role : ${roles}" th:value="${role}" th:text="${role}"></option>
+						<option th:each="role : ${roles}" th:value="${role.value()}" th:text="${role.label()}"></option>
 					</select>
 				</label>
 			</div>
@@ -68,7 +68,7 @@
 				<tr th:each="user : ${users}">
 					<td th:text="${user.username}"></td>
 					<td th:text="${user.displayName}"></td>
-					<td th:text="${user.role}"></td>
+					<td th:text="${roleLabels.get(user.role.name())}"></td>
 					<td><span class="badge" th:classappend="${user.enabled ? 'ok' : 'warn'}" th:text="${user.enabled} ? #{users.enabled} : #{users.disabled}"></span></td>
 					<td th:text="${user.twoFactorEnabled} ? #{users.enabled} : #{users.disabled}"></td>
 					<td>

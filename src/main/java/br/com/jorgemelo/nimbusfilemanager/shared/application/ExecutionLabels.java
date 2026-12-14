@@ -138,6 +138,11 @@ public class ExecutionLabels extends LocalizedComponent {
 		return labels;
 	}
 
+	/** The status of a run somebody asked to stop that has not stopped yet. */
+	public String cancelling() {
+		return message("backend.activity.cancelling");
+	}
+
 	/**
 	 * How the message of a finished run is shown: a run that ended with errors or
 	 * was cut short reads as an error, a refused one as a warning, a cancelled one

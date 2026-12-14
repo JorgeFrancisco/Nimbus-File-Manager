@@ -38,6 +38,7 @@ import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.Organization
 import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.OrganizationLayout;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.SharedConstants;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LocationConfidence;
 import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.EnumUtils;
@@ -321,13 +322,36 @@ public class OrganizationWebController extends LocalizedComponent {
 	}
 
 	/**
+	 * A minimum confidence admits that level and every one above it, so each
+	 * option reads as "or higher" - except the top one, which has nothing above.
+	 */
+	private List<ChoiceOption> confidenceOptions() {
+		return Arrays.stream(LocationConfidence.values()).map(confidence -> {
+			String label = confidenceLabel(confidence);
+
+			return new ChoiceOption(confidence.name(),
+					confidence == LocationConfidence.VERY_HIGH ? label : message("org.orHigher", label));
+		}).toList();
+	}
+
+	private String confidenceLabel(LocationConfidence confidence) {
+		return switch (confidence) {
+		case VERY_HIGH -> message("enum.locationConfidence.VERY_HIGH");
+		case HIGH -> message("enum.locationConfidence.HIGH");
+		case MEDIUM -> message("enum.locationConfidence.MEDIUM");
+		case LOW -> message("enum.locationConfidence.LOW");
+		case VERY_LOW -> message("enum.locationConfidence.VERY_LOW");
+		};
+	}
+
+	/**
 	 * Options and selected values for the geographic subdivision. Defaults: NONE /
 	 * Qualquer / Ignorar when nothing was chosen/saved yet.
 	 */
 	private void prepareLocationModel(Model model, LocationSubdivision subdivision, LocationConfidence minConfidence,
 			LocationFallbackMode fallback) {
 		model.addAttribute("locationSubdivisions", LocationSubdivision.values());
-		model.addAttribute("locationConfidences", LocationConfidence.values());
+		model.addAttribute("locationConfidences", confidenceOptions());
 		model.addAttribute("locationFallbacks", LocationFallbackMode.values());
 		model.addAttribute("locationSubdivisionValue", subdivision == null ? LocationSubdivision.NONE : subdivision);
 		model.addAttribute("locationMinConfidenceValue", minConfidence);

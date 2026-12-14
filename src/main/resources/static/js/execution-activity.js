@@ -53,7 +53,7 @@
 		banner.hidden = false;
 		banner.href = activity.href;
 		title.textContent = activity.typeLabel;
-		status.textContent = activity.cancelRequested ? i18n.t("js.activity.cancelling") : activity.statusLabel;
+		status.textContent = activity.statusLabel;
 
 		renderProgress(activity);
 		renderDetail(activity);

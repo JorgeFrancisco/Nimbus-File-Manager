@@ -88,12 +88,18 @@ public class ExecutionActivityService {
 	}
 
 	private ExecutionActivity toActivity(Execution execution) {
+		boolean cancelRequested = Boolean.TRUE.equals(execution.getCancelRequested());
+
+		// A run asked to stop is still running, but saying "running" would read as if
+		// the request had been ignored: the label says it is being cancelled.
+		String statusLabel = cancelRequested ? executionLabels.cancelling()
+				: executionLabels.status(execution.getStatus());
+
 		return new ExecutionActivity(UuidV7.orLegacy(execution.getExecutionPublicId(), execution.getId()),
 				execution.getExecutionType().name(), executionLabels.type(execution.getExecutionType()),
-				execution.getStatus().name(), executionLabels.status(execution.getStatus()), execution.getSourcePath(),
+				execution.getStatus().name(), statusLabel, execution.getSourcePath(),
 				executionMapper.percentComplete(execution), executionMapper.currentItemPercent(execution),
-				execution.getFilesFound(), execution.getTotalExpected(),
-				Boolean.TRUE.equals(execution.getCancelRequested()), href(execution));
+				execution.getFilesFound(), execution.getTotalExpected(), cancelRequested, href(execution));
 	}
 
 	private String href(Execution execution) {

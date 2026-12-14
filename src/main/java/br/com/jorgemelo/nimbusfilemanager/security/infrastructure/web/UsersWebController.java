@@ -1,6 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.security.infrastructure.web;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -14,13 +15,15 @@ import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePrefer
 import br.com.jorgemelo.nimbusfilemanager.security.application.AppUserAccountService;
 import br.com.jorgemelo.nimbusfilemanager.security.application.constants.SecurityConstants;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.enums.Role;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PageUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
 
 @Controller
-public class UsersWebController {
+public class UsersWebController extends LocalizedComponent {
 
-	private static final List<String> ROLES = List.of(Role.USER.name(), Role.ADMIN.name());
+	private static final List<Role> ROLES = List.of(Role.USER, Role.ADMIN);
 	private static final List<Integer> PAGE_SIZES = List.of(20, 50, 100);
 	private static final int DEFAULT_PAGE_SIZE = 20;
 	static final String SIZE_KEY = "size";
@@ -46,9 +49,18 @@ public class UsersWebController {
 		model.addAttribute("q", q == null ? "" : q.trim());
 		model.addAttribute("size", usersPage.getSize());
 		model.addAttribute("sizes", PAGE_SIZES);
-		model.addAttribute("roles", ROLES);
+		model.addAttribute("roles",
+				ROLES.stream().map(role -> new ChoiceOption(role.name(), roleLabel(role))).toList());
+		model.addAttribute("roleLabels", ROLES.stream().collect(Collectors.toMap(Role::name, this::roleLabel)));
 
 		return "app/users";
+	}
+
+	private String roleLabel(Role role) {
+		return switch (role) {
+		case ADMIN -> message("users.role.ADMIN");
+		case USER -> message("users.role.USER");
+		};
 	}
 
 	/**
