@@ -29,7 +29,7 @@ class PaginationTemplateTest {
 				"src/main/java/br/com/jorgemelo/nimbusfilemanager/quarantine/infrastructure/web/QuarantineWebController.java"));
 		String html = Files.readString(Path.of("src/main/resources/templates/app/quarantine.html"));
 
-		assertThat(controller).contains("List.of(50, 100, 200)", "PAGE_SIZE_KEY");
+		assertThat(controller).contains("List.of(50, 100, 200, 500, 1000)", "PAGE_SIZE_KEY");
 		assertThat(html).contains("th:each=\"option : ${pageSizes}\"", "name=\"size\"");
 	}
 

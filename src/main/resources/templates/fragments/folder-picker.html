@@ -11,17 +11,17 @@
 <dialog th:fragment="folderPicker" id="folderPicker" class="folder-picker" aria-labelledby="folderPickerTitle">
 	<div class="folder-picker-header">
 		<div>
-			<h2 id="folderPickerTitle" th:text="#{folderPicker.title}">Escolher pasta</h2>
-			<p class="muted" th:text="#{folderPicker.description}">Selecione uma pasta deste computador.</p>
+			<h2 id="folderPickerTitle" th:text="#{folderPicker.title}"></h2>
+			<p class="muted" th:text="#{folderPicker.description}"></p>
 		</div>
-		<button type="button" class="secondary folder-picker-close" aria-label="Fechar" th:aria-label="#{folderPicker.close}"><i class="bi bi-x-lg"></i></button>
+		<button type="button" class="secondary folder-picker-close" th:aria-label="#{folderPicker.close}"><i class="bi bi-x-lg"></i></button>
 	</div>
-	<div class="folder-picker-path" id="folderPickerPath" th:text="#{folderPicker.thisComputer}">Este computador</div>
+	<div class="folder-picker-path" id="folderPickerPath" th:text="#{folderPicker.thisComputer}"></div>
 	<div class="folder-picker-list" id="folderPickerList" role="listbox"></div>
 	<p class="alert error" id="folderPickerError" hidden></p>
 	<div class="actions folder-picker-actions">
-		<button type="button" class="secondary" id="folderPickerUp"><i class="bi bi-arrow-up"></i> <span th:text="#{folderPicker.up}">Subir</span></button>
-		<button type="button" id="folderPickerChoose" th:text="#{folderPicker.choose}">Selecionar esta pasta</button>
+		<button type="button" class="secondary" id="folderPickerUp"><i class="bi bi-arrow-up"></i> <span th:text="#{folderPicker.up}"></span></button>
+		<button type="button" id="folderPickerChoose" th:text="#{folderPicker.choose}"></button>
 	</div>
 </dialog>
 </body>

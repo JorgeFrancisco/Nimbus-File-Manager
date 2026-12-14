@@ -1,6 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.settings.infrastructure.web;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -9,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +20,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.ui.Model;
@@ -33,6 +36,7 @@ import br.com.jorgemelo.nimbusfilemanager.database.application.dto.EmbeddedDatab
 import br.com.jorgemelo.nimbusfilemanager.database.infrastructure.web.EmbeddedDatabaseSettingsModel;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.DuplicateExclusionService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionRetentionPreferences;
 import br.com.jorgemelo.nimbusfilemanager.inventory.application.watch.InventoryWatchService;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.dto.OfflineGeoDatasetStatus;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.LocationProvider;
@@ -50,6 +54,7 @@ import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ExternalToolS
 import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ToolInstallSnapshot;
 import br.com.jorgemelo.nimbusfilemanager.settings.domain.enums.ToolInstallPhase;
 import br.com.jorgemelo.nimbusfilemanager.settings.domain.model.AppSetting;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.LocaleConfig;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WebMvcConfig;
 import br.com.jorgemelo.nimbusfilemanager.update.application.dto.UpdateInstallSnapshot;
@@ -68,6 +73,7 @@ import br.com.jorgemelo.nimbusfilemanager.update.infrastructure.web.UpdateSettin
 		excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
 				classes = { WebMvcConfig.class, LocaleConfig.class }))
 @AutoConfigureMockMvc(addFilters = false)
+@Import(ExecutionLabels.class)
 class SettingsPageRenderTest {
 
 	private static final ExternalToolStatus MISSING_TOOLS = new ExternalToolStatus(false, "ffmpeg", false, "ffprobe",
@@ -172,7 +178,8 @@ class SettingsPageRenderTest {
 
 			model.addAttribute("toolStatus", MISSING_TOOLS);
 			model.addAttribute("toolInstallRunning", false);
-			model.addAttribute("toolInstallProgress", new ToolInstallSnapshot(ToolInstallPhase.IDLE, 0, -1, -1, EtaEstimate.notApplicable()));
+			model.addAttribute("toolInstallProgress",
+					new ToolInstallSnapshot(ToolInstallPhase.IDLE, 0, -1, -1, EtaEstimate.notApplicable()));
 
 			return null;
 		}).when(externalToolSettingsModel).addTo(any(), any());
@@ -254,6 +261,19 @@ class SettingsPageRenderTest {
 
 		mockMvc.perform(get("/app/settings").with(csrf())).andExpect(status().isOk())
 				.andExpect(content().string(Matchers.containsString("Pacific/Kiritimati")));
+	}
+
+	/**
+	 * The history cleanup reopens on the type chosen last time.
+	 */
+	@Test
+	void reopensTheHistoryCleanupOnTheTypeChosenLastTime() throws Exception {
+		when(userPagePreferenceService.find(any(), eq(ExecutionRetentionPreferences.PAGE_KEY)))
+				.thenReturn(Map.of(ExecutionRetentionPreferences.TYPE_KEY, "ORGANIZATION_PREVIEW"));
+
+		mockMvc.perform(get("/app/settings").with(csrf())).andExpect(status().isOk())
+				.andExpect(content().string(Matchers
+						.matchesPattern("(?s).*<option value=\"ORGANIZATION_PREVIEW\"\\s+selected=\"selected\">.*")));
 	}
 
 	/**

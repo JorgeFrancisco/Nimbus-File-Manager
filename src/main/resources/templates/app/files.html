@@ -6,17 +6,17 @@
 <section class="files-page" id="explorerRoot"
 		th:attr="data-path=${explorer.path()},data-view=${explorer.viewMode()},data-size=${explorer.size()},data-sort=${sort},data-page=${explorer.page()},data-has-next=${explorer.hasNext()}">
 	<div class="panel section explorer-summary">
-		<div><span class="metric" th:text="#{files.folders}">Pastas</span><strong th:text="${explorer.folderCount()}">0</strong></div>
-		<div><span class="metric" th:text="#{category.files}">Arquivos</span><strong th:text="${explorer.fileCount()}">0</strong></div>
-		<div><span class="metric" th:text="#{files.inventoried}">Inventariados</span><strong th:text="${explorer.inventoriedCount()}">0</strong></div>
-		<div><span class="metric" th:text="#{files.missing}">Ausentes</span><strong th:text="${explorer.missingCount()}">0</strong></div>
+		<div><span class="metric" th:text="#{files.folders}"></span><strong th:text="${explorer.folderCount()}"></strong></div>
+		<div><span class="metric" th:text="#{category.files}"></span><strong th:text="${explorer.fileCount()}"></strong></div>
+		<div><span class="metric" th:text="#{files.inventoried}"></span><strong th:text="${explorer.inventoriedCount()}"></strong></div>
+		<div><span class="metric" th:text="#{files.missing}"></span><strong th:text="${explorer.missingCount()}"></strong></div>
 	</div>
 
-	<nav class="panel explorer-breadcrumb" id="explorerBreadcrumb" th:aria-label="#{files.breadcrumbAria}" aria-label="Caminho da pasta"></nav>
+	<nav class="panel explorer-breadcrumb" id="explorerBreadcrumb" th:aria-label="#{files.breadcrumbAria}"></nav>
 
 	<div class="panel explorer-nav">
 		<div class="explorer-nav-buttons">
-			<button type="button" id="explorerBack" class="icon-button" th:title="#{action.back}" title="Voltar">
+			<button type="button" id="explorerBack" class="icon-button" th:title="#{action.back}">
 				<i class="bi bi-arrow-left"></i>
 			</button>
 			<a th:if="${explorer.parentPath() != null}" class="icon-button" th:title="#{files.upOneLevel}"
@@ -26,8 +26,8 @@
 			<span th:unless="${explorer.parentPath() != null}" class="icon-button disabled" th:title="#{files.upOneLevel}">
 				<i class="bi bi-arrow-up"></i>
 			</span>
-			<button type="button" id="explorerRefresh" class="icon-button" th:title="#{files.refresh}" title="Atualizar arquivos"
-					th:aria-label="#{files.refresh}" aria-label="Atualizar arquivos">
+			<button type="button" id="explorerRefresh" class="icon-button" th:title="#{files.refresh}"
+					th:aria-label="#{files.refresh}">
 				<i class="bi bi-arrow-clockwise"></i>
 			</button>
 		</div>
@@ -36,9 +36,9 @@
 			<input type="hidden" name="view" th:value="${explorer.viewMode()}">
 			<input type="hidden" name="size" th:value="${explorer.size()}">
 			<input type="hidden" name="sort" th:value="${sort}">
-			<select name="path" onchange="this.form.submit()" th:title="#{files.changeDrive}" title="Trocar de unidade">
+			<select name="path" onchange="this.form.submit()" th:title="#{files.changeDrive}">
 				<option th:each="drive : ${drives}" th:value="${drive}" th:text="${drive}"
-						th:selected="${#strings.startsWith(#strings.toUpperCase(explorer.path()), #strings.toUpperCase(drive))}">C:\</option>
+						th:selected="${#strings.startsWith(#strings.toUpperCase(explorer.path()), #strings.toUpperCase(drive))}"></option>
 			</select>
 		</form>
 
@@ -50,17 +50,17 @@
 			<input type="hidden" name="view" th:value="${explorer.viewMode()}">
 			<input type="hidden" name="size" th:value="${explorer.size()}">
 			<input type="hidden" name="sort" th:value="${sort}">
-			<button type="submit" th:title="#{files.goToFolder}" title="Ir para esta pasta"><i class="bi bi-arrow-right-short"></i></button>
+			<button type="submit" th:title="#{files.goToFolder}"><i class="bi bi-arrow-right-short"></i></button>
 		</form>
 
 		<div class="explorer-view-switch">
-			<a th:classappend="${explorer.viewMode() == 'details'} ? 'active'" th:title="#{view.details}" title="Detalhes"
+			<a th:classappend="${explorer.viewMode() == 'details'} ? 'active'" th:title="#{view.details}"
 					th:href="@{/app/files(path=${explorer.path()}, view='details', size=${explorer.size()}, sort=${sort})}"><i class="bi bi-list-ul"></i></a>
-			<a th:classappend="${explorer.viewMode() == 'small'} ? 'active'" th:title="#{view.small}" title="Pequeno"
+			<a th:classappend="${explorer.viewMode() == 'small'} ? 'active'" th:title="#{view.small}"
 					th:href="@{/app/files(path=${explorer.path()}, view='small', size=${explorer.size()}, sort=${sort})}"><i class="bi bi-grid-3x3-gap"></i></a>
-			<a th:classappend="${explorer.viewMode() == 'large'} ? 'active'" th:title="#{view.large}" title="Grande"
+			<a th:classappend="${explorer.viewMode() == 'large'} ? 'active'" th:title="#{view.large}"
 					th:href="@{/app/files(path=${explorer.path()}, view='large', size=${explorer.size()}, sort=${sort})}"><i class="bi bi-grid"></i></a>
-			<a th:classappend="${explorer.viewMode() == 'xlarge'} ? 'active'" th:title="#{view.xlarge}" title="Super grande"
+			<a th:classappend="${explorer.viewMode() == 'xlarge'} ? 'active'" th:title="#{view.xlarge}"
 					th:href="@{/app/files(path=${explorer.path()}, view='xlarge', size=${explorer.size()}, sort=${sort})}"><i class="bi bi-square"></i></a>
 		</div>
 
@@ -68,40 +68,36 @@
 			<input type="hidden" name="path" th:value="${explorer.path()}">
 			<input type="hidden" name="view" th:value="${explorer.viewMode()}">
 			<input type="hidden" name="sort" th:value="${sort}">
-			<select name="size" onchange="this.form.submit()" th:title="#{files.itemsPerPage}" title="Itens por pagina">
+			<select name="size" onchange="this.form.submit()" th:title="#{files.itemsPerPage}">
 				<option th:each="option : ${sizes}" th:value="${option}" th:text="#{files.itemsOption(${option})}"
-						th:selected="${option == explorer.size()}">50 itens</option>
+						th:selected="${option == explorer.size()}"></option>
 			</select>
 		</form>
 		<form class="explorer-size" th:action="@{/app/files}" method="get">
 			<input type="hidden" name="path" th:value="${explorer.path()}">
 			<input type="hidden" name="view" th:value="${explorer.viewMode()}">
 			<input type="hidden" name="size" th:value="${explorer.size()}">
-			<select name="sort" onchange="this.form.submit()" th:title="#{files.sort}" title="Ordenar">
+			<select name="sort" onchange="this.form.submit()" th:title="#{files.sort}">
 				<option th:each="option : ${sortOptions}" th:value="${option.value()}" th:text="${#messages.msg('enum.fileSortOption.' + option.name())}"
 						th:selected="${sort == option.value()}"></option>
 			</select>
 		</form>
 	</div>
 
-	<div class="alert error section" th:if="${!explorer.exists()}" th:text="#{files.notExist}">
-		A pasta ou arquivo não existe no disco.
-	</div>
+	<div class="alert error section" th:if="${!explorer.exists()}" th:text="#{files.notExist}"></div>
 
-	<div class="alert error section" th:if="${explorer.exists() and explorer.accessDenied()}" th:text="#{files.accessDenied}">
-		Sem permissão para listar esta pasta. Tente abrir com outro usuário ou verifique as permissões da pasta.
-	</div>
+	<div class="alert error section" th:if="${explorer.exists() and explorer.accessDenied()}" th:text="#{files.accessDenied}"></div>
 
 	<div class="panel section" th:if="${explorer.viewMode() == 'details'}">
 		<div class="table-wrap">
 		<table class="table explorer-details">
 			<thead>
 			<tr>
-				<th th:text="#{common.name}">Nome</th>
-				<th th:text="#{common.type}">Tipo</th>
-				<th th:text="#{common.size}">Tamanho</th>
-				<th th:text="#{files.modified}">Modificado</th>
-				<th th:text="#{common.status}">Status</th>
+				<th th:text="#{common.name}"></th>
+				<th th:text="#{common.type}"></th>
+				<th th:text="#{common.size}"></th>
+				<th th:text="#{files.modified}"></th>
+				<th th:text="#{common.status}"></th>
 			</tr>
 			</thead>
 			<tbody id="explorerRows" th:fragment="rows">
@@ -112,7 +108,7 @@
 					<a th:if="${item.directory()}" class="media-card-open"
 							th:href="@{/app/files(path=${item.path()}, view=${explorer.viewMode()}, size=${explorer.size()}, sort=${sort})}">
 						<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
-						<span class="media-card-name" th:text="${item.name()}">folder</span>
+						<span class="media-card-name" th:text="${item.name()}"></span>
 					</a>
 					<!-- th:replace outranks th:unless on the same tag, so the condition must live on an
 					     outer block; otherwise the fragment renders even for directories (duplicating them). -->
@@ -120,13 +116,13 @@
 						<th:block th:replace="~{fragments/media-cards :: card(${item}, 320)}"></th:block>
 					</th:block>
 				</td>
-				<td th:text="${item.fileType()}">FILE</td>
-				<td th:text="${item.sizeBytes() == null ? '-' : item.sizeBytes()}">0</td>
-				<td th:text="${item.modifiedAtLabel()}">-</td>
+				<td th:text="${item.fileType()}"></td>
+				<td th:text="${item.sizeBytes() == null ? '-' : item.sizeBytes()}"></td>
+				<td th:text="${item.modifiedAtLabel()}"></td>
 				<td>
-					<span class="badge warn" th:if="${item.missing()}" th:text="#{files.status.missing}">Ausente</span>
-					<span class="badge ok" th:if="${!item.missing() and !item.directory() and item.registered()}" th:text="#{files.status.cataloged}">Inventariado</span>
-					<span class="badge warn" th:if="${!item.missing() and !item.directory() and !item.registered()}" th:text="#{files.status.notCataloged}">Não inventariado</span>
+					<span class="badge warn" th:if="${item.missing()}" th:text="#{files.status.missing}"></span>
+					<span class="badge ok" th:if="${!item.missing() and !item.directory() and item.registered()}" th:text="#{files.status.cataloged}"></span>
+					<span class="badge warn" th:if="${!item.missing() and !item.directory() and !item.registered()}" th:text="#{files.status.notCataloged}"></span>
 					<span class="muted" th:if="${!item.missing() and item.directory()}">-</span>
 				</td>
 			</tr>
@@ -156,7 +152,7 @@
 						th:href="@{/app/files(path=${item.path()}, view=${explorer.viewMode()}, size=${explorer.size()}, sort=${sort})}"
 						th:title="${item.name()}">
 					<i class="media-symbol bi" th:classappend="${item.iconClass()}" th:title="${#messages.msg(item.iconLabelKey())}"></i>
-					<span class="media-card-name" th:text="${item.name()}">folder</span>
+					<span class="media-card-name" th:text="${item.name()}"></span>
 				</a>
 				<!-- th:replace outranks th:unless on the same tag, so the condition must live on an
 				     outer block; otherwise the fragment renders even for directories (duplicating them). -->
@@ -165,11 +161,11 @@
 				</th:block>
 			</div>
 		</div>
-		<p class="muted" th:if="${explorer.entries().isEmpty() and !explorer.accessDenied()}" th:text="#{files.empty}">Nenhum item nesta pasta.</p>
+		<p class="muted" th:if="${explorer.entries().isEmpty() and !explorer.accessDenied()}" th:text="#{files.empty}"></p>
 	</div>
 
 	<div class="panel section table-toolbar explorer-items-toolbar" th:if="${explorer.totalItems()> 0}">
-		<span th:text="#{files.itemCount(${explorer.totalItems()})}">0 itens</span>
+		<span th:text="#{files.itemCount(${explorer.totalItems()})}"></span>
 		<span class="muted explorer-load-status" id="explorerLoadStatus"></span>
 	</div>
 	<div id="explorerSentinel" class="explorer-sentinel" aria-hidden="true"></div>
@@ -180,69 +176,69 @@
 		the backend sent and shows the sentence it got back.
 	-->
 	<div id="entryMenu" class="entry-menu" role="menu" hidden>
-		<button type="button" role="menuitem" data-action="open" th:text="#{files.menu.open}">Abrir</button>
-		<button type="button" role="menuitem" data-action="download" th:text="#{files.menu.download}">Baixar</button>
-		<button type="button" role="menuitem" data-action="openFolder" th:text="#{files.menu.openFolder}">Abrir local do arquivo</button>
-		<button type="button" role="menuitem" data-action="copyPath" th:text="#{files.menu.copyPath}">Copiar caminho</button>
-		<button type="button" role="menuitem" data-action="rename" th:text="#{files.menu.rename}">Renomear</button>
-		<button type="button" role="menuitem" data-action="properties" th:text="#{files.menu.properties}">Propriedades</button>
-		<button type="button" role="menuitem" class="danger" data-action="delete" th:text="#{files.menu.delete}">Excluir</button>
+		<button type="button" role="menuitem" data-action="open" th:text="#{files.menu.open}"></button>
+		<button type="button" role="menuitem" data-action="download" th:text="#{files.menu.download}"></button>
+		<button type="button" role="menuitem" data-action="openFolder" th:text="#{files.menu.openFolder}"></button>
+		<button type="button" role="menuitem" data-action="copyPath" th:text="#{files.menu.copyPath}"></button>
+		<button type="button" role="menuitem" data-action="rename" th:text="#{files.menu.rename}"></button>
+		<button type="button" role="menuitem" data-action="properties" th:text="#{files.menu.properties}"></button>
+		<button type="button" role="menuitem" class="danger" data-action="delete" th:text="#{files.menu.delete}"></button>
 	</div>
 
 	<div class="entry-dialog-overlay" id="deleteDialog" hidden>
 		<div class="entry-dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleteDialogTitle">
-			<h2 id="deleteDialogTitle" th:text="#{files.delete.title}">Excluir</h2>
+			<h2 id="deleteDialogTitle" th:text="#{files.delete.title}"></h2>
 			<p id="deleteDialogQuestion"></p>
-			<p class="muted" th:text="#{files.delete.quarantineHint}">A quarentena guarda o item.</p>
-			<p class="muted" th:text="#{files.delete.permanentHint}">A exclusão definitiva não pode ser desfeita.</p>
+			<p class="muted" th:text="#{files.delete.quarantineHint}"></p>
+			<p class="muted" th:text="#{files.delete.permanentHint}"></p>
 			<div class="actions">
-				<button type="button" class="secondary" data-close th:text="#{action.cancel}">Cancelar</button>
-				<button type="button" id="deleteQuarantine" th:text="#{files.delete.quarantine}">Enviar para a quarentena</button>
-				<button type="button" class="danger" id="deletePermanent" th:text="#{files.delete.permanent}">Excluir definitivamente</button>
+				<button type="button" class="secondary" data-close th:text="#{action.cancel}"></button>
+				<button type="button" id="deleteQuarantine" th:text="#{files.delete.quarantine}"></button>
+				<button type="button" class="danger" id="deletePermanent" th:text="#{files.delete.permanent}"></button>
 			</div>
 		</div>
 	</div>
 
 	<div class="entry-dialog-overlay" id="folderConfirmDialog" hidden>
 		<div class="entry-dialog" role="alertdialog" aria-modal="true" aria-labelledby="folderConfirmTitle">
-			<h2 id="folderConfirmTitle" th:text="#{files.delete.confirmFolder}">Confirmar exclusão definitiva</h2>
+			<h2 id="folderConfirmTitle" th:text="#{files.delete.confirmFolder}"></h2>
 			<p id="folderConfirmWarning"></p>
 			<div class="actions">
-				<button type="button" class="secondary" data-close th:text="#{action.cancel}">Cancelar</button>
-				<button type="button" class="danger" id="folderConfirmAction" th:text="#{files.delete.confirmFolderAction}">Sim, apagar tudo</button>
+				<button type="button" class="secondary" data-close th:text="#{action.cancel}"></button>
+				<button type="button" class="danger" id="folderConfirmAction" th:text="#{files.delete.confirmFolderAction}"></button>
 			</div>
 		</div>
 	</div>
 
 	<div class="entry-dialog-overlay" id="propertiesDialog" hidden>
 		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="propertiesDialogTitle">
-			<h2 id="propertiesDialogTitle" th:text="#{files.properties.title}">Propriedades</h2>
+			<h2 id="propertiesDialogTitle" th:text="#{files.properties.title}"></h2>
 			<dl class="properties-grid">
-				<div><dt th:text="#{files.properties.name}">Nome</dt><dd id="propName"></dd></div>
-				<div><dt th:text="#{files.properties.location}">Local</dt><dd id="propLocation"></dd></div>
-				<div><dt th:text="#{files.properties.type}">Tipo</dt><dd id="propType"></dd></div>
-				<div><dt th:text="#{files.properties.size}">Tamanho</dt><dd id="propSize"></dd></div>
-				<div data-folder-only hidden><dt th:text="#{files.properties.files}">Arquivos</dt><dd id="propFiles"></dd></div>
-				<div data-folder-only hidden><dt th:text="#{files.properties.folders}">Subpastas</dt><dd id="propFolders"></dd></div>
-				<div><dt th:text="#{files.properties.created}">Criado em</dt><dd id="propCreated"></dd></div>
-				<div><dt th:text="#{files.properties.modified}">Modificado em</dt><dd id="propModified"></dd></div>
-				<div data-file-only hidden><dt th:text="#{files.properties.catalog}">Catálogo</dt><dd id="propCatalog"></dd></div>
+				<div><dt th:text="#{files.properties.name}"></dt><dd id="propName"></dd></div>
+				<div><dt th:text="#{files.properties.location}"></dt><dd id="propLocation"></dd></div>
+				<div><dt th:text="#{files.properties.type}"></dt><dd id="propType"></dd></div>
+				<div><dt th:text="#{files.properties.size}"></dt><dd id="propSize"></dd></div>
+				<div data-folder-only hidden><dt th:text="#{files.properties.files}"></dt><dd id="propFiles"></dd></div>
+				<div data-folder-only hidden><dt th:text="#{files.properties.folders}"></dt><dd id="propFolders"></dd></div>
+				<div><dt th:text="#{files.properties.created}"></dt><dd id="propCreated"></dd></div>
+				<div><dt th:text="#{files.properties.modified}"></dt><dd id="propModified"></dd></div>
+				<div data-file-only hidden><dt th:text="#{files.properties.catalog}"></dt><dd id="propCatalog"></dd></div>
 			</dl>
-			<p class="muted" data-folder-only hidden th:text="#{files.properties.inventoriedOnly}">Os números da pasta vêm do catálogo.</p>
+			<p class="muted" data-folder-only hidden th:text="#{files.properties.inventoriedOnly}"></p>
 			<div class="actions">
-				<button type="button" class="secondary" data-close th:text="#{action.close}">Fechar</button>
+				<button type="button" class="secondary" data-close th:text="#{action.close}"></button>
 			</div>
 		</div>
 	</div>
 
 	<div class="entry-dialog-overlay" id="renameDialog" hidden>
 		<div class="entry-dialog" role="dialog" aria-modal="true" aria-labelledby="renameDialogTitle">
-			<h2 id="renameDialogTitle" th:text="#{files.rename.title}">Renomear</h2>
-			<label for="renameInput" th:text="#{files.rename.label}">Novo nome</label>
+			<h2 id="renameDialogTitle" th:text="#{files.rename.title}"></h2>
+			<label for="renameInput" th:text="#{files.rename.label}"></label>
 			<input type="text" id="renameInput" autocomplete="off">
 			<div class="actions">
-				<button type="button" class="secondary" data-close th:text="#{action.cancel}">Cancelar</button>
-				<button type="button" id="renameConfirm" th:text="#{files.rename.confirm}">Renomear</button>
+				<button type="button" class="secondary" data-close th:text="#{action.cancel}"></button>
+				<button type="button" id="renameConfirm" th:text="#{files.rename.confirm}"></button>
 			</div>
 		</div>
 	</div>

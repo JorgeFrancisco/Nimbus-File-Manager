@@ -30,6 +30,7 @@ import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncR
 import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRebuildLauncher;
+import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.web.ExecutionRetentionSettingsAdvice;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRunReader;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.MetadataRebuildPreferences;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.MetadataRebuildRequest;
@@ -53,7 +54,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.AppViewModel
 @WebMvcTest(controllers = SettingsMetadataWebController.class,
 		excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE,
 				classes = { WebMvcConfig.class, LocaleConfig.class, AppViewModelAdvice.class,
-						MetadataRebuildSettingsAdvice.class }))
+						MetadataRebuildSettingsAdvice.class, ExecutionRetentionSettingsAdvice.class }))
 @AutoConfigureMockMvc(addFilters = false)
 class SettingsMetadataRebuildFormTest {
 

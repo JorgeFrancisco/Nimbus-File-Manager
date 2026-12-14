@@ -7,57 +7,57 @@
 		th:attr="data-geo-configured=${geoConfigured}, data-geo-notice-dismissed=${geoNoticeDismissed}, data-is-admin=${isAdmin}, data-timeline-type=${timelineType}">
 	<header class="timeline-toolbar panel">
 		<div>
-			<h1 th:text="#{nav.timeline}">Timeline</h1>
-			<p class="muted" th:text="#{timeline.subtitle}">Fotos e vídeos organizados pela data de captura.</p>
+			<h1 th:text="#{nav.timeline}"></h1>
+			<p class="muted" th:text="#{timeline.subtitle}"></p>
 		</div>
 		<div class="timeline-filters">
-			<label class="timeline-filter"><span th:text="#{timeline.show}">Mostrar</span>
+			<label class="timeline-filter"><span th:text="#{timeline.show}"></span>
 				<select id="timelineType">
-					<option value="ALL" th:text="#{timeline.all}">Fotos e vídeos</option>
-					<option value="PHOTO" th:text="#{timeline.onlyPhotos}">Somente fotos</option>
-					<option value="VIDEO" th:text="#{timeline.onlyVideos}">Somente vídeos</option>
+					<option value="ALL" th:text="#{timeline.all}"></option>
+					<option value="PHOTO" th:text="#{timeline.onlyPhotos}"></option>
+					<option value="VIDEO" th:text="#{timeline.onlyVideos}"></option>
 				</select>
 			</label>
 			<details class="timeline-filter filter-menu" id="timelineOrigin">
-				<summary><span th:text="#{timeline.origin}">Origem</span></summary>
+				<summary><span th:text="#{timeline.origin}"></span></summary>
 				<div class="filter-menu-panel">
 					<label class="filter-menu-option" th:each="option : ${subcategoryOptions}">
 						<input type="checkbox" class="timeline-origin-option" th:value="${option.name()}"
 								th:checked="${selectedSubcategories.contains(option.name())}">
-						<span th:text="${#messages.msg('timeline.subcategory.' + option.name())}">Câmera</span>
+						<span th:text="${#messages.msg('timeline.subcategory.' + option.name())}"></span>
 					</label>
 				</div>
 			</details>
 			<details class="timeline-filter filter-menu" id="timelineMore">
-				<summary><span th:text="#{timeline.filters.title}">Filtros</span><span class="filter-badge" id="timelineFilterBadge" hidden></span></summary>
+				<summary><span th:text="#{timeline.filters.title}"></span><span class="filter-badge" id="timelineFilterBadge" hidden></span></summary>
 				<div class="filter-menu-panel filter-menu-form">
-					<label class="filter-field"><span th:text="#{timeline.filters.from}">De</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.from}"></span>
 						<input type="date" id="filterFrom" th:value="${savedFilters['capturedFrom']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.to}">Até</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.to}"></span>
 						<input type="date" id="filterTo" th:value="${savedFilters['capturedTo']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.manufacturer}">Fabricante</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.manufacturer}"></span>
 						<input type="text" id="filterManufacturer" th:value="${savedFilters['manufacturer']}"
 								th:placeholder="#{timeline.filters.manufacturerHint}" autocomplete="off"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.model}">Modelo</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.model}"></span>
 						<input type="text" id="filterModel" th:value="${savedFilters['model']}"
 								th:placeholder="#{timeline.filters.modelHint}" autocomplete="off"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.minSize}">Tamanho mín. (MB)</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.minSize}"></span>
 						<input type="number" min="0" step="1" id="filterMinSize" th:value="${savedFilters['minSizeMb']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.maxSize}">Tamanho máx. (MB)</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.maxSize}"></span>
 						<input type="number" min="0" step="1" id="filterMaxSize" th:value="${savedFilters['maxSizeMb']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.minDuration}">Duração mín. (s)</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.minDuration}"></span>
 						<input type="number" min="0" step="1" id="filterMinDuration" th:value="${savedFilters['minDurationSeconds']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.maxDuration}">Duração máx. (s)</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.maxDuration}"></span>
 						<input type="number" min="0" step="1" id="filterMaxDuration" th:value="${savedFilters['maxDurationSeconds']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.minLongestSide}">Lado maior (px)</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.minLongestSide}"></span>
 						<input type="number" min="0" step="1" id="filterMinLongestSide" th:value="${savedFilters['minLongestSide']}"></label>
-					<label class="filter-field"><span th:text="#{timeline.filters.geo}">Localização</span>
+					<label class="filter-field"><span th:text="#{timeline.filters.geo}"></span>
 						<select id="filterGeo">
 							<option th:each="option : ${geoOptions}" th:value="${option.name()}"
 									th:selected="${savedFilters['geo'] == option.name()}"
-									th:text="${#messages.msg('timeline.filters.geo.' + option.name())}">Qualquer</option>
+									th:text="${#messages.msg('timeline.filters.geo.' + option.name())}"></option>
 						</select></label>
-					<button type="button" class="button secondary" id="filterClear" th:text="#{timeline.filters.clear}">Limpar</button>
+					<button type="button" class="button secondary" id="filterClear" th:text="#{timeline.filters.clear}"></button>
 				</div>
 			</details>
 		</div>
@@ -65,29 +65,29 @@
 	<div id="geoNotice" class="panel geo-notice" role="status" th:if="${geoNoticeVisible}">
 		<i class="bi bi-geo-alt" aria-hidden="true"></i>
 		<div class="geo-notice-text">
-			<strong th:text="#{timeline.geo.title}">A localização das mídias ainda não aparece.</strong>
-			<span th:if="${isAdmin}" th:text="#{timeline.geo.admin}">Configure a base geográfica offline para resolver país, estado e cidade a partir do GPS das fotos.</span>
-			<span th:unless="${isAdmin}" th:text="#{timeline.geo.user}">Peça a um administrador para configurar a base geográfica offline.</span>
+			<strong th:text="#{timeline.geo.title}"></strong>
+			<span th:if="${isAdmin}" th:text="#{timeline.geo.admin}"></span>
+			<span th:unless="${isAdmin}" th:text="#{timeline.geo.user}"></span>
 		</div>
 		<div class="geo-notice-actions">
-			<a th:if="${isAdmin}" class="button secondary" th:href="@{/app/settings} + '#geo-admin'" th:text="#{timeline.geo.configure}">Configurar base geográfica</a>
-			<button type="button" class="button secondary" id="geoNoticeDismiss" th:text="#{timeline.geo.dismiss}">Não mostrar mais</button>
+			<a th:if="${isAdmin}" class="button secondary" th:href="@{/app/settings} + '#geo-admin'" th:text="#{timeline.geo.configure}"></a>
+			<button type="button" class="button secondary" id="geoNoticeDismiss" th:text="#{timeline.geo.dismiss}"></button>
 		</div>
 	</div>
 	<div class="timeline-body">
-		<nav id="timelineNavigator" class="timeline-navigator panel" th:aria-label="#{timeline.navAria}" aria-label="Navegação cronológica">
-			<strong th:text="#{timeline.periods}">Períodos</strong>
-			<div id="timelineNavigatorItems" th:text="#{lightbox.loading}">Carregando…</div>
+		<nav id="timelineNavigator" class="timeline-navigator panel" th:aria-label="#{timeline.navAria}">
+			<strong th:text="#{timeline.periods}"></strong>
+			<div id="timelineNavigatorItems" th:text="#{lightbox.loading}"></div>
 		</nav>
 		<div class="timeline-stream">
-			<div id="timelineStatus" class="timeline-status" role="status" th:text="#{timeline.loadingLibrary}">Carregando sua biblioteca…</div>
+			<div id="timelineStatus" class="timeline-status" role="status" th:text="#{timeline.loadingLibrary}"></div>
 			<div id="timelineContent" class="timeline-content" aria-live="polite"></div>
 		</div>
 	</div>
 	<div id="timelineEmpty" class="panel timeline-empty" hidden>
 		<i class="bi bi-images" aria-hidden="true"></i>
-		<h2 th:text="#{timeline.empty.title}">Nenhuma mídia encontrada</h2>
-		<p class="muted" th:text="#{timeline.empty.hint}">Execute o inventário para adicionar fotos e vídeos à Timeline.</p>
+		<h2 th:text="#{timeline.empty.title}"></h2>
+		<p class="muted" th:text="#{timeline.empty.hint}"></p>
 	</div>
 	<div id="timelineLoadStatus" class="timeline-load-more muted" role="status"></div>
 	<div id="timelineSentinel" class="timeline-sentinel" aria-hidden="true"></div>

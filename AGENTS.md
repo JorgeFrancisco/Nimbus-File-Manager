@@ -275,6 +275,7 @@ O que isso obriga:
 
 - Nenhum texto exibido ao usuário pode ficar hardcoded: nos templates via `#{chave}`, no backend via `message(chave, args...)`. Todo texto vive nos bundles (`messages.properties` pt-BR padrão + `messages_en.properties`).
 - Backend **sem fallback no código** - a chave existe só nos bundles; chave ausente lança `NoSuchMessageException`.
+- Front **sem texto reserva** - todo elemento com `th:text`/`th:utext` fica **vazio** no template, todo `th:title`/`th:placeholder`/`th:alt`/`th:aria-label`/`th:value`/`th:label` vem **sem** o atributo simples ao lado, e o catálogo de `fragments/i18n-messages.html` traz `""` depois de cada `/*[[#{chave}]]*/`. O texto que o Thymeleaf substitui na renderização nunca aparece para ninguém, mas é uma segunda cópia da mensagem que envelhece sozinha: o bundle muda e o template continua dizendo o texto antigo para quem o lê. O mesmo vale para valores de exemplo em `th:text="${…}"`. Quem trava é o `TemplateFallbackTextTest`.
 - Toda nova chave existe em **todos os idiomas suportados**. A paridade é travada no build por testes dedicados (chaves `backend.*` usadas no código e paridade pt×en) - o build quebra se faltar.
 
 ---

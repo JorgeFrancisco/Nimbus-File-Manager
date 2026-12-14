@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import br.com.jorgemelo.nimbusfilemanager.quarantine.application.constants.QuarantineConstants;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
+import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.CatalogFile;
@@ -38,6 +41,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  */
 class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrationTest {
 
+	private static final Set<ExecutionType> ALL = EnumSet.allOf(ExecutionType.class);
+
 	@Autowired
 	private ExecutionRepository executionRepository;
 
@@ -51,7 +56,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 	void anOldExecutionThatHoldsNothingIsForgotten() {
 		long execution = finishedExecution();
 
-		assertThat(executionRepository.deleteFinishedBefore(cutoff(), QuarantineConstants.QUARANTINED_REASONS))
+		assertThat(executionRepository.deleteFinishedBefore(cutoff(), ALL, QuarantineConstants.QUARANTINED_REASONS))
 				.isEqualTo(1);
 		assertThat(exists(execution)).isFalse();
 	}
@@ -81,12 +86,12 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 		long execution = finishedExecution();
 		UUID movement = quarantined(execution, MovementReason.DUPLICATE_QUARANTINED);
 
-		assertThat(executionRepository.deleteFinishedBefore(cutoff(), QuarantineConstants.QUARANTINED_REASONS))
+		assertThat(executionRepository.deleteFinishedBefore(cutoff(), ALL, QuarantineConstants.QUARANTINED_REASONS))
 				.isZero();
 
 		jdbcTemplate.update("DELETE FROM movement WHERE movement_public_id = ?", movement);
 
-		assertThat(executionRepository.deleteFinishedBefore(cutoff(), QuarantineConstants.QUARANTINED_REASONS))
+		assertThat(executionRepository.deleteFinishedBefore(cutoff(), ALL, QuarantineConstants.QUARANTINED_REASONS))
 				.isEqualTo(1);
 		assertThat(exists(execution)).isFalse();
 	}
@@ -104,7 +109,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 
 		long ordinary = finishedExecution();
 
-		executionRepository.deleteFinishedNotIn(List.of(-1L), QuarantineConstants.QUARANTINED_REASONS);
+		executionRepository.deleteFinishedNotIn(List.of(-1L), ALL, QuarantineConstants.QUARANTINED_REASONS);
 
 		assertThat(exists(protectedExecution)).as("still holding a restorable file").isTrue();
 		assertThat(exists(ordinary)).as("nothing depended on it").isFalse();
@@ -118,7 +123,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 
 		long ordinary = finishedExecution();
 
-		executionRepository.deleteAllFinished(QuarantineConstants.QUARANTINED_REASONS);
+		executionRepository.deleteAllFinished(ALL, QuarantineConstants.QUARANTINED_REASONS);
 
 		assertThat(exists(protectedExecution)).isTrue();
 		assertThat(exists(ordinary)).isFalse();
@@ -135,7 +140,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 		long execution = finishedExecution();
 		UUID movement = quarantined(execution, MovementReason.USER_QUARANTINED);
 
-		executionRepository.deleteAllFinished(QuarantineConstants.QUARANTINED_REASONS);
+		executionRepository.deleteAllFinished(ALL, QuarantineConstants.QUARANTINED_REASONS);
 
 		assertThat(jdbcTemplate.queryForObject(
 				"SELECT requested_source_path FROM movement WHERE movement_public_id = ?", String.class, movement))
@@ -148,7 +153,7 @@ class ExecutionRetentionQuarantineIntegrationTest extends SharedPostgresIntegrat
 
 		quarantined(execution, reason);
 
-		return executionRepository.deleteFinishedBefore(cutoff(), QuarantineConstants.QUARANTINED_REASONS) == 0
+		return executionRepository.deleteFinishedBefore(cutoff(), ALL, QuarantineConstants.QUARANTINED_REASONS) == 0
 				&& exists(execution);
 	}
 

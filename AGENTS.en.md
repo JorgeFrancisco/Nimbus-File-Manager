@@ -9,7 +9,7 @@
 > and this file has not been retranslated. Update both in the same commit, and refresh the
 > marker below with the hash the test reports.
 
-<!-- agents-sha256: 5900f3c105017d266bd60393fce7ecf3033839f07d5eba7989783da97d22ffd7 -->
+<!-- agents-sha256: 91e4fb7d2ebb4b9627c0ad597fcababba88226996b95ee6c18235167fe5bd66a -->
 
 > **Permanent reference document of the project.**
 
@@ -282,6 +282,7 @@ What that requires:
 
 - No text shown to the user may be hardcoded: in templates via `#{key}`, in the backend via `message(key, args...)`. Every text lives in the bundles (`messages.properties`, pt-BR default, + `messages_en.properties`).
 - The backend has **no fallback in the code** - the key exists only in the bundles; a missing key raises `NoSuchMessageException`.
+- The front end has **no placeholder text** - every element with `th:text`/`th:utext` is **empty** in the template, every `th:title`/`th:placeholder`/`th:alt`/`th:aria-label`/`th:value`/`th:label` comes **without** the plain attribute next to it, and the catalog in `fragments/i18n-messages.html` carries `""` after each `/*[[#{key}]]*/`. The text Thymeleaf replaces at render time is never seen by anyone, but it is a second copy of the message that ages on its own: the bundle changes and the template keeps telling whoever reads it the old text. The same applies to sample values in `th:text="${…}"`. `TemplateFallbackTextTest` enforces it.
 - Every new key exists in **all supported languages**. Parity is locked in the build by dedicated tests (`backend.*` keys used in the code, and pt×en parity) - the build breaks if one is missing.
 
 ---

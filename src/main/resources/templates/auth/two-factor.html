@@ -12,16 +12,16 @@
 <body class="login-page">
 	<div class="login-shell">
 		<form class="login-panel" th:action="@{/login/2fa}" method="post">
-			<h1 class="title" th:text="#{twoFactor.title}">Verificação</h1>
-			<p class="muted" th:text="${username}">admin@nimbus-file-manager.local</p>
-			<span class="version-pill">v<span th:text="${appVersion}">0.0.0</span></span>
-			<div class="alert error" th:if="${error}" th:text="#{twoFactor.error}">Código inválido.</div>
+			<h1 class="title" th:text="#{twoFactor.title}"></h1>
+			<p class="muted" th:text="${username}"></p>
+			<span class="version-pill">v<span th:text="${appVersion}"></span></span>
+			<div class="alert error" th:if="${error}" th:text="#{twoFactor.error}"></div>
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-			<label><span th:text="#{twoFactor.code}">Código</span>
+			<label><span th:text="#{twoFactor.code}"></span>
 				<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus>
 			</label>
 			<div class="actions">
-				<button type="submit" th:text="#{twoFactor.submit}">Verificar</button>
+				<button type="submit" th:text="#{twoFactor.submit}"></button>
 			</div>
 		</form>
 		<div class="login-art" aria-hidden="true"></div>

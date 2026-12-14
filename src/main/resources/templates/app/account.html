@@ -6,61 +6,61 @@
 <section>
 	<div class="panel">
 		<div class="grid two">
-			<div><div class="metric" th:text="#{common.email}">E-mail</div><div class="value" th:text="${user.username}">admin@nimbus-file-manager.local</div></div>
-			<div><div class="metric" th:text="#{users.twoFactor}">2FA</div><div class="value" th:text="${user.twoFactorEnabled} ? #{users.enabled} : #{users.disabled}">Inativo</div></div>
+			<div><div class="metric" th:text="#{common.email}"></div><div class="value" th:text="${user.username}"></div></div>
+			<div><div class="metric" th:text="#{users.twoFactor}"></div><div class="value" th:text="${user.twoFactorEnabled} ? #{users.enabled} : #{users.disabled}"></div></div>
 		</div>
 	</div>
 	<div class="panel section">
-		<h2 th:text="#{account.password}">Senha</h2>
-		<div class="alert error" th:if="${param.passwordChangeRequired != null}" th:text="#{account.passwordChangeRequired}">Troque a senha padrão antes de continuar.</div>
-		<div class="alert ok" th:if="${passwordChanged}" th:text="#{account.passwordChanged}">Senha alterada.</div>
-		<div class="alert error" th:if="${passwordError}" th:text="${passwordError}">Erro.</div>
+		<h2 th:text="#{account.password}"></h2>
+		<div class="alert error" th:if="${param.passwordChangeRequired != null}" th:text="#{account.passwordChangeRequired}"></div>
+		<div class="alert ok" th:if="${passwordChanged}" th:text="#{account.passwordChanged}"></div>
+		<div class="alert error" th:if="${passwordError}" th:text="${passwordError}"></div>
 		<form th:action="@{/app/account/password}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<div class="form-grid">
-				<label th:unless="${user.passwordChangeRequired}"><span th:text="#{changePassword.currentPassword}">Senha atual</span>
+				<label th:unless="${user.passwordChangeRequired}"><span th:text="#{changePassword.currentPassword}"></span>
 					<input name="currentPassword" type="password" autocomplete="current-password" required>
 				</label>
-				<label><span th:text="#{changePassword.newPassword}">Nova senha</span>
+				<label><span th:text="#{changePassword.newPassword}"></span>
 					<input name="newPassword" type="password" autocomplete="new-password" required>
 				</label>
-				<label><span th:text="#{changePassword.confirmNewPassword}">Confirmar nova senha</span>
+				<label><span th:text="#{changePassword.confirmNewPassword}"></span>
 					<input name="confirmPassword" type="password" autocomplete="new-password" required>
 				</label>
 			</div>
 			<div class="actions">
-				<button type="submit" th:text="#{account.changePassword}">Alterar senha</button>
+				<button type="submit" th:text="#{account.changePassword}"></button>
 			</div>
 		</form>
 	</div>
 	<div class="panel section">
-		<h2 th:text="#{users.twoFactor}">2FA</h2>
-		<div class="alert ok" th:if="${twoFactorEnabled}" th:text="#{account.twoFactor.enabled}">2FA ativado.</div>
-		<div class="alert ok" th:if="${twoFactorDisabled}" th:text="#{account.twoFactor.disabled}">2FA desativado.</div>
-		<div class="alert error" th:if="${twoFactorError}" th:text="#{twoFactor.error}">Código inválido.</div>
+		<h2 th:text="#{users.twoFactor}"></h2>
+		<div class="alert ok" th:if="${twoFactorEnabled}" th:text="#{account.twoFactor.enabled}"></div>
+		<div class="alert ok" th:if="${twoFactorDisabled}" th:text="#{account.twoFactor.disabled}"></div>
+		<div class="alert error" th:if="${twoFactorError}" th:text="#{twoFactor.error}"></div>
 		<form th:if="${user.twoFactorSecret == null}" th:action="@{/app/account/2fa/prepare}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-			<button type="submit" th:text="#{account.generateSecret}">Gerar segredo</button>
+			<button type="submit" th:text="#{account.generateSecret}"></button>
 		</form>
 		<div th:if="${user.twoFactorSecret != null}">
 			<div class="two-factor-setup">
-				<img class="qr-code" th:src="@{/app/account/2fa/qrcode}" th:alt="#{account.qrAlt}" alt="QR Code 2FA">
+				<img class="qr-code" th:src="@{/app/account/2fa/qrcode}" th:alt="#{account.qrAlt}">
 				<div>
-					<p class="muted" th:text="#{account.scanQr}">Escaneie o QR Code no aplicativo autenticador.</p>
-					<p class="path" th:text="${user.twoFactorSecret}">SECRET</p>
-					<p class="path" th:text="${otpUri}">otpauth://</p>
+					<p class="muted" th:text="#{account.scanQr}"></p>
+					<p class="path" th:text="${user.twoFactorSecret}"></p>
+					<p class="path" th:text="${otpUri}"></p>
 				</div>
 			</div>
 			<form th:if="${!user.twoFactorEnabled}" th:action="@{/app/account/2fa/enable}" method="post">
 				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-				<label><span th:text="#{twoFactor.code}">Codigo</span>
+				<label><span th:text="#{twoFactor.code}"></span>
 					<input name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
 				</label>
-				<div class="actions"><button type="submit" th:text="#{account.enable2fa}">Ativar</button></div>
+				<div class="actions"><button type="submit" th:text="#{account.enable2fa}"></button></div>
 			</form>
 			<form th:if="${user.twoFactorEnabled}" th:action="@{/app/account/2fa/disable}" method="post">
 				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-				<button type="submit" th:attr="data-confirm=#{account.disable2faConfirm}" th:text="#{account.disable2fa}">Desativar</button>
+				<button type="submit" th:attr="data-confirm=#{account.disable2faConfirm}" th:text="#{account.disable2fa}"></button>
 			</form>
 		</div>
 	</div>

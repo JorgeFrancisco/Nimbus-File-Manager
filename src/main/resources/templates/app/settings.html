@@ -5,13 +5,13 @@
 <div th:replace="~{fragments/layout :: app(~{::section}, #{nav.settings})}">
 	<section>
 		<nav class="tab-strip">
-			<a th:if="${isAdmin}" th:href="@{/app/settings}" th:classappend="${activeTab == 'system'} ? 'active'" th:text="#{settings.tab.system}">Sistema</a>
-			<a th:href="@{/app/settings/preferences}" th:classappend="${activeTab == 'preferences'} ? 'active'" th:text="#{settings.tab.preferences}">Preferências</a>
+			<a th:if="${isAdmin}" th:href="@{/app/settings}" th:classappend="${activeTab == 'system'} ? 'active'" th:text="#{settings.tab.system}"></a>
+			<a th:href="@{/app/settings/preferences}" th:classappend="${activeTab == 'preferences'} ? 'active'" th:text="#{settings.tab.preferences}"></a>
 		</nav>
 
 		<div th:if="${success}" class="alert ok" th:text="${success}"></div>
 		<div th:if="${error}" class="alert error" th:text="${error}"></div>
-		<div th:if="${activeTab == 'system' and inventoryRunning}" class="alert" role="status" th:text="#{settings.systemLocked}">Sistema bloqueado - inventário em andamento. As configurações não podem ser alteradas até o inventário terminar.</div>
+		<div th:if="${activeTab == 'system' and inventoryRunning}" class="alert" role="status" th:text="#{settings.systemLocked}"></div>
 
 	<section  th:if="${activeTab == 'system'}" th:attr="data-inventory-running=${inventoryRunning}"
 			th:with="INVENTORY='nimbus-file-manager.inventory.', SECURITY='nimbus-file-manager.security.',
@@ -26,16 +26,16 @@
 			to the time zone and to the whole map group until they got the two panels below.
 		-->
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.general}">Geral</h2>
-			<p class="muted" th:text="#{settings.sys.generalHint}">Parâmetros que valem para a aplicação inteira.</p>
+			<h2 th:text="#{settings.sys.general}"></h2>
+			<p class="muted" th:text="#{settings.sys.generalHint}"></p>
 			<th:block th:each="setting : ${settings}" th:if="${setting.settingKey == TIMEZONE}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
 			</th:block>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.monitoring}">Monitoramento automático</h2>
-			<p class="muted" th:text="#{settings.sys.monitoringHint}">Como o inventário contínuo observa a pasta monitorada.</p>
+			<h2 th:text="#{settings.sys.monitoring}"></h2>
+			<p class="muted" th:text="#{settings.sys.monitoringHint}"></p>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, INVENTORY)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
@@ -43,8 +43,8 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.organization}">Organização</h2>
-			<p class="muted" th:text="#{settings.sys.organizationHint}">Layout padrão usado para organizar arquivos e critério de duplicados.</p>
+			<h2 th:text="#{settings.sys.organization}"></h2>
+			<p class="muted" th:text="#{settings.sys.organizationHint}"></p>
 			<div th:if="${quarantineWarning}" class="alert" role="status" th:text="${quarantineWarning}"></div>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, DUPLICATES)}">
@@ -53,8 +53,8 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.catalog}">Catálogo</h2>
-			<p class="muted" th:text="#{settings.sys.catalogHint}">Retenção dos registros do catálogo cujo arquivo sumiu do disco (MISSING).</p>
+			<h2 th:text="#{settings.sys.catalog}"></h2>
+			<p class="muted" th:text="#{settings.sys.catalogHint}"></p>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, CATALOG)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
@@ -62,8 +62,8 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.security}">Segurança</h2>
-			<p class="muted" th:text="#{settings.sys.securityHint}">Regras de sessão e acesso.</p>
+			<h2 th:text="#{settings.sys.security}"></h2>
+			<p class="muted" th:text="#{settings.sys.securityHint}"></p>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, SECURITY)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
@@ -71,8 +71,8 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.api}">API e limites</h2>
-			<p class="muted" th:text="#{settings.sys.apiHint}">Tamanhos de página e limites usados nas consultas.</p>
+			<h2 th:text="#{settings.sys.api}"></h2>
+			<p class="muted" th:text="#{settings.sys.apiHint}"></p>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, API)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
@@ -80,8 +80,8 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.scan}">Varredura</h2>
-			<p class="muted" th:text="#{settings.sys.scanHint}">O que é ignorado em inventário, reconciliação, arquivos e organização.</p>
+			<h2 th:text="#{settings.sys.scan}"></h2>
+			<p class="muted" th:text="#{settings.sys.scanHint}"></p>
 			<th:block th:each="setting : ${settings}"
 					th:if="${#strings.startsWith(setting.settingKey, SCAN)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
@@ -89,35 +89,35 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.sys.map}">Mapa</h2>
-			<p class="muted" th:text="#{settings.sys.mapHint}">Camada de tiles e limite de zoom usados pela tela de mapa.</p>
+			<h2 th:text="#{settings.sys.map}"></h2>
+			<p class="muted" th:text="#{settings.sys.mapHint}"></p>
 			<th:block th:each="setting : ${settings}" th:if="${#strings.startsWith(setting.settingKey, MAP)}">
 				<div th:replace="~{fragments/settings-row :: settingRow(${setting})}"></div>
 			</th:block>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.diagnostics.title}">Diagnóstico</h2>
-			<p class="muted" th:text="#{settings.diagnostics.intro}">Reúne num único arquivo o que uma investigação precisa: resumo da instalação, configurações, últimas execuções e o final do log.</p>
+			<h2 th:text="#{settings.diagnostics.title}"></h2>
+			<p class="muted" th:text="#{settings.diagnostics.intro}"></p>
 
-			<p class="muted" th:text="#{settings.diagnostics.privacy}">Senhas e segredos são mascarados, e o histórico de acessos não entra. Confira o conteúdo antes de enviar a alguém.</p>
+			<p class="muted" th:text="#{settings.diagnostics.privacy}"></p>
 
 			<div class="panel-actions">
 				<a class="button secondary" th:href="@{/api/diagnostics/export}" download
-					th:text="#{settings.diagnostics.download}">Exportar diagnóstico</a>
+					th:text="#{settings.diagnostics.download}"></a>
 			</div>
 		</section>
 
 		<section class="panel section" data-operation-panel="backup"
 				th:attr="data-operation-running=${backupRunning}">
-			<h2 th:text="#{settings.backup.title}">Backup do catálogo</h2>
-			<p class="muted" th:text="#{settings.backup.intro}">O catálogo guarda o que os arquivos não guardam: metadados extraídos, hashes perceptuais, localizações resolvidas e o histórico que torna a organização reversível.</p>
+			<h2 th:text="#{settings.backup.title}"></h2>
+			<p class="muted" th:text="#{settings.backup.intro}"></p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.backup.inventoryBlocked}">Inventário em andamento - restaurar fica bloqueado até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.backup.inventoryBlocked}"></div>
 
 			<dl class="status-grid">
-				<div class="status-directory"><dt th:text="#{settings.backup.folder}">Pasta</dt><dd th:text="${backupFolder}"></dd></div>
-				<div><dt th:text="#{settings.backup.count}">Backups guardados</dt><dd th:text="${backups.size()}"></dd></div>
+				<div class="status-directory"><dt th:text="#{settings.backup.folder}"></dt><dd th:text="${backupFolder}"></dd></div>
+				<div><dt th:text="#{settings.backup.count}"></dt><dd th:text="${backups.size()}"></dd></div>
 			</dl>
 
 			<div th:if="${backupRunning}" class="operation-status" role="status">
@@ -130,7 +130,7 @@
 				<div class="panel-actions" th:if="${backupProgress.exporting()}">
 					<form th:action="@{/app/settings/backup/cancel}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" class="secondary" th:text="#{settings.backup.cancel}">Cancelar</button>
+						<button type="submit" class="secondary" th:text="#{settings.backup.cancel}"></button>
 					</form>
 				</div>
 				<p class="muted" th:unless="${backupProgress.exporting()}" th:text="#{settings.backup.noCancel}"></p>
@@ -144,11 +144,11 @@
 			<div class="panel-actions">
 				<form th:action="@{/app/settings/backup/create}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<button type="submit" th:disabled="${backupRunning}" th:text="#{settings.backup.create}">Fazer backup agora</button>
+					<button type="submit" th:disabled="${backupRunning}" th:text="#{settings.backup.create}"></button>
 				</form>
 			</div>
 
-			<p class="muted" th:if="${backups.isEmpty()}" th:text="#{settings.backup.none}">Nenhum backup ainda.</p>
+			<p class="muted" th:if="${backups.isEmpty()}" th:text="#{settings.backup.none}"></p>
 
 			<ul class="backup-list" th:unless="${backups.isEmpty()}">
 				<li class="backup-item" th:each="backup : ${backups}">
@@ -162,14 +162,14 @@
 							<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 							<input type="hidden" name="name" th:value="${backup.name()}">
 							<button type="submit" class="secondary" th:disabled="${inventoryRunning or backupRunning}"
-									th:text="#{settings.backup.restore}">Restaurar</button>
+									th:text="#{settings.backup.restore}"></button>
 						</form>
 						<form th:action="@{/app/settings/backup/delete}" method="post"
 								th:data-confirm="#{settings.backup.deleteConfirm}">
 							<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 							<input type="hidden" name="name" th:value="${backup.name()}">
 							<button type="submit" class="secondary" th:disabled="${backupRunning}"
-									th:text="#{settings.backup.delete}">Excluir</button>
+									th:text="#{settings.backup.delete}"></button>
 						</form>
 					</div>
 				</li>
@@ -183,120 +183,120 @@
 
 		<section id="tools-admin" class="panel section" data-operation-panel="tools"
 				th:attr="data-operation-running=${toolInstallRunning}">
-			<h2 th:text="#{settings.tools.title}">Ferramentas externas</h2>
-			<p class="muted" th:text="#{settings.tools.intro}">FFmpeg e FFprobe são usados na conversão de vídeo, nas miniaturas e no hash perceptual. Sem eles, essas funções ficam indisponíveis.</p>
+			<h2 th:text="#{settings.tools.title}"></h2>
+			<p class="muted" th:text="#{settings.tools.intro}"></p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.tools.inventoryBlocked}">Inventário em andamento - a instalação fica bloqueada até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.tools.inventoryBlocked}"></div>
 
 			<div th:if="${toolInstallRunning}" class="operation-status" role="status">
-				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="${toolInstallProgress.extracting()} ? #{settings.tools.extracting} : #{settings.tools.downloading}">Baixando</strong></div>
+				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="${toolInstallProgress.extracting()} ? #{settings.tools.extracting} : #{settings.tools.downloading}"></strong></div>
 				<p th:if="${toolInstallProgress.percent()>= 0}"><span th:text="#{settings.tools.progress(${#numbers.formatDecimal(toolInstallProgress.percent(), 1, 1, 'COMMA')})}"></span><span th:text="${toolInstallEta}"></span></p>
 				<progress th:if="${toolInstallProgress.bytesTotal()> 0}" th:value="${toolInstallProgress.bytesDone()}" th:max="${toolInstallProgress.bytesTotal()}"
 					th:aria-label="#{settings.tools.installRunning}"></progress>
 				<progress th:unless="${toolInstallProgress.bytesTotal()> 0}" th:aria-label="#{settings.tools.installRunning}"></progress>
 			</div>
 			<div th:if="${!toolInstallRunning and toolInstallResult != null}" class="alert ok" role="status"
-					th:text="#{settings.tools.installSuccess}">Ferramentas instaladas.</div>
+					th:text="#{settings.tools.installSuccess}"></div>
 			<div th:if="${toolInstallError != null}" class="alert error" th:text="#{settings.tools.lastFailure(${toolInstallError})}"></div>
 
 			<dl class="status-grid">
 				<div><dt>FFmpeg</dt><dd th:text="${toolStatus.ffmpegAvailable()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
 				<div><dt>FFprobe</dt><dd th:text="${toolStatus.ffprobeAvailable()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
-				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${toolStatus.version()} ?: '-'"></dd></div>
-				<div><dt th:text="#{settings.tools.origin}">Origem</dt><dd th:text="${toolStatus.bundled()} ? #{settings.tools.originBundled} : #{settings.tools.originSystem}"></dd></div>
-				<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretório</dt><dd th:text="${toolStatus.directory()}"></dd></div>
+				<div><dt th:text="#{statistics.version}"></dt><dd th:text="${toolStatus.version()} ?: '-'"></dd></div>
+				<div><dt th:text="#{settings.tools.origin}"></dt><dd th:text="${toolStatus.bundled()} ? #{settings.tools.originBundled} : #{settings.tools.originSystem}"></dd></div>
+				<div class="status-directory"><dt th:text="#{settings.geo.directory}"></dt><dd th:text="${toolStatus.directory()}"></dd></div>
 			</dl>
 
-			<p class="muted" th:unless="${toolStatus.installable()}" th:text="#{settings.tools.packageManagerHint}">Neste sistema, instale pelo gerenciador de pacotes.</p>
-			<p class="muted" th:if="${toolStatus.installable()}" th:text="#{settings.tools.licenseNote}">O pacote é baixado do build oficial do FFmpeg (GPL); a licença fica junto dos executáveis.</p>
+			<p class="muted" th:unless="${toolStatus.installable()}" th:text="#{settings.tools.packageManagerHint}"></p>
+			<p class="muted" th:if="${toolStatus.installable()}" th:text="#{settings.tools.licenseNote}"></p>
 
 			<div class="panel-actions" th:if="${toolStatus.installable()}">
 				<form th:action="@{/app/settings/tools/install}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 					<button type="submit" th:disabled="${toolInstallRunning or inventoryRunning}"
-						th:text="${toolStatus.complete()} ? #{settings.tools.update} : #{settings.tools.install}">Instalar</button>
+						th:text="${toolStatus.complete()} ? #{settings.tools.update} : #{settings.tools.install}"></button>
 				</form>
 			</div>
 		</section>
 		<section id="database-admin" class="panel section" th:if="${embeddedDatabaseStatus.installable()}">
-			<h2 th:text="#{settings.database.title}">Banco de dados embarcado</h2>
-			<p class="muted" th:text="#{settings.database.intro}">O Nimbus pode gerenciar o proprio PostgreSQL, sem instalacao separada.</p>
+			<h2 th:text="#{settings.database.title}"></h2>
+			<p class="muted" th:text="#{settings.database.intro}"></p>
 
 			<dl class="status-grid">
-			<div><dt th:text="#{settings.database.server}">Servidor</dt><dd th:text="${embeddedDatabaseStatus.installed()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
-			<div><dt th:text="#{statistics.version}">Versao</dt><dd th:text="${embeddedDatabaseStatus.version()} ?: '-'"></dd></div>
-			<div><dt th:text="#{settings.database.inUse}">Em uso</dt><dd th:text="${embeddedDatabaseStatus.serving()} ? #{settings.database.inUseEmbedded} : #{settings.database.inUseExternal}"></dd></div>
-			<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretorio</dt><dd th:text="${embeddedDatabaseStatus.directory()}"></dd></div>
+			<div><dt th:text="#{settings.database.server}"></dt><dd th:text="${embeddedDatabaseStatus.installed()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
+			<div><dt th:text="#{statistics.version}"></dt><dd th:text="${embeddedDatabaseStatus.version()} ?: '-'"></dd></div>
+			<div><dt th:text="#{settings.database.inUse}"></dt><dd th:text="${embeddedDatabaseStatus.serving()} ? #{settings.database.inUseEmbedded} : #{settings.database.inUseExternal}"></dd></div>
+			<div class="status-directory"><dt th:text="#{settings.geo.directory}"></dt><dd th:text="${embeddedDatabaseStatus.directory()}"></dd></div>
 			</dl>
 
 			<div th:if="${embeddedDatabaseStatus.restartRequired()}" class="alert" role="status"
-				th:text="#{settings.database.restartRequired}">Uma atualizacao baixada agora so sera aplicada na proxima inicializacao.</div>
+				th:text="#{settings.database.restartRequired}"></div>
 
 			<div class="panel-actions">
 				<form th:action="@{/app/settings/database/install}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 					<button type="submit"
-						th:text="${embeddedDatabaseStatus.installed()} ? #{settings.database.update} : #{settings.database.install}">Instalar</button>
+						th:text="${embeddedDatabaseStatus.installed()} ? #{settings.database.update} : #{settings.database.install}"></button>
 				</form>
 			</div>
 		</section>
 		<section id="update-admin" class="panel section" data-operation-panel="update"
 				th:attr="data-operation-running=${updateProgress.running()},
 					data-update-phase=${updateProgress.phase().name()}">
-			<h2 th:text="#{settings.update.title}">Atualização</h2>
-			<p class="muted" th:text="#{settings.update.intro}">O Nimbus verifica se existe uma versao mais recente publicada.</p>
+			<h2 th:text="#{settings.update.title}"></h2>
+			<p class="muted" th:text="#{settings.update.intro}"></p>
 
 			<dl class="status-grid">
-			<div><dt th:text="#{settings.update.installed}">Versao instalada</dt><dd th:text="${updateStatus.installed()} ?: '-'"></dd></div>
-			<div><dt th:text="#{settings.update.status}">Situacao</dt>
-				<dd th:if="${updateStatus.available()}" th:text="#{settings.update.available(${updateStatus.published()})}">Versao disponivel</dd>
-				<dd th:if="${not updateStatus.available() and updateStatus.canCheck()}" th:text="#{settings.update.upToDate}">Esta e a versao mais recente</dd>
-				<dd th:if="${not updateStatus.available() and not updateStatus.canCheck()}" th:text="#{settings.update.unavailable}">Verificacao indisponivel</dd></div>
-			<div th:if="${updateStatus.canCheck()}"><dt th:text="#{settings.update.lastChecked}">Última verificação</dt>
+			<div><dt th:text="#{settings.update.installed}"></dt><dd th:text="${updateStatus.installed()} ?: '-'"></dd></div>
+			<div><dt th:text="#{settings.update.status}"></dt>
+				<dd th:if="${updateStatus.available()}" th:text="#{settings.update.available(${updateStatus.published()})}"></dd>
+				<dd th:if="${not updateStatus.available() and updateStatus.canCheck()}" th:text="#{settings.update.upToDate}"></dd>
+				<dd th:if="${not updateStatus.available() and not updateStatus.canCheck()}" th:text="#{settings.update.unavailable}"></dd></div>
+			<div th:if="${updateStatus.canCheck()}"><dt th:text="#{settings.update.lastChecked}"></dt>
 				<dd th:text="${updateStatus.lastChecked() != null}
 					? ${#temporals.format(updateStatus.lastChecked(), 'dd/MM HH:mm')}
-					: #{settings.update.neverChecked}">-</dd></div>
+					: #{settings.update.neverChecked}"></dd></div>
 			</dl>
 
 			<div th:if="${updateStatus.canInstall() and not updateProgress.running()}" class="alert" role="status"
-				th:text="#{settings.update.installWarning}">A instalacao encerra o Nimbus.</div>
+				th:text="#{settings.update.installWarning}"></div>
 
 			<div th:if="${updateProgress.running()}" class="alert" role="status">
 				<span th:if="${updateProgress.phase().name() == 'DOWNLOADING'}"
 					th:text="${updateProgress.percent() >= 0}
 						? #{settings.update.downloading(${#numbers.formatDecimal(updateProgress.percent(), 1, 0)})}
-						: #{settings.update.downloadingUnknown}">Baixando...</span>
+						: #{settings.update.downloadingUnknown}"></span>
 				<span th:if="${updateProgress.phase().name() == 'VERIFYING'}"
-					th:text="#{settings.update.verifying}">Conferindo o arquivo...</span>
+					th:text="#{settings.update.verifying}"></span>
 				<span th:if="${updateProgress.phase().name() == 'STARTING'}"
-					th:text="#{settings.update.starting}">Iniciando o instalador...</span>
+					th:text="#{settings.update.starting}"></span>
 			</div>
 
 			<div th:if="${updateProgress.phase().name() == 'FAILED' and updateProgress.message() != null}"
-				class="alert error" role="alert" th:text="${updateProgress.message()}">Falhou.</div>
+				class="alert error" role="alert" th:text="${updateProgress.message()}"></div>
 
 			<div class="panel-actions">
 				<form th:if="${updateStatus.canCheck()}" th:action="@{/app/settings/update/check}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<button type="submit" class="button secondary" th:text="#{settings.update.check}">Verificar agora</button>
+					<button type="submit" class="button secondary" th:text="#{settings.update.check}"></button>
 				</form>
 				<form th:if="${updateStatus.canInstall() and not updateProgress.running()}"
 					th:action="@{/app/settings/update/install}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 					<button type="submit" th:attr="data-confirm=#{settings.update.confirm}"
-						th:text="#{settings.update.install}">Baixar e instalar</button>
+						th:text="#{settings.update.install}"></button>
 				</form>
 				<a th:if="${updateStatus.available()}" class="button secondary" th:href="${updateStatus.page()}"
-					target="_blank" rel="noopener" th:text="#{settings.update.releasePage}">Ver o que mudou</a>
+					target="_blank" rel="noopener" th:text="#{settings.update.releasePage}"></a>
 			</div>
 		</section>
 		<section id="geo-admin" class="panel section geo-admin-panel" data-operation-panel="geo"
 				th:attr="data-operation-running=${geoImportRunning or geoRebuildRunning}">
-			<h2 th:text="#{settings.sys.location}">Localização offline</h2>
-			<p class="muted" th:text="#{settings.sys.locationHint}">Resolução de país/estado/cidade a partir do GPS das mídias, totalmente offline.</p>
-			<p class="muted"><span th:text="#{settings.geo.intro.before}">Base offline de limites administrativos usada na resolução de localização (país, estado e município) por contenção geográfica. Dados de</span> <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> <span th:text="#{settings.geo.intro.after}">(CC BY 4.0); a atribuição é obrigatória.</span></p>
+			<h2 th:text="#{settings.sys.location}"></h2>
+			<p class="muted" th:text="#{settings.sys.locationHint}"></p>
+			<p class="muted"><span th:text="#{settings.geo.intro.before}"></span> <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> <span th:text="#{settings.geo.intro.after}"></span></p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.geo.inventoryBlocked}">Inventário em andamento - as ações da base geográfica ficam bloqueadas até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.geo.inventoryBlocked}"></div>
 
 			<div th:if="${geoImportRunning}" class="operation-status" role="status"
 					th:with="downloading=${geoProgress != null and geoProgress.downloading()},importing=${geoProgress != null and geoProgress.importing()}">
@@ -308,7 +308,7 @@
 				</div>
 				<p th:if="${(downloading or importing) and geoProgress.percent()>= 0}"
 						th:text="#{settings.geo.stepProgress(${#numbers.formatPercent(geoProgress.percent() / 100.0, 1, 2)})}"></p>
-				<p th:unless="${downloading or importing}" th:text="#{settings.geo.autoRefresh}">Esta página será atualizada automaticamente até a operação terminar.</p>
+				<p th:unless="${downloading or importing}" th:text="#{settings.geo.autoRefresh}"></p>
 				<progress th:if="${(downloading or importing) and geoProgress.percent()>= 0}" th:value="${geoProgress.percent()}" max="100"
 						th:aria-label="#{duplicates.progress(${#numbers.formatPercent(geoProgress.percent() / 100.0, 1, 2)})}"></progress>
 				<progress th:unless="${(downloading or importing) and geoProgress.percent()>= 0}"
@@ -319,22 +319,22 @@
 			<div th:if="${geoImportError != null}" class="alert error" th:text="#{settings.geo.lastFailure(${geoImportError})}"></div>
 
 			<dl class="status-grid">
-				<div><dt th:text="#{common.status}">Status</dt><dd th:text="${geoStatus.available()} ? #{settings.geo.available} : #{settings.geo.notInstalled}"></dd></div>
-				<div><dt th:text="#{settings.geo.provider}">Provedor</dt><dd th:text="${geoStatus.provider()} ?: '-'"></dd></div>
-				<div><dt th:text="#{settings.geo.license}">Licença</dt><dd th:text="${geoStatus.license()} ?: '-'"></dd></div>
-				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${geoStatus.version()} ?: '-'"></dd></div>
-				<div><dt th:text="#{settings.geo.polygons}">Polígonos importados</dt><dd th:text="${geoStatus.importedRecords()> 0} ? ${#numbers.formatInteger(geoStatus.importedRecords(), 1, 'POINT')} : '-'"></dd></div>
-				<div><dt th:text="#{settings.geo.diskSize}">Tamanho em disco</dt><dd th:text="${geoStatus.sizeBytes()> 0} ? ${#numbers.formatDecimal(geoStatus.sizeBytes() / 1048576.0, 1, 1, 'COMMA')} + ' MB' : '-'"></dd></div>
-				<div><dt th:text="#{settings.geo.importedAt}">Importada em</dt><dd th:text="${geoStatus.importedAt() != null} ? ${#temporals.format(geoStatus.importedAt(), 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
-				<div><dt th:text="#{settings.geo.verifiedAt}">Verificada em</dt><dd th:text="${geoVerifiedAt != null} ? ${#temporals.format(geoVerifiedAt, 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
-				<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretório</dt><dd th:text="${geoStatus.directory()}"></dd></div>
-				<div><dt th:text="#{settings.geo.cache}">Cache de resoluções</dt><dd th:text="#{settings.geo.cacheEntries(${#numbers.formatInteger(geoCacheSize, 1, 'POINT')})}"></dd></div>
-				<div><dt th:text="#{settings.geo.resolved}">Localizações resolvidas</dt><dd th:text="${#numbers.formatInteger(geoResolvedCount, 1, 'POINT')}"></dd></div>
-				<div><dt th:text="#{settings.geo.pending}">Pendentes (GPS sem localização)</dt><dd th:text="${#numbers.formatInteger(geoPendingCount, 1, 'POINT')}"></dd></div>
+				<div><dt th:text="#{common.status}"></dt><dd th:text="${geoStatus.available()} ? #{settings.geo.available} : #{settings.geo.notInstalled}"></dd></div>
+				<div><dt th:text="#{settings.geo.provider}"></dt><dd th:text="${geoStatus.provider()} ?: '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.license}"></dt><dd th:text="${geoStatus.license()} ?: '-'"></dd></div>
+				<div><dt th:text="#{statistics.version}"></dt><dd th:text="${geoStatus.version()} ?: '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.polygons}"></dt><dd th:text="${geoStatus.importedRecords()> 0} ? ${#numbers.formatInteger(geoStatus.importedRecords(), 1, 'POINT')} : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.diskSize}"></dt><dd th:text="${geoStatus.sizeBytes()> 0} ? ${#numbers.formatDecimal(geoStatus.sizeBytes() / 1048576.0, 1, 1, 'COMMA')} + ' MB' : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.importedAt}"></dt><dd th:text="${geoStatus.importedAt() != null} ? ${#temporals.format(geoStatus.importedAt(), 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.verifiedAt}"></dt><dd th:text="${geoVerifiedAt != null} ? ${#temporals.format(geoVerifiedAt, 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
+				<div class="status-directory"><dt th:text="#{settings.geo.directory}"></dt><dd th:text="${geoStatus.directory()}"></dd></div>
+				<div><dt th:text="#{settings.geo.cache}"></dt><dd th:text="#{settings.geo.cacheEntries(${#numbers.formatInteger(geoCacheSize, 1, 'POINT')})}"></dd></div>
+				<div><dt th:text="#{settings.geo.resolved}"></dt><dd th:text="${#numbers.formatInteger(geoResolvedCount, 1, 'POINT')}"></dd></div>
+				<div><dt th:text="#{settings.geo.pending}"></dt><dd th:text="${#numbers.formatInteger(geoPendingCount, 1, 'POINT')}"></dd></div>
 			</dl>
 
 			<div th:if="${geoRebuildRunning}" class="operation-status" role="status">
-				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="#{settings.geo.rebuildRunning}">Reconstrução de localizações em andamento</strong></div>
+				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="#{settings.geo.rebuildRunning}"></strong></div>
 				<p th:if="${geoRebuildPercent>= 0}"><span th:text="#{settings.geo.rebuildProgress(${geoRebuildPercent}, ${#numbers.formatInteger(geoRebuildProcessed, 1, 'POINT')}, ${#numbers.formatInteger(geoRebuildTotal, 1, 'POINT')})}"></span><span th:text="${geoRebuildEta}"></span></p>
 				<p th:unless="${geoRebuildPercent>= 0}"
 						th:text="#{settings.geo.rebuildProcessed(${#numbers.formatInteger(geoRebuildProcessed, 1, 'POINT')})}"></p>
@@ -349,25 +349,25 @@
 			<div class="geo-actions">
 				<form class="geo-rebuild-action" th:action="@{/app/settings/geodata/rebuild}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<label for="geoRebuildScope" th:text="#{settings.geo.rebuildLabel}">Reconstruir localizações</label>
+					<label for="geoRebuildScope" th:text="#{settings.geo.rebuildLabel}"></label>
 					<div class="geo-rebuild-controls">
 						<select id="geoRebuildScope" name="scope">
-							<option value="PENDING" th:selected="${geoRebuildScope == 'PENDING'}" th:text="#{settings.geo.scopePending}">Apenas pendentes</option>
-							<option value="LOW_CONFIDENCE" th:selected="${geoRebuildScope == 'LOW_CONFIDENCE'}" th:text="#{settings.geo.scopeLowConfidence}">Baixa confiança</option>
-							<option value="ALL" th:selected="${geoRebuildScope == 'ALL'}" th:text="#{settings.geo.scopeAll}">Todas</option>
+							<option value="PENDING" th:selected="${geoRebuildScope == 'PENDING'}" th:text="#{settings.geo.scopePending}"></option>
+							<option value="LOW_CONFIDENCE" th:selected="${geoRebuildScope == 'LOW_CONFIDENCE'}" th:text="#{settings.geo.scopeLowConfidence}"></option>
+							<option value="ALL" th:selected="${geoRebuildScope == 'ALL'}" th:text="#{settings.geo.scopeAll}"></option>
 						</select>
-						<button type="submit" th:disabled="${geoRebuildRunning or geoImportRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.rebuild}">Reconstruir</button>
+						<button type="submit" th:disabled="${geoRebuildRunning or geoImportRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.rebuild}"></button>
 					</div>
 				</form>
 				<div class="panel-actions">
 					<form th:unless="${geoEnabled}" th:action="@{/app/settings/geodata/enable}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 						<button type="submit" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
-								th:text="#{settings.geo.enable}">Ativar</button>
+								th:text="#{settings.geo.enable}"></button>
 					</form>
 					<button type="button" class="secondary" id="geoDisableOpen" th:if="${geoEnabled}"
 							th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
-							th:text="#{settings.geo.disable}">Desativar</button>
+							th:text="#{settings.geo.disable}"></button>
 					<form th:action="@{/app/settings/geodata/download}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 						<button type="submit" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
@@ -376,7 +376,7 @@
 					<form th:action="@{/app/settings/geodata/remove}" method="post"
 							th:data-confirm="#{settings.geo.removeConfirm}">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.remove}">Remover base</button>
+						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.remove}"></button>
 					</form>
 					<!--
 						Disabling asks about the data in the same breath, because that is the moment it
@@ -386,26 +386,26 @@
 					-->
 					<div class="entry-dialog-overlay" id="geoDisableDialog" hidden>
 						<div class="entry-dialog" role="alertdialog" aria-modal="true" aria-labelledby="geoDisableTitle">
-							<h2 id="geoDisableTitle" th:text="#{settings.geo.disableTitle}">Desativar localização offline</h2>
-							<p th:text="#{settings.geo.disableExplanation}">A resolução de país, estado e cidade deixa de funcionar.</p>
+							<h2 id="geoDisableTitle" th:text="#{settings.geo.disableTitle}"></h2>
+							<p th:text="#{settings.geo.disableExplanation}"></p>
 							<form th:action="@{/app/settings/geodata/disable}" method="post">
 								<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 								<p th:if="${geoStatus.sizeBytes()> 0}"
-										th:text="#{settings.geo.disableSize(${#numbers.formatDecimal(geoStatus.sizeBytes() / 1073741824.0, 1, 2, 'COMMA')})}">Os dados ocupam 1,90 GB.</p>
+										th:text="#{settings.geo.disableSize(${#numbers.formatDecimal(geoStatus.sizeBytes() / 1073741824.0, 1, 2, 'COMMA')})}"></p>
 								<label><input type="radio" name="removeData" value="false" checked>
-									<span th:text="#{settings.geo.disableKeep}">Manter os arquivos</span></label>
+									<span th:text="#{settings.geo.disableKeep}"></span></label>
 								<label><input type="radio" name="removeData" value="true">
-									<span th:text="#{settings.geo.disableRemove}">Apagar os arquivos agora</span></label>
+									<span th:text="#{settings.geo.disableRemove}"></span></label>
 								<div class="actions">
-									<button type="button" class="secondary" data-close th:text="#{action.cancel}">Cancelar</button>
-									<button type="submit" th:text="#{settings.geo.disable}">Desativar</button>
+									<button type="button" class="secondary" data-close th:text="#{action.cancel}"></button>
+									<button type="submit" th:text="#{settings.geo.disable}"></button>
 								</div>
 							</form>
 						</div>
 					</div>
 					<form th:action="@{/app/settings/geodata/clear-cache}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}" th:text="#{settings.geo.clearCache}">Limpar cache</button>
+						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}" th:text="#{settings.geo.clearCache}"></button>
 					</form>
 				</div>
 			</div>
@@ -418,13 +418,13 @@
 
 		<section id="metadata-admin" class="panel section" data-operation-panel="metadata"
 				th:attr="data-operation-running=${metadataRebuildRunning}">
-			<h2 th:text="#{settings.metadata.title}">Reconstrução de metadados</h2>
-			<p class="muted" th:text="#{settings.metadata.intro}">Reprocessa os metadados dos arquivos já catalogados, relendo cada arquivo em disco. Use depois de mudar regras de classificação ou de data.</p>
+			<h2 th:text="#{settings.metadata.title}"></h2>
+			<p class="muted" th:text="#{settings.metadata.intro}"></p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.metadata.inventoryBlocked}">Inventário em andamento - a reconstrução de metadados fica bloqueada até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.metadata.inventoryBlocked}"></div>
 
 			<div th:if="${metadataRebuildRunning}" class="operation-status" role="status">
-				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="#{settings.metadata.rebuildRunning}">Reconstrução de metadados em andamento</strong></div>
+				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="#{settings.metadata.rebuildRunning}"></strong></div>
 				<p th:if="${metadataRebuildPercent>= 0}"><span th:text="#{settings.metadata.rebuildProgress(${metadataRebuildPercent}, ${#numbers.formatInteger(metadataRebuildProcessed, 1, 'POINT')}, ${#numbers.formatInteger(metadataRebuildTotal, 1, 'POINT')})}"></span><span th:text="${metadataRebuildEta}"></span></p>
 				<p th:unless="${metadataRebuildPercent>= 0}"
 						th:text="#{settings.metadata.rebuildProcessed(${#numbers.formatInteger(metadataRebuildProcessed, 1, 'POINT')})}"></p>
@@ -443,9 +443,9 @@
 					<table>
 						<thead>
 							<tr>
-								<th th:text="#{settings.metadata.simulationFile}">Arquivo</th>
-								<th th:text="#{settings.metadata.simulationCurrent}">Data atual</th>
-								<th th:text="#{settings.metadata.simulationNew}">Data nova</th>
+								<th th:text="#{settings.metadata.simulationFile}"></th>
+								<th th:text="#{settings.metadata.simulationCurrent}"></th>
+								<th th:text="#{settings.metadata.simulationNew}"></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -467,17 +467,17 @@
 			<form th:action="@{/app/settings/metadata/rebuild}" method="post">
 				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-				<label><span th:text="#{settings.metadata.folder}">Pasta a reconstruir</span>
+				<label><span th:text="#{settings.metadata.folder}"></span>
 					<span class="folder-field">
 						<input type="text" id="metadataRebuildSourcePath" name="sourcePath" th:value="${metadataRebuildSourcePath}"
 								th:placeholder="#{settings.metadata.folderPlaceholder}" th:disabled="${metadataRebuildRunning}"
 								data-recent-values="metadata-rebuild-source">
 						<button type="button" class="secondary folder-picker-open" data-target="#metadataRebuildSourcePath"
-								th:disabled="${metadataRebuildRunning}"><i class="bi bi-folder2" aria-hidden="true"></i> <span th:text="#{quarantine.origin.chooseFolder}">Escolher pasta</span></button>
+								th:disabled="${metadataRebuildRunning}"><i class="bi bi-folder2" aria-hidden="true"></i> <span th:text="#{quarantine.origin.chooseFolder}"></span></button>
 					</span>
 				</label>
 
-				<label class="section"><span th:text="#{settings.metadata.scope}">Abrangência</span>
+				<label class="section"><span th:text="#{settings.metadata.scope}"></span>
 					<select name="scope" th:disabled="${metadataRebuildRunning}">
 						<option th:each="option : ${metadataRebuildScopes}" th:value="${option}"
 								th:selected="${option.name() == metadataRebuildScope}"
@@ -488,7 +488,7 @@
 						th:text="#{settings.metadata.lastRun(${#temporals.format(metadataRebuildLastRunAt, 'dd/MM/yyyy HH:mm')})}"></small>
 				<small class="muted" th:if="${metadataRebuildLastRunAt == null}" th:text="#{settings.metadata.noRunYet}"></small>
 
-				<p class="muted section" th:text="#{settings.metadata.fields}">O que reconstruir</p>
+				<p class="muted section" th:text="#{settings.metadata.fields}"></p>
 				<div class="checks">
 					<label th:each="field : ${metadataRebuildFields}"><input type="checkbox" name="refresh" th:value="${field}"
 							th:checked="${metadataRebuildSelectedFields.contains(field.name())}" th:disabled="${metadataRebuildRunning}">
@@ -498,106 +498,122 @@
 				<div class="checks">
 					<label><input type="checkbox" name="dryRun" value="true" th:checked="${metadataRebuildDryRun}"
 							th:disabled="${metadataRebuildRunning}">
-						<span th:text="#{settings.metadata.dryRun}">Apenas simular: conta os arquivos e não grava nada</span></label>
+						<span th:text="#{settings.metadata.dryRun}"></span></label>
 				</div>
 
 				<small class="muted section" th:text="#{settings.metadata.perRunLimit(${#numbers.formatInteger(metadataRebuildLimit, 1, 'POINT')})}"></small>
 
 				<div class="actions">
-					<button type="submit" th:disabled="${metadataRebuildRunning or inventoryRunning}" th:text="#{settings.metadata.rebuild}">Reconstruir metadados</button>
+					<button type="submit" th:disabled="${metadataRebuildRunning or inventoryRunning}" th:text="#{settings.metadata.rebuild}"></button>
 				</div>
 			</form>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.exec.title}">Histórico e telemetria de execuções</h2>
-			<p class="muted" th:text="#{settings.exec.hint}">Remove execuções finalizadas e sua telemetria (fases, movimentos e passos). Execuções em andamento nunca são afetadas.</p>
-			<div class="geo-actions">
-				<form class="geo-rebuild-action" th:action="@{/app/settings/executions/cleanup}" method="post"
-						th:data-confirm="#{settings.exec.cleanupAgeConfirm}">
-					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<input type="hidden" name="mode" value="age">
-					<label for="cleanupDays" th:text="#{settings.exec.ageLabel}">Apagar mais antigas que (dias)</label>
+			<h2 th:text="#{settings.exec.title}"></h2>
+			<p class="muted" th:text="#{settings.exec.hint}"></p>
+			<!-- One form so the type applies to both actions. The action rides in the
+				 URL of each button instead of in the button's own value: the submit
+				 handler disables the buttons, and a disabled button is left out of what
+				 the form sends. -->
+			<form class="geo-actions" th:action="@{/app/settings/executions/cleanup}" method="post">
+				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+				<div class="geo-rebuild-action">
+					<label for="cleanupType" th:text="#{settings.exec.typeLabel}"></label>
 					<div class="geo-rebuild-controls">
-						<input id="cleanupDays" name="value" type="number" min="0" step="1" value="90">
-						<button type="submit" class="secondary" th:text="#{settings.exec.deleteByAge}">Apagar por idade</button>
+						<select id="cleanupType" name="type">
+							<option value="" th:selected="${executionRetentionType == ''}"
+									th:text="#{settings.exec.allTypes}"></option>
+							<option th:each="option : ${executionRetentionTypes}" th:value="${option.value}"
+									th:text="${option.label}" th:selected="${option.value == executionRetentionType}"></option>
+						</select>
 					</div>
-				</form>
-				<form class="geo-rebuild-action" th:action="@{/app/settings/executions/cleanup}" method="post"
-						th:data-confirm="#{settings.exec.cleanupKeepConfirm}">
-					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<input type="hidden" name="mode" value="keep">
-					<label for="cleanupKeep" th:text="#{settings.exec.keepLabel}">Manter apenas as últimas</label>
+				</div>
+				<div class="geo-rebuild-action">
+					<label for="cleanupDays" th:text="#{settings.exec.ageLabel}"></label>
 					<div class="geo-rebuild-controls">
-						<input id="cleanupKeep" name="value" type="number" min="0" step="1" value="50">
-						<button type="submit" class="secondary" th:text="#{settings.exec.keepLastN}">Manter últimas N</button>
+						<input id="cleanupDays" name="days" type="number" min="0" step="1"
+								th:value="${executionRetentionDays}">
+						<button type="submit" class="secondary" th:formaction="@{/app/settings/executions/cleanup(mode=age)}"
+								th:data-confirm="#{settings.exec.cleanupAgeConfirm}"
+								th:text="#{settings.exec.deleteByAge}"></button>
 					</div>
-				</form>
-			</div>
+				</div>
+				<div class="geo-rebuild-action">
+					<label for="cleanupKeep" th:text="#{settings.exec.keepLabel}"></label>
+					<div class="geo-rebuild-controls">
+						<input id="cleanupKeep" name="keep" type="number" min="0" step="1"
+								th:value="${executionRetentionKeep}">
+						<button type="submit" class="secondary" th:formaction="@{/app/settings/executions/cleanup(mode=keep)}"
+								th:data-confirm="#{settings.exec.cleanupKeepConfirm}"
+								th:text="#{settings.exec.keepLastN}"></button>
+					</div>
+				</div>
+			</form>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.dupExcl.title}">Exclusões da comparação de duplicados</h2>
-			<p class="muted" th:text="#{settings.dupExcl.hint}">Arquivos e pastas que você escolheu manter no inventário, mas ocultar da tela de Duplicados (abas Exatos e Semelhantes). Nada foi apagado. Remova aqui para voltar a compará-los.</p>
+			<h2 th:text="#{settings.dupExcl.title}"></h2>
+			<p class="muted" th:text="#{settings.dupExcl.hint}"></p>
 
-			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.folders}">Pastas ocultas</h3>
+			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.folders}"></h3>
 			<form class="exclusion-add" th:action="@{/app/settings/duplicate-exclusions/folder/add}" method="post">
 				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 				<span class="folder-field">
 					<input type="text" id="duplicateExclusionFolderPath" name="folderPath" required
-							th:placeholder="#{settings.dupExcl.folderPlaceholder}" placeholder="Pasta a ocultar da comparação"
+							th:placeholder="#{settings.dupExcl.folderPlaceholder}"
 							th:aria-label="#{settings.dupExcl.folderPlaceholder}">
-					<button type="button" class="secondary folder-picker-open" data-target="#duplicateExclusionFolderPath"><i class="bi bi-folder2" aria-hidden="true"></i> <span th:text="#{quarantine.origin.chooseFolder}">Escolher pasta</span></button>
+					<button type="button" class="secondary folder-picker-open" data-target="#duplicateExclusionFolderPath"><i class="bi bi-folder2" aria-hidden="true"></i> <span th:text="#{quarantine.origin.chooseFolder}"></span></button>
 				</span>
-				<button type="submit" class="button" th:text="#{settings.dupExcl.addFolder}">Incluir pasta</button>
+				<button type="submit" class="button" th:text="#{settings.dupExcl.addFolder}"></button>
 			</form>
-			<p class="muted" th:if="${#lists.isEmpty(duplicateFolderExclusions)}" th:text="#{settings.dupExcl.empty}">Nenhuma exclusão.</p>
+			<p class="muted" th:if="${#lists.isEmpty(duplicateFolderExclusions)}" th:text="#{settings.dupExcl.empty}"></p>
 			<ul class="exclusion-list" th:unless="${#lists.isEmpty(duplicateFolderExclusions)}">
 				<li class="exclusion-row" th:each="folder : ${duplicateFolderExclusions}">
-					<span class="path exclusion-path" th:text="${folder.folderPath}">/pasta</span>
+					<span class="path exclusion-path" th:text="${folder.folderPath}"></span>
 					<form th:action="@{/app/settings/duplicate-exclusions/folder/remove}" method="post"
 							th:data-confirm="#{settings.dupExcl.removeConfirm}">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 						<input type="hidden" name="id" th:value="${folder.id}">
-						<button type="submit" class="secondary small" th:text="#{settings.dupExcl.remove}">Remover</button>
+						<button type="submit" class="secondary small" th:text="#{settings.dupExcl.remove}"></button>
 					</form>
 				</li>
 			</ul>
 
-			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.transfer}">Exportar e importar</h3>
-			<p class="muted" th:text="#{settings.dupExcl.transferHint}">Leve as exclusões para outra instalação.</p>
+			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.transfer}"></h3>
+			<p class="muted" th:text="#{settings.dupExcl.transferHint}"></p>
 			<div class="exclusion-transfer">
 				<a class="button secondary" th:href="@{/app/settings/duplicate-exclusions/export}" download
-						th:text="#{settings.dupExcl.export}">Exportar exclusões</a>
+						th:text="#{settings.dupExcl.export}"></a>
 				<button type="button" class="button secondary" id="duplicateExclusionImportOpen"
-						th:text="#{settings.dupExcl.import}">Importar exclusões</button>
+						th:text="#{settings.dupExcl.import}"></button>
 				<input type="file" id="duplicateExclusionImportFile" accept=".json,application/json" hidden>
 			</div>
 
 			<dialog id="duplicateExclusionImportDialog" class="action-dialog" aria-labelledby="duplicateExclusionImportTitle">
 				<header class="action-dialog-header">
-					<h2 id="duplicateExclusionImportTitle" th:text="#{settings.dupExcl.importResult}">Resultado da importação</h2>
+					<h2 id="duplicateExclusionImportTitle" th:text="#{settings.dupExcl.importResult}"></h2>
 				</header>
 				<p id="duplicateExclusionImportSummary"></p>
 				<div id="duplicateExclusionImportSkipped" hidden>
-					<p th:text="#{settings.dupExcl.importSkipped}">Itens que ficaram de fora:</p>
+					<p th:text="#{settings.dupExcl.importSkipped}"></p>
 					<ul class="exclusion-list" id="duplicateExclusionImportSkippedList"></ul>
 				</div>
 				<div class="actions">
-					<button type="button" class="button" id="duplicateExclusionImportClose" th:text="#{action.close}">Fechar</button>
+					<button type="button" class="button" id="duplicateExclusionImportClose" th:text="#{action.close}"></button>
 				</div>
 			</dialog>
 
-			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.files}">Arquivos ocultos</h3>
-			<p class="muted" th:if="${#lists.isEmpty(duplicateFileExclusions)}" th:text="#{settings.dupExcl.empty}">Nenhuma exclusão.</p>
+			<h3 class="exclusion-subtitle" th:text="#{settings.dupExcl.files}"></h3>
+			<p class="muted" th:if="${#lists.isEmpty(duplicateFileExclusions)}" th:text="#{settings.dupExcl.empty}"></p>
 			<ul class="exclusion-list" th:unless="${#lists.isEmpty(duplicateFileExclusions)}">
 				<li class="exclusion-row" th:each="file : ${duplicateFileExclusions}">
-					<span class="path exclusion-path" th:text="${file.currentPath() ?: file.catalogFilePublicId()}">/arquivo</span>
+					<span class="path exclusion-path" th:text="${file.currentPath() ?: file.catalogFilePublicId()}"></span>
 					<form th:action="@{/app/settings/duplicate-exclusions/file/remove}" method="post"
 							th:data-confirm="#{settings.dupExcl.removeConfirm}">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 						<input type="hidden" name="id" th:value="${file.id()}">
-						<button type="submit" class="secondary small" th:text="#{settings.dupExcl.remove}">Remover</button>
+						<button type="submit" class="secondary small" th:text="#{settings.dupExcl.remove}"></button>
 					</form>
 				</li>
 			</ul>
@@ -609,14 +625,14 @@
 	     this very response and is saved per user, so no restart and no "Salvar" click are needed. Kept
 	     out of the preferences POST form on purpose. -->
 	<section class="panel section" th:if="${activeTab == 'preferences'}">
-		<h2 th:text="#{preferences.language.label}">Idioma</h2>
-		<p class="muted" th:text="#{preferences.language.hint}">Troca imediata; a escolha fica salva na sua conta.</p>
+		<h2 th:text="#{preferences.language.label}"></h2>
+		<p class="muted" th:text="#{preferences.language.hint}"></p>
 		<form th:action="@{/app/settings/preferences}" method="get" class="form-grid">
 			<label>
-				<span th:text="#{preferences.language.label}">Idioma</span>
+				<span th:text="#{preferences.language.label}"></span>
 				<select name="lang" onchange="this.form.submit()">
-					<option value="pt-BR" th:selected="${#locale.language == 'pt'}" th:text="#{preferences.language.ptBR}">Português (Brasil)</option>
-					<option value="en" th:selected="${#locale.language == 'en'}" th:text="#{preferences.language.en}">Inglês (English)</option>
+					<option value="pt-BR" th:selected="${#locale.language == 'pt'}" th:text="#{preferences.language.ptBR}"></option>
+					<option value="en" th:selected="${#locale.language == 'en'}" th:text="#{preferences.language.en}"></option>
 				</select>
 			</label>
 		</form>
@@ -625,31 +641,31 @@
 	<form th:if="${activeTab == 'preferences'}" class="section" th:action="@{/app/settings/preferences}" method="post">
 		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 		<section class="panel">
-			<h2 th:text="#{settings.appearance.title}">Aparência</h2>
-			<p class="muted" th:text="#{settings.appearance.hint}">Tema usado nas telas do aplicativo.</p>
+			<h2 th:text="#{settings.appearance.title}"></h2>
+			<p class="muted" th:text="#{settings.appearance.hint}"></p>
 			<div class="form-grid">
-				<label><span th:text="#{settings.theme}">Tema</span>
+				<label><span th:text="#{settings.theme}"></span>
 					<select name="theme">
-						<option value="light" th:selected="${themeValue == 'light'}" th:text="#{settings.theme.light}">Claro</option>
-						<option value="dark" th:selected="${themeValue == 'dark'}" th:text="#{settings.theme.dark}">Escuro</option>
+						<option value="light" th:selected="${themeValue == 'light'}" th:text="#{settings.theme.light}"></option>
+						<option value="dark" th:selected="${themeValue == 'dark'}" th:text="#{settings.theme.dark}"></option>
 					</select>
 				</label>
 			</div>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.files.title}">Arquivos</h2>
-			<p class="muted" th:text="#{settings.files.hint}">Como a tela de Arquivos abre por padrão.</p>
+			<h2 th:text="#{settings.files.title}"></h2>
+			<p class="muted" th:text="#{settings.files.hint}"></p>
 			<div class="form-grid">
-				<label><span th:text="#{settings.defaultView}">Visualização padrão</span>
+				<label><span th:text="#{settings.defaultView}"></span>
 					<select name="filesView">
-						<option value="details" th:selected="${filesView == 'details'}" th:text="#{view.details}">Detalhes</option>
-						<option value="small" th:selected="${filesView == 'small'}" th:text="#{view.small}">Pequeno</option>
-						<option value="large" th:selected="${filesView == 'large'}" th:text="#{view.large}">Grande</option>
-						<option value="xlarge" th:selected="${filesView == 'xlarge'}" th:text="#{view.xlarge}">Super grande</option>
+						<option value="details" th:selected="${filesView == 'details'}" th:text="#{view.details}"></option>
+						<option value="small" th:selected="${filesView == 'small'}" th:text="#{view.small}"></option>
+						<option value="large" th:selected="${filesView == 'large'}" th:text="#{view.large}"></option>
+						<option value="xlarge" th:selected="${filesView == 'xlarge'}" th:text="#{view.xlarge}"></option>
 					</select>
 				</label>
-				<label><span th:text="#{settings.itemsPerPage}">Itens por página</span>
+				<label><span th:text="#{settings.itemsPerPage}"></span>
 					<select name="filesSize">
 						<option th:each="option : ${fileViewSizes}" th:value="${option}" th:text="${option}"
 								th:selected="${option == filesSize}"></option>
@@ -659,16 +675,16 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{settings.organization.title}">Organização</h2>
-			<p class="muted" th:text="#{settings.organization.hint}">Valores com que o formulário de Organização abre, em vez de resetar a cada visita.</p>
+			<h2 th:text="#{settings.organization.title}"></h2>
+			<p class="muted" th:text="#{settings.organization.hint}"></p>
 			<div class="form-grid">
-				<label><span th:text="#{settings.defaultLayout}">Layout padrão</span>
+				<label><span th:text="#{settings.defaultLayout}"></span>
 					<select name="organizationLayout">
 						<option th:each="layout : ${organizationLayouts}" th:value="${layout}"
 								th:selected="${layout == organizationLayoutValue}" th:text="${#messages.msg('enum.organizationLayout.' + layout.name() + '.label')}"></option>
 					</select>
 				</label>
-				<label><span th:text="#{settings.itemsPerPage}">Itens por página</span>
+				<label><span th:text="#{settings.itemsPerPage}"></span>
 					<select name="organizationSize">
 						<option th:each="option : ${fileViewSizes}" th:value="${option}" th:text="${option}"
 								th:selected="${option == organizationSize}"></option>
@@ -676,22 +692,22 @@
 				</label>
 			</div>
 			<div class="checks">
-				<label><input type="checkbox" name="organizationRecursive" th:checked="${organizationRecursive}"> <span th:text="#{organization.recursive}">Recursivo</span></label>
-				<label><input type="checkbox" name="organizationAllowConflicts" th:checked="${organizationAllowConflicts}"> <span th:text="#{organization.allowConflicts}">Continuar mesmo com conflitos</span></label>
-				<label><input type="checkbox" name="organizationOverwriteExisting" th:checked="${organizationOverwriteExisting}"> <span th:text="#{organization.overwrite}">Sobrescrever existentes</span></label>
+				<label><input type="checkbox" name="organizationRecursive" th:checked="${organizationRecursive}"> <span th:text="#{organization.recursive}"></span></label>
+				<label><input type="checkbox" name="organizationAllowConflicts" th:checked="${organizationAllowConflicts}"> <span th:text="#{organization.allowConflicts}"></span></label>
+				<label><input type="checkbox" name="organizationOverwriteExisting" th:checked="${organizationOverwriteExisting}"> <span th:text="#{organization.overwrite}"></span></label>
 			</div>
 		</section>
 
 		<div class="actions">
-			<button type="submit" th:text="#{settings.savePreferences}">Salvar preferências</button>
+			<button type="submit" th:text="#{settings.savePreferences}"></button>
 		</div>
 	</form>
 	<section class="panel section" th:if="${activeTab == 'preferences'}">
-		<h2 th:text="#{settings.location.title}">Localização</h2>
-		<p class="muted" th:text="#{settings.location.hint}">Reexiba o aviso da Timeline sobre configurar a base geográfica, caso tenha escolhido "não mostrar mais".</p>
+		<h2 th:text="#{settings.location.title}"></h2>
+		<p class="muted" th:text="#{settings.location.hint}"></p>
 		<form th:action="@{/app/timeline/geo-notice/restore}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-			<button type="submit" class="secondary" th:text="#{settings.location.restoreNotice}">Reexibir aviso de localização</button>
+			<button type="submit" class="secondary" th:text="#{settings.location.restoreNotice}"></button>
 		</form>
 	</section>
 	</section>

@@ -6,82 +6,82 @@
 	<section>
 
 		<div>
-			<a class="button secondary small" th:href="@{/app/statistics}">&larr; <span th:text="#{statistics.back}">Voltar às estatísticas</span></a>
+			<a class="button secondary small" th:href="@{/app/statistics}">&larr; <span th:text="#{statistics.back}"></span></a>
 		</div>
 
 		<section class="panel">
-			<h2 th:text="${executionTypeLabels.get(execution.executionType())} + ' · ' + ${execution.applicationVersion()}">INVENTORY · 3.3.0</h2>
+			<h2 th:text="${executionTypeLabels.get(execution.executionType())} + ' · ' + ${execution.applicationVersion()}"></h2>
 			<div class="grid">
-				<div class="panel"><div class="metric" th:text="#{common.status}">Status</div><div class="value" th:text="${executionStatusLabels.get(execution.status())}">FINISHED</div></div>
-				<div class="panel"><div class="metric" th:text="#{statistics.duration}">Duração</div><div class="value"
-						th:text="${execution.durationMillis() != null ? #numbers.formatDecimal(execution.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}">- s</div></div>
-				<div class="panel"><div class="metric" th:text="#{statistics.filesPerSec}">Arquivos/s</div><div class="value"
-						th:text="${execution.filesPerSecond() != null ? #numbers.formatDecimal(execution.filesPerSecond(), 1, 1, 'COMMA') : '-'}">-</div></div>
-				<div class="panel"><div class="metric" th:text="#{category.files}">Arquivos</div><div class="value" th:text="${execution.filesFound()}">0</div></div>
-				<div class="panel"><div class="metric" th:text="#{common.errors}">Erros</div><div class="value" th:text="${execution.errors()}">0</div></div>
+				<div class="panel"><div class="metric" th:text="#{common.status}"></div><div class="value" th:text="${executionStatusLabels.get(execution.status())}"></div></div>
+				<div class="panel"><div class="metric" th:text="#{statistics.duration}"></div><div class="value"
+						th:text="${execution.durationMillis() != null ? #numbers.formatDecimal(execution.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}"></div></div>
+				<div class="panel"><div class="metric" th:text="#{statistics.filesPerSec}"></div><div class="value"
+						th:text="${execution.filesPerSecond() != null ? #numbers.formatDecimal(execution.filesPerSecond(), 1, 1, 'COMMA') : '-'}"></div></div>
+				<div class="panel"><div class="metric" th:text="#{category.files}"></div><div class="value" th:text="${execution.filesFound()}"></div></div>
+				<div class="panel"><div class="metric" th:text="#{common.errors}"></div><div class="value" th:text="${execution.errors()}"></div></div>
 			</div>
 			<dl class="status-grid">
-				<div><dt th:text="#{common.start}">Início</dt><dd th:text="${execution.startedAt() != null ? #temporals.format(execution.startedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}">-</dd></div>
-				<div><dt th:text="#{common.end}">Fim</dt><dd th:text="${execution.finishedAt() != null ? #temporals.format(execution.finishedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}">-</dd></div>
-				<div><dt th:text="#{statistics.workers}">Workers</dt><dd th:text="${execution.workers() != null ? execution.workers() : '-'}">-</dd></div>
-				<div><dt th:text="#{statistics.chunk}">Chunk</dt><dd th:text="${execution.chunkSize() != null ? execution.chunkSize() : '-'}">-</dd></div>
-				<div><dt th:text="#{statistics.ffmpegLimit}">Limite ffmpeg (foto)</dt><dd th:text="${execution.ffmpegPhotoHashLimit() != null ? execution.ffmpegPhotoHashLimit() : '-'}">-</dd></div>
-				<div><dt th:text="#{statistics.ffprobeLimit}">Limite ffprobe (vídeo)</dt><dd th:text="${execution.ffprobeVideoLimit() != null ? execution.ffprobeVideoLimit() : '-'}">-</dd></div>
+				<div><dt th:text="#{common.start}"></dt><dd th:text="${execution.startedAt() != null ? #temporals.format(execution.startedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}"></dd></div>
+				<div><dt th:text="#{common.end}"></dt><dd th:text="${execution.finishedAt() != null ? #temporals.format(execution.finishedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}"></dd></div>
+				<div><dt th:text="#{statistics.workers}"></dt><dd th:text="${execution.workers() != null ? execution.workers() : '-'}"></dd></div>
+				<div><dt th:text="#{statistics.chunk}"></dt><dd th:text="${execution.chunkSize() != null ? execution.chunkSize() : '-'}"></dd></div>
+				<div><dt th:text="#{statistics.ffmpegLimit}"></dt><dd th:text="${execution.ffmpegPhotoHashLimit() != null ? execution.ffmpegPhotoHashLimit() : '-'}"></dd></div>
+				<div><dt th:text="#{statistics.ffprobeLimit}"></dt><dd th:text="${execution.ffprobeVideoLimit() != null ? execution.ffprobeVideoLimit() : '-'}"></dd></div>
 			</dl>
 		</section>
 
 		<section class="panel section" th:with="totalPhaseMillis=${#aggregates.sum(phases.![durationMillis])}">
-			<h2 th:text="#{statistics.phaseTime}">Tempo por fase</h2>
+			<h2 th:text="#{statistics.phaseTime}"></h2>
 			<div class="chart" th:if="${!phases.isEmpty() and maxPhaseMillis> 0}">
 				<div class="chart-row" th:each="phase : ${phases}">
-					<span class="chart-label" th:text="${phaseLabels.get(phase.phase)}">EXTRACTION</span>
+					<span class="chart-label" th:text="${phaseLabels.get(phase.phase)}"></span>
 					<span class="chart-track"><span class="chart-bar" th:style="'width:' + ${phase.durationMillis * 100.0 / maxPhaseMillis} + '%'"></span></span>
-					<span class="chart-value" th:text="${#numbers.formatDecimal(phase.durationMillis / 1000.0, 1, 1, 'COMMA')} + ' s'">0 s</span>
+					<span class="chart-value" th:text="${#numbers.formatDecimal(phase.durationMillis / 1000.0, 1, 1, 'COMMA')} + ' s'"></span>
 				</div>
 			</div>
 			<div class="table-wrap">
 				<table class="table section">
-					<thead><tr><th th:text="#{statistics.phase}">Fase</th><th th:text="#{statistics.duration}">Duração</th><th th:text="#{statistics.percentOfTotal}">% do total</th><th th:text="#{statistics.items}">Itens</th></tr></thead>
+					<thead><tr><th th:text="#{statistics.phase}"></th><th th:text="#{statistics.duration}"></th><th th:text="#{statistics.percentOfTotal}"></th><th th:text="#{statistics.items}"></th></tr></thead>
 					<tbody>
 					<tr th:each="phase : ${phases}">
-						<td th:text="${phaseLabels.get(phase.phase)}">EXTRACTION</td>
-						<td th:text="${#numbers.formatDecimal(phase.durationMillis / 1000.0, 1, 2, 'COMMA')} + ' s'">0 s</td>
-						<td th:text="${totalPhaseMillis> 0 ? #numbers.formatDecimal(phase.durationMillis * 100.0 / totalPhaseMillis, 1, 1, 'COMMA') + '%' : '-'}">-</td>
-						<td th:text="${phase.items}">0</td>
+						<td th:text="${phaseLabels.get(phase.phase)}"></td>
+						<td th:text="${#numbers.formatDecimal(phase.durationMillis / 1000.0, 1, 2, 'COMMA')} + ' s'"></td>
+						<td th:text="${totalPhaseMillis> 0 ? #numbers.formatDecimal(phase.durationMillis * 100.0 / totalPhaseMillis, 1, 1, 'COMMA') + '%' : '-'}"></td>
+						<td th:text="${phase.items}"></td>
 					</tr>
-					<tr th:if="${phases.isEmpty()}"><td colspan="4" th:text="#{statistics.noPhasesExec}">Sem fases registradas para esta execução.</td></tr>
+					<tr th:if="${phases.isEmpty()}"><td colspan="4" th:text="#{statistics.noPhasesExec}"></td></tr>
 					</tbody>
 				</table>
 			</div>
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{statistics.externalTools}">Custo por ferramenta externa</h2>
+			<h2 th:text="#{statistics.externalTools}"></h2>
 			<div class="table-wrap">
 				<table class="table section">
-					<thead><tr><th th:text="#{statistics.tool}">Ferramenta</th><th th:text="#{statistics.toolRuns}">Execuções</th><th th:text="#{statistics.toolGateWait}">Espera na fila</th><th th:text="#{statistics.toolExec}">Tempo de execução</th></tr></thead>
+					<thead><tr><th th:text="#{statistics.tool}"></th><th th:text="#{statistics.toolRuns}"></th><th th:text="#{statistics.toolGateWait}"></th><th th:text="#{statistics.toolExec}"></th></tr></thead>
 					<tbody>
 					<tr th:each="category : ${categories}">
-						<td th:text="${categoryLabels.get(category.category)}">FFMPEG_PHOTO_HASH</td>
-						<td th:text="${category.runs}">0</td>
-						<td th:text="${#numbers.formatDecimal(category.gateWaitMillis / 1000.0, 1, 1, 'COMMA')} + ' s'">0 s</td>
-						<td th:text="${#numbers.formatDecimal(category.externalExecMillis / 1000.0, 1, 1, 'COMMA')} + ' s'">0 s</td>
+						<td th:text="${categoryLabels.get(category.category)}"></td>
+						<td th:text="${category.runs}"></td>
+						<td th:text="${#numbers.formatDecimal(category.gateWaitMillis / 1000.0, 1, 1, 'COMMA')} + ' s'"></td>
+						<td th:text="${#numbers.formatDecimal(category.externalExecMillis / 1000.0, 1, 1, 'COMMA')} + ' s'"></td>
 					</tr>
-					<tr th:if="${categories.isEmpty()}"><td colspan="4" th:text="#{statistics.noExternalTools}">Esta execução não usou ferramentas externas.</td></tr>
+					<tr th:if="${categories.isEmpty()}"><td colspan="4" th:text="#{statistics.noExternalTools}"></td></tr>
 					</tbody>
 				</table>
 			</div>
 		</section>
 
 		<section class="panel section" th:if="${aggregate != null}">
-			<h2 th:text="#{statistics.processing}">Processamento</h2>
+			<h2 th:text="#{statistics.processing}"></h2>
 			<dl class="status-grid">
-				<div><dt th:text="#{statistics.tasksExecuted}">Tarefas executadas</dt><dd th:text="${aggregate.tasksExecuted}">0</dd></div>
-				<div><dt th:text="#{statistics.tasksCacheAvoided}">Evitadas por cache</dt><dd th:text="${aggregate.tasksCacheAvoided}">0</dd></div>
-				<div><dt th:text="#{statistics.tasksCancelled}">Canceladas</dt><dd th:text="${aggregate.tasksCancelled}">0</dd></div>
-				<div><dt th:text="#{statistics.tasksError}">Com falha</dt><dd th:text="${aggregate.tasksError}">0</dd></div>
-				<div><dt th:text="#{statistics.queueWait}">Espera na fila</dt><dd th:text="${#numbers.formatDecimal(aggregate.queueWaitMillis / 1000.0, 1, 1, 'COMMA')} + ' s'">0 s</dd></div>
-				<div><dt th:text="#{statistics.maxConcurrency}">Concorrência máxima</dt><dd th:text="${aggregate.maxConcurrency}">0</dd></div>
+				<div><dt th:text="#{statistics.tasksExecuted}"></dt><dd th:text="${aggregate.tasksExecuted}"></dd></div>
+				<div><dt th:text="#{statistics.tasksCacheAvoided}"></dt><dd th:text="${aggregate.tasksCacheAvoided}"></dd></div>
+				<div><dt th:text="#{statistics.tasksCancelled}"></dt><dd th:text="${aggregate.tasksCancelled}"></dd></div>
+				<div><dt th:text="#{statistics.tasksError}"></dt><dd th:text="${aggregate.tasksError}"></dd></div>
+				<div><dt th:text="#{statistics.queueWait}"></dt><dd th:text="${#numbers.formatDecimal(aggregate.queueWaitMillis / 1000.0, 1, 1, 'COMMA')} + ' s'"></dd></div>
+				<div><dt th:text="#{statistics.maxConcurrency}"></dt><dd th:text="${aggregate.maxConcurrency}"></dd></div>
 			</dl>
 		</section>
 

@@ -6,16 +6,16 @@
 <section class="map-page">
 	<header class="map-header panel">
 		<div>
-			<h1 th:text="#{nav.map}">Mapa</h1>
-			<p class="muted" th:text="#{map.subtitle}">Onde suas fotos e vídeos foram capturados.</p>
+			<h1 th:text="#{nav.map}"></h1>
+			<p class="muted" th:text="#{map.subtitle}"></p>
 		</div>
 		<div class="map-legend" th:if="${mapEnabled}">
-			<span class="map-legend-item"><i class="map-dot map-dot-exif"></i><span th:text="#{map.legend.exif}">GPS real</span></span>
-			<span class="map-legend-item"><i class="map-dot map-dot-admin"></i><span th:text="#{map.legend.admin}">Aproximado</span></span>
+			<span class="map-legend-item"><i class="map-dot map-dot-exif"></i><span th:text="#{map.legend.exif}"></span></span>
+			<span class="map-legend-item"><i class="map-dot map-dot-admin"></i><span th:text="#{map.legend.admin}"></span></span>
 		</div>
 	</header>
 
-	<div th:unless="${mapEnabled}" class="map-disabled panel muted" th:text="#{map.disabled}">O mapa está desativado nas configurações.</div>
+	<div th:unless="${mapEnabled}" class="map-disabled panel muted" th:text="#{map.disabled}"></div>
 
 	<div th:if="${mapEnabled}" id="mapRoot" class="map-canvas" role="application" th:aria-label="#{nav.map}"
 		th:attr="data-tile-url=${mapTileUrl}, data-tile-attribution=${mapTileAttribution}, data-max-zoom=${mapMaxZoom}"></div>
@@ -30,7 +30,7 @@
 			<button type="button" id="mapPanelClose" class="icon-button" th:title="#{map.close}" th:aria-label="#{map.close}"><i class="bi bi-x-lg"></i></button>
 		</header>
 		<ul id="mapPanelList" class="map-panel-list"></ul>
-		<button type="button" id="mapPanelMore" class="button-secondary map-panel-more" hidden th:text="#{map.loadMore}">Carregar mais</button>
+		<button type="button" id="mapPanelMore" class="button-secondary map-panel-more" hidden th:text="#{map.loadMore}"></button>
 	</aside>
 </section>
 </div>

@@ -8,84 +8,79 @@
 	     analysis wrong. The notice stays, the results stay with it. -->
 	<section class="panel section" id="duplicatesInventoryProgress" th:if="${inventoryActive}" role="status"
 			data-activity-watch="INVENTORY" data-activity-on-idle="hide">
-		<h2 th:text="#{duplicates.inventory.running}">Inventário em andamento</h2>
-		<p class="muted" th:text="#{duplicates.inventory.running.description}">Arquivos que estão entrando agora ainda não foram analisados, então um grupo pode aparecer incompleto ou não aparecer. O que já foi analisado continua disponível. Este painel se atualiza sozinho.</p>
+		<h2 th:text="#{duplicates.inventory.running}"></h2>
+		<p class="muted" th:text="#{duplicates.inventory.running.description}"></p>
 		<progress></progress>
 	</section>
 
 	<nav class="tab-strip">
-		<a th:href="@{/app/duplicates(tab='exact', view=${view})}" th:classappend="${activeTab == 'exact'} ? 'active'" th:text="#{duplicates.tab.exact}">Exatos</a>
-		<a th:href="@{/app/duplicates(tab='similar', view=${view})}" th:classappend="${activeTab == 'similar'} ? 'active'" th:text="#{duplicates.tab.similar}">Fotos semelhantes</a>
-		<a th:href="@{/app/duplicates(tab='videos', view=${view})}" th:classappend="${activeTab == 'videos'} ? 'active'" th:text="#{duplicates.tab.videos}">Vídeos semelhantes</a>
+		<a th:href="@{/app/duplicates(tab='exact', view=${view})}" th:classappend="${activeTab == 'exact'} ? 'active'" th:text="#{duplicates.tab.exact}"></a>
+		<a th:href="@{/app/duplicates(tab='similar', view=${view})}" th:classappend="${activeTab == 'similar'} ? 'active'" th:text="#{duplicates.tab.similar}"></a>
+		<a th:href="@{/app/duplicates(tab='videos', view=${view})}" th:classappend="${activeTab == 'videos'} ? 'active'" th:text="#{duplicates.tab.videos}"></a>
 	</nav>
 
-	<p class="muted" th:if="${activeTab == 'exact'}" th:text="#{duplicates.exact.description}">
-		Arquivos com o mesmo conteúdo (mesmo SHA-256). O arquivo mais antigo de cada grupo é sugerido para manter.
-	</p>
-	<p class="muted" th:if="${activeTab == 'similar'}" th:text="#{duplicates.similar.description}">
-		Fotos visualmente parecidas (não necessariamente idênticas), localizadas por pHash de 256 bits e confirmadas por SSIM. A exclusão de
-		verdade ainda não foi implementada - marque abaixo apenas para ver como ficaria a seleção.
-	</p>
-	<p class="muted" th:if="${activeTab == 'videos'}" th:text="#{duplicates.videos.description}">Vídeos visualmente parecidos.</p>
+	<p class="muted" th:if="${activeTab == 'exact'}" th:text="#{duplicates.exact.description}"></p>
+	<p class="muted" th:if="${activeTab == 'similar'}" th:text="#{duplicates.similar.description}"></p>
+	<p class="muted" th:if="${activeTab == 'videos'}" th:text="#{duplicates.videos.description}"></p>
 	<form th:if="${activeTab == 'similar' or activeTab == 'videos'}" th:action="@{${rebuildAction}}" method="post"
 			th:data-confirm="${activeTab == 'videos'} ? #{duplicates.rebuild.confirm.videos} : #{duplicates.rebuild.confirm}">
 		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-		<button type="submit" class="secondary small" th:disabled="${!phashRebuildAvailable}" th:text="#{duplicates.rebuild}">Recalcular semelhança</button>
-		<span class="muted" th:text="#{duplicates.rebuild.description}">Recalcula apenas pHash/SSIM; não executa inventário, metadados ou SHA-256.</span>
+		<button type="submit" class="secondary small" th:disabled="${!phashRebuildAvailable}" th:text="#{duplicates.rebuild}"></button>
+		<span class="muted" th:text="#{duplicates.rebuild.description}"></span>
 	</form>
 
 	<th:block th:unless="${phashBlocking}">
 	<!-- Failures and files left out are told apart by the backend: a clip too short to
 	     compare is not an error, and the retry is offered only when it can change something. -->
 	<div class="alert" th:if="${(activeTab == 'similar' or activeTab == 'videos') and (phashFailed > 0 or phashLeftOut > 0)}" role="status">
-		<span th:if="${phashFailed > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.failed.videos(${phashFailed})} : #{duplicates.fingerprint.failed(${phashFailed})}">0 foto(s) não puderam ter impressão digital gerada.</span>
-		<span th:if="${phashLeftOut > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.leftOut.videos(${phashLeftOut})} : #{duplicates.fingerprint.leftOut(${phashLeftOut})}">0 foto(s) ficaram fora da comparação visual.</span>
-		<button type="button" class="secondary small fingerprint-failures-open" th:text="#{duplicates.viewFiles}">Ver arquivos</button>
+		<span th:if="${phashFailed > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.failed.videos(${phashFailed})} : #{duplicates.fingerprint.failed(${phashFailed})}"></span>
+		<span th:if="${phashLeftOut > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.leftOut.videos(${phashLeftOut})} : #{duplicates.fingerprint.leftOut(${phashLeftOut})}"></span>
+		<button type="button" class="secondary small fingerprint-failures-open" th:text="#{duplicates.viewFiles}"></button>
 		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post" style="display:inline">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-			<button type="submit" class="secondary small" th:text="#{duplicates.retry}">Tentar novamente</button>
+			<button type="submit" class="secondary small" th:text="#{duplicates.retry}"></button>
 		</form>
 	</div>
 
 	<form class="panel inline-form" th:if="${activeTab == 'similar' or activeTab == 'videos'}" th:action="@{/app/duplicates}" method="get">
 		<input type="hidden" name="tab" th:value="${activeTab}">
 		<input type="hidden" name="view" th:value="${view}">
-		<label><span th:text="#{duplicates.minimumSimilarity}">Semelhança mínima</span>
+		<label><span th:text="#{duplicates.minimumSimilarity}"></span>
 			<select name="minSimilarity" onchange="this.form.submit()">
 				<option th:each="option : ${similarityOptions}" th:value="${option}" th:text="|${option}%|"
-						th:selected="${option == minSimilarity}">70%</option>
+						th:selected="${option == minSimilarity}"></option>
 			</select>
 		</label>
-		<span class="muted" th:text="#{duplicates.minimumSimilarity.description(${minSimilarityFloor})}">Percentual SSIM mínimo de 70%.</span>
+		<span class="muted" th:text="#{duplicates.minimumSimilarity.description(${minSimilarityFloor})}"></span>
 	</form>
 
 	<div class="panel explorer-nav">
 		<div class="explorer-view-switch">
-			<a th:classappend="${view == 'details'} ? 'active'" title="Detalhes" th:title="#{view.details}"
+			<a th:classappend="${view == 'details'} ? 'active'" th:title="#{view.details}"
 					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view='details')}"><i class="bi bi-list-ul"></i></a>
-			<a th:classappend="${view == 'small'} ? 'active'" title="Pequeno" th:title="#{view.small}"
+			<a th:classappend="${view == 'small'} ? 'active'" th:title="#{view.small}"
 					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view='small')}"><i class="bi bi-grid-3x3-gap"></i></a>
-			<a th:classappend="${view == 'large'} ? 'active'" title="Grande" th:title="#{view.large}"
+			<a th:classappend="${view == 'large'} ? 'active'" th:title="#{view.large}"
 					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view='large')}"><i class="bi bi-grid"></i></a>
-			<a th:classappend="${view == 'xlarge'} ? 'active'" title="Super grande" th:title="#{view.xlarge}"
+			<a th:classappend="${view == 'xlarge'} ? 'active'" th:title="#{view.xlarge}"
 					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view='xlarge')}"><i class="bi bi-square"></i></a>
 				<form class="explorer-size" th:action="@{/app/duplicates}" method="get">
 					<input type="hidden" name="tab" th:value="${activeTab}">
 					<input type="hidden" name="view" th:value="${view}">
 					<input type="hidden" name="minSimilarity" th:value="${minSimilarity}">
-					<select name="size" onchange="this.form.submit()" title="Itens por página" th:title="#{files.itemsPerPage}">
+					<select name="size" onchange="this.form.submit()" th:title="#{files.itemsPerPage}">
 						<option th:each="option : ${pageSizes}" th:value="${option}" th:text="#{files.itemsOption(${option})}"
-								th:selected="${option == pageSize}">50 itens</option>
+								th:selected="${option == pageSize}"></option>
 					</select>
 				</form>
 				<details th:if="${activeTab == 'exact'}" class="filter-menu duplicates-type-filter">
-					<summary><span th:text="#{duplicates.type}">Tipo</span></summary>
+					<summary><span th:text="#{duplicates.type}"></span></summary>
 					<form class="filter-menu-panel" th:action="@{/app/duplicates}" method="get">
 						<input type="hidden" name="tab" th:value="${activeTab}">
 						<label class="filter-menu-option" th:each="option : ${typeFilterOptions}">
 							<input type="checkbox" class="js-duplicates-type" name="types" th:value="${option.name()}"
 									th:checked="${selectedTypeFilters.contains(option.name())}">
-							<span th:text="${#messages.msg('duplicates.type.' + option.name())}">Fotos</span>
+							<span th:text="${#messages.msg('duplicates.type.' + option.name())}"></span>
 						</label>
 					</form>
 				</details>
@@ -101,9 +96,9 @@
 			th:if="${similarityComputing}" role="status"
 			th:attr="data-activity-watch=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : 'SIMILARITY_PHOTO'"
 			data-activity-on-idle="reload">
-		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.calculatingVideos} : #{duplicates.similarity.calculating}">Calculando fotos semelhantes…</h2>
-		<p class="muted" th:text="#{duplicates.similarity.calculating.description}">A análise roda no worker, em segundo plano.</p>
-		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}">0 arquivo(s) elegível(is).</p>
+		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.calculatingVideos} : #{duplicates.similarity.calculating}"></h2>
+		<p class="muted" th:text="#{duplicates.similarity.calculating.description}"></p>
+		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}"></p>
 	</section>
 
 	<!-- Nothing published for these parameters yet. The screen never computes: it asks for the
@@ -111,30 +106,30 @@
 	     here would be a lie - nothing was compared. -->
 	<section class="panel section"
 			th:if="${(activeTab == 'similar' or activeTab == 'videos') and !similarityPublished and !similarityComputing}">
-		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.notAnalyzedVideos} : #{duplicates.similarity.notAnalyzed}">Nenhuma análise publicada ainda</h2>
-		<p class="muted" th:text="#{duplicates.similarity.notAnalyzed.description}">Estes arquivos ainda não foram comparados com os parâmetros atuais.</p>
-		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}">0 arquivo(s) elegível(is).</p>
+		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.similarity.notAnalyzedVideos} : #{duplicates.similarity.notAnalyzed}"></h2>
+		<p class="muted" th:text="#{duplicates.similarity.notAnalyzed.description}"></p>
+		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}"></p>
 		<form th:action="@{${similarityAnalyzeAction}}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<input type="hidden" name="minSimilarity" th:value="${minSimilarity}">
-			<button type="submit" class="button secondary" th:text="#{duplicates.similarity.analyze}">Analisar semelhança</button>
+			<button type="submit" class="button secondary" th:text="#{duplicates.similarity.analyze}"></button>
 		</form>
 	</section>
 
 	<div class="alert" role="status" id="similarityFreshness" th:if="${similarityPublished}"
 			th:attr="data-freshness-url=${similarityFreshnessUrl}">
-		<span data-freshness-state="checking" th:text="#{duplicates.similarity.checking}">Verificando se os resultados estão atualizados…</span>
-		<span data-freshness-state="outdated" hidden th:text="#{duplicates.similarity.outdated}">A biblioteca mudou desde esta análise.</span>
-		<span data-freshness-state="error" hidden th:text="#{duplicates.similarity.checkFailed}">Não foi possível verificar se os resultados estão atualizados.</span>
+		<span data-freshness-state="checking" th:text="#{duplicates.similarity.checking}"></span>
+		<span data-freshness-state="outdated" hidden th:text="#{duplicates.similarity.outdated}"></span>
+		<span data-freshness-state="error" hidden th:text="#{duplicates.similarity.checkFailed}"></span>
 	</div>
 
 	<div class="alert" role="status" th:if="${similarityPublished and !similarityCoverageComplete}">
-		<span th:text="#{duplicates.similarity.partial(${similarityAnalyzed}, ${similarityEligible}, ${similarityCandidateLimit})}">A análise examinou parte dos arquivos.</span>
+		<span th:text="#{duplicates.similarity.partial(${similarityAnalyzed}, ${similarityEligible}, ${similarityCandidateLimit})}"></span>
 	</div>
 
 	<div class="panel section"
 			th:if="${groups.isEmpty() and !similarityComputing and (activeTab == 'exact' or similarityPublished)}">
-		<p th:if="${activeTab == 'exact'}" th:text="#{duplicates.empty.exact}">Nenhum arquivo duplicado encontrado.</p>
+		<p th:if="${activeTab == 'exact'}" th:text="#{duplicates.empty.exact}"></p>
 		<!--
 			"Nothing found" has to say what it looked at, and two separate things have to
 			be true before it may be said plainly: the analysis covered every file it
@@ -144,40 +139,40 @@
 			With nothing left pending, the only files missing are the ones that could
 			not be read: the verdict then covers everything else and names those.
 		-->
-		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.similar}">Nenhum grupo de fotos semelhantes encontrado com esse nível de semelhança.</p>
-		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.similarUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}">Nenhum grupo entre os arquivos analisados.</p>
-		<p th:if="${activeTab == 'similar' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.similarPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.videos}">Nenhum grupo de vídeos semelhantes encontrado com esse nível de semelhança.</p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.videosUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}">Nenhum grupo entre os arquivos analisados.</p>
-		<p th:if="${activeTab == 'videos' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.videosPartial(${similarityAnalyzed})}">Nenhum grupo entre os arquivos examinados.</p>
+		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.similar}"></p>
+		<p th:if="${activeTab == 'similar' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.similarUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}"></p>
+		<p th:if="${activeTab == 'similar' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.similarPartial(${similarityAnalyzed})}"></p>
+		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityLibraryComplete}" th:text="#{duplicates.empty.videos}"></p>
+		<p th:if="${activeTab == 'videos' and similarityPublished and similarityCoverageComplete and similarityUnreadable > 0}" th:text="#{duplicates.empty.videosUnreadable(${similarityAnalyzed}, ${similarityUnreadable})}"></p>
+		<p th:if="${activeTab == 'videos' and similarityPublished and (!similarityCoverageComplete or (!similarityLibraryComplete and similarityUnreadable == 0))}" th:text="#{duplicates.empty.videosPartial(${similarityAnalyzed})}"></p>
 	</div>
 
 	<div class="panel section table-toolbar pagination-toolbar" th:if="${totalElements> 0}">
-		<span th:text="#{duplicates.groups(${totalElements})}">0 grupos</span>
+		<span th:text="#{duplicates.groups(${totalElements})}"></span>
 		<nav class="pagination" th:aria-label="#{pagination.label}">
 			<a class="button secondary small" th:if="${hasPrevious}"
-					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=0)}" th:text="#{pagination.first}">Primeira</a>
-			<span class="button secondary small disabled" th:unless="${hasPrevious}" th:text="#{pagination.first}">Primeira</span>
+					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=0)}" th:text="#{pagination.first}"></a>
+			<span class="button secondary small disabled" th:unless="${hasPrevious}" th:text="#{pagination.first}"></span>
 			<a class="button secondary small" th:if="${hasPrevious}"
-					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${pageNumber - 1})}" th:text="#{pagination.previous}">Anterior</a>
-			<span class="button secondary small disabled" th:unless="${hasPrevious}" th:text="#{pagination.previous}">Anterior</span>
-			<span class="pagination-page" th:text="#{pagination.pageInfo(${pageNumber + 1}, ${totalPages})}">Página 1 de 1</span>
+					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${pageNumber - 1})}" th:text="#{pagination.previous}"></a>
+			<span class="button secondary small disabled" th:unless="${hasPrevious}" th:text="#{pagination.previous}"></span>
+			<span class="pagination-page" th:text="#{pagination.pageInfo(${pageNumber + 1}, ${totalPages})}"></span>
 			<a class="button secondary small" th:if="${hasNext}"
-					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${pageNumber + 1})}" th:text="#{pagination.next}">Próxima</a>
-			<span class="button secondary small disabled" th:unless="${hasNext}" th:text="#{pagination.next}">Próxima</span>
+					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${pageNumber + 1})}" th:text="#{pagination.next}"></a>
+			<span class="button secondary small disabled" th:unless="${hasNext}" th:text="#{pagination.next}"></span>
 			<a class="button secondary small" th:if="${hasNext}"
-					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${totalPages - 1})}" th:text="#{pagination.last}">Última</a>
-			<span class="button secondary small disabled" th:unless="${hasNext}" th:text="#{pagination.last}">Última</span>
+					th:href="@{/app/duplicates(tab=${activeTab}, minSimilarity=${minSimilarity}, view=${view}, size=${pageSize}, page=${totalPages - 1})}" th:text="#{pagination.last}"></a>
+			<span class="button secondary small disabled" th:unless="${hasNext}" th:text="#{pagination.last}"></span>
 		</nav>
 	</div>
 
 	<div class="panel section duplicate-group" th:each="group : ${groups}">
 		<div class="duplicate-group-header">
-			<strong th:text="${group.headerText()}">2 arquivos idênticos</strong>
-			<span class="badge warn" th:text="${group.badgeText()}">0 B recuperáveis</span>
+			<strong th:text="${group.headerText()}"></strong>
+			<span class="badge warn" th:text="${group.badgeText()}"></span>
 			<label class="select-group">
 				<input type="checkbox" class="js-select-group" th:attr="data-group=${group.groupId()}">
-				<span th:text="#{duplicates.group.selectCandidates}">Selecionar candidatos deste grupo</span>
+				<span th:text="#{duplicates.group.selectCandidates}"></span>
 			</label>
 		</div>
 
@@ -193,7 +188,7 @@
 					<col class="duplicate-date-column">
 						<col class="duplicate-modified-column">
 				</colgroup>
-				<thead><tr><th></th><th th:text="#{quarantine.col.file}">Arquivo</th><th th:text="#{duplicates.folder}">Pasta</th><th th:text="#{common.size}">Tamanho</th><th th:text="#{duplicates.resolution}">Resolução</th><th th:text="#{common.date}">Data</th><th th:text="#{files.modified}">Modificado</th></tr></thead>
+				<thead><tr><th></th><th th:text="#{quarantine.col.file}"></th><th th:text="#{duplicates.folder}"></th><th th:text="#{common.size}"></th><th th:text="#{duplicates.resolution}"></th><th th:text="#{common.date}"></th><th th:text="#{files.modified}"></th></tr></thead>
 				<tbody>
 				<tr th:each="file : ${group.files()}"
 						th:classappend="${(file.keep() ? 'keep-row' : '') + (file.actionable() ? '' : ' gone-row')}">
@@ -201,7 +196,7 @@
 						<div class="duplicate-selection-cell">
 							<span class="badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
 									th:classappend="${h == 'ORIGINAL' or h == 'BEST_IN_GROUP'} ? 'ok' : (${h == 'REVIEW_NO_CLEAR_ORIGINAL'} ? 'warn' : 'muted')"
-									th:text="${file.highlightLabel()}">Badge</span>
+									th:text="${file.highlightLabel()}"></span>
 							<th:block th:if="${file.actionable()}">
 							<input type="checkbox" class="js-delete-checkbox"
 									th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
@@ -230,38 +225,36 @@
 							<img class="details-thumb js-thumb" th:src="${file.previewUrl()}"
 									th:attr="data-icon-class=${file.iconClass()},data-icon-label=${file.iconLabel()}"
 									loading="lazy" decoding="async" fetchpriority="low" alt="">
-							<span th:text="${file.fileName()}">arquivo.jpg</span>
+							<span th:text="${file.fileName()}"></span>
 						</a>
 						<a th:if="${!file.image() and !file.video() and file.previewable()}" href="#" class="media-preview-link"
 								th:classappend="${file.lightboxClass()}" th:data-url="${file.contentUrl()}" th:title="${file.openTitle()}">
 							<i class="file-symbol details-thumb bi" th:classappend="${file.iconClass()}" th:title="${file.iconLabel()}"></i>
-							<span th:text="${file.fileName()}">arquivo.pdf</span>
+							<span th:text="${file.fileName()}"></span>
 						</a>
 						<span th:unless="${file.previewable()}">
 							<i class="file-symbol details-thumb bi" th:classappend="${file.iconClass()}" th:title="${file.iconLabel()}"></i>
-							<span th:text="${file.fileName()}">arquivo</span>
+							<span th:text="${file.fileName()}"></span>
 						</span>
 					</td>
 					<td>
 						<div class="duplicate-folder-cell">
-							<span class="path duplicate-folder-path" th:text="${file.currentFolder()}">pasta</span>
+							<span class="path duplicate-folder-path" th:text="${file.currentFolder()}"></span>
 							<button type="button" class="secondary small js-select-folder" th:if="${file.actionable()}"
-									th:attr="data-folder=${file.currentFolder()},data-group=${group.groupId()}"
-									title="Abrir ações desta pasta" th:title="#{duplicates.folder.options.title}">
-								<span th:text="#{duplicates.folder.actions}">Ações desta pasta</span>
+									th:attr="data-folder=${file.currentFolder()},data-group=${group.groupId()}" th:title="#{duplicates.folder.options.title}">
+								<span th:text="#{duplicates.folder.actions}"></span>
 							</button>
 						</div>
 					</td>
-					<td th:text="${file.size().formatted()}">0 B</td>
-					<td th:text="${file.resolution()} ?: '-'">-</td>
+					<td th:text="${file.size().formatted()}"></td>
+					<td th:text="${file.resolution()} ?: '-'"></td>
 					<td>
 							<div class="duplicate-date-cell">
-								<span th:text="${file.captureDateLabel()}">-</span>
-								<span class="badge" th:classappend="${file.dateSourceBadgeClass()}" th:text="${file.dateSourceLabel()}"
-										title="Origem da data usada pelo sistema" th:title="#{duplicates.dateSource.title}">fonte</span>
+								<span th:text="${file.captureDateLabel()}"></span>
+								<span class="badge" th:classappend="${file.dateSourceBadgeClass()}" th:text="${file.dateSourceLabel()}" th:title="#{duplicates.dateSource.title}"></span>
 							</div>
 						</td>
-						<td th:text="${file.modifiedAtLabel()}">-</td>
+						<td th:text="${file.modifiedAtLabel()}"></td>
 				</tr>
 				</tbody>
 			</table>
@@ -273,7 +266,7 @@
 					th:classappend="${(file.keep() ? 'keep' : '') + (file.actionable() ? '' : ' gone')}">
 				<span class="badge tile-badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
 						th:classappend="${h == 'ORIGINAL' or h == 'BEST_IN_GROUP'} ? 'ok' : (${h == 'REVIEW_NO_CLEAR_ORIGINAL'} ? 'warn' : 'muted')"
-						th:text="${h == 'ORIGINAL'} ? '📷' : (${h == 'BEST_IN_GROUP'} ? '✅' : (${h == 'WHATSAPP_COPY'} ? '📱' : (${h == 'EDITED_COPY'} ? '🎨' : (${h == 'DERIVATIVE' or h == 'IDENTICAL_COPY'} ? '🗑' : '❓'))))">•</span>
+						th:text="${h == 'ORIGINAL'} ? '📷' : (${h == 'BEST_IN_GROUP'} ? '✅' : (${h == 'WHATSAPP_COPY'} ? '📱' : (${h == 'EDITED_COPY'} ? '🎨' : (${h == 'DERIVATIVE' or h == 'IDENTICAL_COPY'} ? '🗑' : '❓'))))"></span>
 				<th:block th:if="${file.actionable()}">
 				<input type="checkbox" class="js-delete-checkbox tile-checkbox"
 						th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
@@ -296,16 +289,16 @@
 					<img class="file-thumb js-thumb" th:src="${file.previewUrl()}"
 							th:attr="data-icon-class=${file.iconClass()},data-icon-label=${file.iconLabel()}"
 							loading="lazy" decoding="async" fetchpriority="low" alt="">
-					<span th:text="${file.fileName()}">arquivo.jpg</span>
+					<span th:text="${file.fileName()}"></span>
 				</a>
 				<a th:if="${!file.image() and !file.video() and file.previewable()}" href="#" class="media-preview-link"
 						th:classappend="${file.lightboxClass()}" th:data-url="${file.contentUrl()}" th:title="${file.openTitle()}">
 					<i class="file-symbol bi" th:classappend="${file.iconClass()}" th:title="${file.iconLabel()}"></i>
-					<span th:text="${file.fileName()}">arquivo.pdf</span>
+					<span th:text="${file.fileName()}"></span>
 				</a>
 				<div th:unless="${file.previewable()}">
 					<i class="file-symbol bi" th:classappend="${file.iconClass()}" th:title="${file.iconLabel()}"></i>
-					<span th:text="${file.fileName()}">arquivo</span>
+					<span th:text="${file.fileName()}"></span>
 				</div>
 			</div>
 		</div>
@@ -315,7 +308,7 @@
 	     refused up front with the reason, instead of letting the user pick files and only
 	     then learn nothing was deleted. The listing itself stays usable. -->
 	<div class="alert warn section" id="deletionBlockedNotice" role="status"
-			th:if="${deletionBlockedMessage != null}" th:text="${deletionBlockedMessage}">Conversão em andamento.</div>
+			th:if="${deletionBlockedMessage != null}" th:text="${deletionBlockedMessage}"></div>
 
 	<!-- data-selection-scope names the published analysis on the similarity tabs: a
 	     selection stored against another one is dropped, because what it marked may no
@@ -324,19 +317,17 @@
 	     before reloading, so what it shows next is the new result and not the old one. -->
 	<div class="panel section selection-bar" id="selectionBar"
 			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope},data-analysis-type=${activeTab == 'videos'} ? 'SIMILARITY_VIDEO' : (${activeTab == 'similar'} ? 'SIMILARITY_PHOTO' : null)">
-		<span><strong id="selectionCount">0</strong> <span th:text="#{duplicates.selection.files}">arquivo(s) selecionado(s) -</span> <strong id="selectionSize">0 B</strong> <span class="muted" th:text="#{duplicates.selection.scope}">(nas páginas que você abriu)</span></span>
+		<span><strong id="selectionCount">0</strong> <span th:text="#{duplicates.selection.files}"></span> <strong id="selectionSize">0 B</strong> <span class="muted" th:text="#{duplicates.selection.scope}"></span></span>
 		<div class="selection-actions">
 			<span id="deleteStatus" class="muted" role="status" hidden></span>
-			<button type="button" id="suggestSelectionButton" class="secondary"
-					title="Marca de novo os arquivos sugeridos para exclusão nesta página (os que não são 'Manter')" th:title="#{duplicates.selection.suggest.title}" th:text="#{duplicates.selection.suggest}">Sugerir seleção</button>
+			<button type="button" id="suggestSelectionButton" class="secondary" th:title="#{duplicates.selection.suggest.title}" th:text="#{duplicates.selection.suggest}"></button>
 			<button type="button" id="derivedSelectionButton" class="secondary"
-					th:title="#{duplicates.selection.derived.title}" th:text="#{duplicates.selection.derived}">Só editadas e derivadas</button>
-			<button type="button" id="clearSelectionButton" class="secondary" disabled
-					title="Desmarca todos os arquivos selecionados, inclusive nas outras páginas já abertas" th:title="#{duplicates.selection.clear.title}" th:text="#{duplicates.selection.clear}">Limpar seleção</button>
+					th:title="#{duplicates.selection.derived.title}" th:text="#{duplicates.selection.derived}"></button>
+			<button type="button" id="clearSelectionButton" class="secondary" disabled th:title="#{duplicates.selection.clear.title}" th:text="#{duplicates.selection.clear}"></button>
 			<button type="button" id="previewDeleteButton" class="secondary" disabled
-					th:title="${deletionBlockedMessage}" th:text="#{duplicates.delete.preview.action}">Pré-visualizar exclusão</button>
+					th:title="${deletionBlockedMessage}" th:text="#{duplicates.delete.preview.action}"></button>
 			<button type="button" id="confirmDeleteButton" class="button danger" disabled
-					th:title="${deletionBlockedMessage}" th:text="#{duplicates.delete.selected}">Excluir selecionados</button>
+					th:title="${deletionBlockedMessage}" th:text="#{duplicates.delete.selected}"></button>
 		</div>
 		<div id="deleteProgressBar" class="fingerprint-progress-bar delete-progress-bar" role="progressbar"
 				aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
@@ -345,19 +336,19 @@
 	</div>
 
 	<div class="panel section" id="deletePreviewPanel" hidden>
-		<h2 th:text="#{duplicates.delete.preview.title}">Pré-visualização da exclusão</h2>
-		<p class="muted" th:text="#{duplicates.delete.preview.description}">Os arquivos desta página serão movidos para a pasta de quarentena - saem da biblioteca, mas ficam guardados e podem ser restaurados (desfazer) até o expurgo. Nada é apagado do disco agora.</p>
+		<h2 th:text="#{duplicates.delete.preview.title}"></h2>
+		<p class="muted" th:text="#{duplicates.delete.preview.description}"></p>
 		<ul id="deletePreviewList"></ul>
 	</div>
 
 	<dialog id="deleteConfirmDialog" class="delete-confirm-dialog" aria-labelledby="deleteConfirmTitle">
 		<header class="delete-confirm-header">
-			<h2 id="deleteConfirmTitle" th:text="#{duplicates.delete.confirm.title}">Confirmar exclusão</h2>
+			<h2 id="deleteConfirmTitle" th:text="#{duplicates.delete.confirm.title}"></h2>
 		</header>
-		<p><span th:text="#{duplicates.delete.confirm.before}">Mover</span> <strong id="deleteConfirmCount">0</strong> <span th:text="#{duplicates.delete.confirm.after}">arquivo(s) para a pasta de quarentena? Eles saem da biblioteca, mas ficam guardados e podem ser restaurados enquanto não forem expurgados.</span></p>
+		<p><span th:text="#{duplicates.delete.confirm.before}"></span> <strong id="deleteConfirmCount">0</strong> <span th:text="#{duplicates.delete.confirm.after}"></span></p>
 		<div class="delete-confirm-actions">
-			<button type="button" class="secondary js-delete-cancel" th:text="#{action.cancel}">Cancelar</button>
-			<button type="button" class="button danger js-delete-confirm" th:text="#{duplicates.delete.moveToQuarantine}">Mover para a quarentena</button>
+			<button type="button" class="secondary js-delete-cancel" th:text="#{action.cancel}"></button>
+			<button type="button" class="button danger js-delete-confirm" th:text="#{duplicates.delete.moveToQuarantine}"></button>
 		</div>
 	</dialog>
 
@@ -365,11 +356,11 @@
 	     deletion's report; closing the dialog reloads the page into the current state. -->
 	<dialog id="deleteNoticeDialog" class="delete-confirm-dialog" aria-labelledby="deleteNoticeTitle">
 		<header class="delete-confirm-header">
-			<h2 id="deleteNoticeTitle" th:text="#{duplicates.delete.notice.title}">Nem todos os arquivos foram movidos</h2>
+			<h2 id="deleteNoticeTitle" th:text="#{duplicates.delete.notice.title}"></h2>
 		</header>
 		<p id="deleteNoticeText"></p>
 		<div class="delete-confirm-actions">
-			<button type="button" class="button secondary js-delete-notice-close" th:text="#{action.close}">Fechar</button>
+			<button type="button" class="button secondary js-delete-notice-close" th:text="#{action.close}"></button>
 		</div>
 	</dialog>
 	</th:block>
@@ -384,10 +375,10 @@
 	<section class="panel section" id="fingerprintProgressRegion"
 			th:if="${phashPending> 0}" role="status"
 			th:attr="data-backlog-url=${backlogUrl}">
-		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos} : #{duplicates.fingerprint.calculating}">Calculando impressões digitais das fotos…</h2>
-		<p class="muted"><span th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos.description} : #{duplicates.fingerprint.calculating.description}">A comparação por semelhança fica disponível quando todas as fotos tiverem sua impressão digital.</span> <span th:if="${phashBlocking}" th:text="#{duplicates.fingerprint.calculating.refresh}">Este painel se atualiza automaticamente a cada 4 segundos.</span></p>
-		<p class="progress-text"><strong data-backlog-percent th:text="${#numbers.formatPercent(phashPercent / 100.0, 1, 2)}">0%</strong>
-			<span data-backlog-eta th:text="${phashEtaLabel}">· tempo estimado</span>
+		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos} : #{duplicates.fingerprint.calculating}"></h2>
+		<p class="muted"><span th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos.description} : #{duplicates.fingerprint.calculating.description}"></span> <span th:if="${phashBlocking}" th:text="#{duplicates.fingerprint.calculating.refresh}"></span></p>
+		<p class="progress-text"><strong data-backlog-percent th:text="${#numbers.formatPercent(phashPercent / 100.0, 1, 2)}"></strong>
+			<span data-backlog-eta th:text="${phashEtaLabel}"></span>
 		</p>
 		<div class="fingerprint-progress-bar" data-backlog-bar role="progressbar" th:aria-label="#{duplicates.progress(${#numbers.formatPercent(phashPercent / 100.0, 1, 2)})}"
 				th:attr="aria-valuenow=${phashPercent},aria-valuemin=0,aria-valuemax=100">
@@ -405,20 +396,20 @@
 			current has to have something to unhide.
 		-->
 		<p class="fingerprint-other" data-backlog-other th:hidden="${phashOther == null}">
-			<span data-backlog-other-label th:text="${phashOther?.label()}">Impressão digital de fotos em processamento</span>
+			<span data-backlog-other-label th:text="${phashOther?.label()}"></span>
 			· <strong data-backlog-other-percent
-					th:text="${phashOther != null} ? ${#numbers.formatPercent(phashOther.percent() / 100.0, 1, 2)} : ''">0%</strong>
+					th:text="${phashOther != null} ? ${#numbers.formatPercent(phashOther.percent() / 100.0, 1, 2)} : ''"></strong>
 		</p>
-		<p><strong data-backlog-done th:text="${phashDone}">0</strong> <span th:text="#{duplicates.of}">de</span> <strong data-backlog-total th:text="${phashTotal}">0</strong> <span th:text="#{duplicates.completed}">concluídas</span>
-			· <span data-backlog-pending th:text="${phashPending}">0</span> <span th:text="#{duplicates.pending}">pendentes</span>
-			· <span data-backlog-failed th:text="${phashFailed}">0</span> <span th:text="#{duplicates.failures}">falhas</span>
+		<p><strong data-backlog-done th:text="${phashDone}"></strong> <span th:text="#{duplicates.of}"></span> <strong data-backlog-total th:text="${phashTotal}"></strong> <span th:text="#{duplicates.completed}"></span>
+			· <span data-backlog-pending th:text="${phashPending}"></span> <span th:text="#{duplicates.pending}"></span>
+			· <span data-backlog-failed th:text="${phashFailed}"></span> <span th:text="#{duplicates.failures}"></span>
 			<button th:if="${phashFailed> 0}" type="button" class="secondary small fingerprint-failures-open">
-				<span th:text="#{duplicates.viewFiles}">Ver arquivos</span>
+				<span th:text="#{duplicates.viewFiles}"></span>
 			</button>
 		</p>
 		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-			<button type="submit" class="secondary" th:text="#{duplicates.retryFailures}">Tentar novamente as falhas</button>
+			<button type="submit" class="secondary" th:text="#{duplicates.retryFailures}"></button>
 		</form>
 	</section>
 
@@ -426,15 +417,15 @@
 			th:attr="data-failures-url=${failuresUrl}" aria-labelledby="fingerprintFailuresTitle">
 		<header class="fingerprint-failures-header">
 			<div>
-				<h2 id="fingerprintFailuresTitle" th:text="#{duplicates.failures.title}">Falhas nas impressões digitais</h2>
-				<p class="muted" th:text="#{duplicates.failures.description}">Arquivos que esgotaram as tentativas de processamento.</p>
+				<h2 id="fingerprintFailuresTitle" th:text="#{duplicates.failures.title}"></h2>
+				<p class="muted" th:text="#{duplicates.failures.description}"></p>
 			</div>
-			<button type="button" class="secondary small fingerprint-failures-close" th:text="#{duplicates.close}">Fechar</button>
+			<button type="button" class="secondary small fingerprint-failures-close" th:text="#{duplicates.close}"></button>
 		</header>
-		<p id="fingerprintFailuresStatus" class="muted" th:text="#{duplicates.loading}">Carregando…</p>
+		<p id="fingerprintFailuresStatus" class="muted" th:text="#{duplicates.loading}"></p>
 		<div id="fingerprintFailuresTableWrap" class="table-wrap fingerprint-failures-table-wrap" hidden>
 			<table class="table fingerprint-failures-table">
-				<thead><tr><th th:text="#{quarantine.col.file}">Arquivo</th><th th:text="#{common.reason}">Motivo</th><th th:text="#{common.error}">Erro</th></tr></thead>
+				<thead><tr><th th:text="#{quarantine.col.file}"></th><th th:text="#{common.reason}"></th><th th:text="#{common.error}"></th></tr></thead>
 				<tbody id="fingerprintFailuresRows"></tbody>
 			</table>
 		</div>
@@ -443,32 +434,32 @@
 	<dialog id="folderMarkDialog" class="folder-mark-dialog" aria-labelledby="folderMarkTitle">
 		<header class="folder-mark-header">
 			<div>
-				<h2 id="folderMarkTitle" th:text="#{duplicates.folder.title}">Ações desta pasta</h2>
-				<p class="muted" th:text="#{duplicates.folder.description}">Escolha o alcance da marcação. O arquivo indicado por Sugerir seleção para manter nunca será marcado automaticamente, portanto um grupo inteiro não será selecionado.</p>
+				<h2 id="folderMarkTitle" th:text="#{duplicates.folder.title}"></h2>
+				<p class="muted" th:text="#{duplicates.folder.description}"></p>
 			</div>
-			<button type="button" class="secondary small js-folder-mark-close" th:text="#{duplicates.close}">Fechar</button>
+			<button type="button" class="secondary small js-folder-mark-close" th:text="#{duplicates.close}"></button>
 		</header>
-		<p class="folder-mark-path"><span class="muted" th:text="#{duplicates.folder.label}">Pasta:</span> <span id="folderMarkPath" class="path">-</span></p>
+		<p class="folder-mark-path"><span class="muted" th:text="#{duplicates.folder.label}"></span> <span id="folderMarkPath" class="path">-</span></p>
 		<div class="folder-mark-options">
 			<button type="button" class="folder-mark-option js-folder-mark-apply" data-scope="group">
-				<span class="folder-mark-option-title"><span th:text="#{duplicates.folder.group.title}">Marcar só neste grupo</span> <span class="badge muted folder-mark-default" th:text="#{duplicates.folder.default}">padrão</span></span>
-				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.group.description}">Marca os arquivos desta pasta apenas no grupo em que você clicou. Não altera os outros grupos nem o que já estava marcado neles.</span>
+				<span class="folder-mark-option-title"><span th:text="#{duplicates.folder.group.title}"></span> <span class="badge muted folder-mark-default" th:text="#{duplicates.folder.default}"></span></span>
+				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.group.description}"></span>
 			</button>
 			<button type="button" class="folder-mark-option js-folder-mark-apply" data-scope="all">
-				<span class="folder-mark-option-title" th:text="#{duplicates.folder.all.title}">Adicionar em todos os grupos</span>
-				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.all.description}">Percorre a página inteira e marca os arquivos desta pasta em todos os grupos onde ela aparece, somando ao que você já tinha marcado.</span>
+				<span class="folder-mark-option-title" th:text="#{duplicates.folder.all.title}"></span>
+				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.all.description}"></span>
 			</button>
 			<button type="button" class="folder-mark-option js-folder-mark-apply" data-scope="replace">
-				<span class="folder-mark-option-title" th:text="#{duplicates.folder.replace.title}">Substituir toda a seleção</span>
-				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.replace.description}">Limpa todas as marcações da página e deixa marcados somente os arquivos desta pasta (em todos os grupos). Use para recomeçar a seleção a partir desta pasta.</span>
+				<span class="folder-mark-option-title" th:text="#{duplicates.folder.replace.title}"></span>
+				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.replace.description}"></span>
 			</button>
 			<button type="button" class="folder-mark-option folder-mark-option-danger js-folder-exclude">
-					<span class="folder-mark-option-title" th:text="#{duplicates.folder.exclude.title}">Excluir esta pasta da comparacao</span>
-					<span class="folder-mark-option-desc" th:text="#{duplicates.folder.exclude.description}">Para de comparar todos os arquivos desta pasta e subpastas, agora e no futuro, nas abas Exatos e Semelhantes. Nada e apagado: os arquivos continuam no inventario e visiveis no resto do app. Voce pode reverter em Configuracoes.</span>
+					<span class="folder-mark-option-title" th:text="#{duplicates.folder.exclude.title}"></span>
+					<span class="folder-mark-option-desc" th:text="#{duplicates.folder.exclude.description}"></span>
 				</button>
 				<button type="button" class="folder-mark-option js-folder-mark-apply" data-scope="clear">
-				<span class="folder-mark-option-title" th:text="#{duplicates.folder.clear.title}">Desmarcar esta pasta</span>
-				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.clear.description}">Remove a marcação dos arquivos desta pasta em todos os grupos, sem tocar nas outras pastas. Bom para desfazer um clique errado.</span>
+				<span class="folder-mark-option-title" th:text="#{duplicates.folder.clear.title}"></span>
+				<span class="folder-mark-option-desc" th:text="#{duplicates.folder.clear.description}"></span>
 			</button>
 		</div>
 	</dialog>

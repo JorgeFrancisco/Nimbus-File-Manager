@@ -13,25 +13,25 @@
 <div class="login-shell">
 	<form class="login-panel" th:action="@{/register}" method="post">
 		<h1 class="title">Nimbus File Manager</h1>
-		<p class="muted" th:text="#{register.title}">Criar conta</p>
-		<span class="version-pill">v<span th:text="${appVersion}">0.0.0</span></span>
-		<div class="alert error" th:if="${registerError}" th:text="${registerError}">Erro ao cadastrar.</div>
+		<p class="muted" th:text="#{register.title}"></p>
+		<span class="version-pill">v<span th:text="${appVersion}"></span></span>
+		<div class="alert error" th:if="${registerError}" th:text="${registerError}"></div>
 		<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-		<label><span th:text="#{common.email}">E-mail</span>
+		<label><span th:text="#{common.email}"></span>
 			<input name="email" type="email" autocomplete="username" th:value="${email}" autofocus>
 		</label>
-		<label class="section"><span th:text="#{common.name}">Nome</span>
+		<label class="section"><span th:text="#{common.name}"></span>
 			<input name="displayName" type="text" autocomplete="name" th:value="${displayName}">
 		</label>
-		<label class="section"><span th:text="#{common.password}">Senha</span>
+		<label class="section"><span th:text="#{common.password}"></span>
 			<input name="password" type="password" autocomplete="new-password">
 		</label>
-		<label class="section"><span th:text="#{register.confirmPassword}">Confirmar senha</span>
+		<label class="section"><span th:text="#{register.confirmPassword}"></span>
 			<input name="confirmPassword" type="password" autocomplete="new-password">
 		</label>
 		<div class="actions">
-			<button type="submit" th:text="#{register.submit}">Cadastrar</button>
-			<a class="button secondary" th:href="@{/login}" th:text="#{action.back}">Voltar</a>
+			<button type="submit" th:text="#{register.submit}"></button>
+			<a class="button secondary" th:href="@{/login}" th:text="#{action.back}"></a>
 		</div>
 	</form>
 	<div class="login-art" aria-hidden="true"></div>

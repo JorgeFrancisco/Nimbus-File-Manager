@@ -9,27 +9,27 @@
 	     and from the executions list ("Abrir"), so a hardcoded target would be wrong for one of them. -->
 	<a class="button secondary back-link" data-history-back
 			th:href="${kind != null and #strings.startsWith(kind, 'organization')} ? @{/app/organization} : @{/app}">
-		<i class="bi bi-arrow-left"></i><span th:text="#{action.back}">Voltar</span></a>
+		<i class="bi bi-arrow-left"></i><span th:text="#{action.back}"></span></a>
 	<div id="progressRoot" class="panel section" th:data-execution-id="${executionId}" th:data-kind="${kind}">
-		<h2 id="progressTitle" th:text="#{execution.processing}">Processando...</h2>
-		<p class="progress-text" id="progressText" th:text="#{execution.starting}">Iniciando...</p>
+		<h2 id="progressTitle" th:text="#{execution.processing}"></h2>
+		<p class="progress-text" id="progressText" th:text="#{execution.starting}"></p>
 		<div class="progress-bar">
 			<div class="progress-bar-fill" id="progressFill"></div>
 		</div>
 		<div class="grid">
-			<div><div class="metric" th:text="#{common.status}">Status</div><div class="value" id="statusValue">-</div></div>
-			<div><div class="metric" th:text="#{execution.processed}">Processados</div><div class="value" id="foundValue">0</div></div>
-			<div id="movedCard" style="display:none;"><div class="metric" id="movedLabel" th:text="#{execution.moved}">Movidos</div><div class="value" id="movedValue">0</div></div>
-			<div id="skippedCard" style="display:none;"><div class="metric" id="skippedLabel" th:text="#{execution.skipped}">Ignorados</div><div class="value" id="skippedValue">0</div></div>
-			<div><div class="metric" th:text="#{execution.totalEstimated}">Total estimado</div><div class="value" id="totalValue">-</div></div>
-			<div><div class="metric" th:text="#{common.errors}">Erros</div><div class="value" id="errorsValue">0</div></div>
+			<div><div class="metric" th:text="#{common.status}"></div><div class="value" id="statusValue">-</div></div>
+			<div><div class="metric" th:text="#{execution.processed}"></div><div class="value" id="foundValue">0</div></div>
+			<div id="movedCard" style="display:none;"><div class="metric" id="movedLabel" th:text="#{execution.moved}"></div><div class="value" id="movedValue">0</div></div>
+			<div id="skippedCard" style="display:none;"><div class="metric" id="skippedLabel" th:text="#{execution.skipped}"></div><div class="value" id="skippedValue">0</div></div>
+			<div><div class="metric" th:text="#{execution.totalEstimated}"></div><div class="value" id="totalValue">-</div></div>
+			<div><div class="metric" th:text="#{common.errors}"></div><div class="value" id="errorsValue">0</div></div>
 		</div>
 		<div class="progress-actions" id="progressActions" style="display:none;">
-			<a id="viewResultLink" class="button" href="#" th:text="#{execution.viewResult}">Ver resultado</a>
+			<a id="viewResultLink" class="button" href="#" th:text="#{execution.viewResult}"></a>
 		</div>
 		<div class="progress-actions" id="cancelActions">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" id="progressCsrfToken">
-			<button type="button" class="button secondary" id="cancelButton" th:text="#{action.cancel}">Cancelar</button>
+			<button type="button" class="button secondary" id="cancelButton" th:text="#{action.cancel}"></button>
 			<span class="muted" id="cancelStatus"></span>
 		</div>
 	</div>

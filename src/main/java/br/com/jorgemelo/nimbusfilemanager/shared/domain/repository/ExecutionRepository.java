@@ -203,8 +203,13 @@ public interface ExecutionRepository extends JpaRepository<Execution, Long> {
 	 * IDs of the finished executions, most recent first - used by keepLatest to
 	 * figure out which ones to preserve (via {@link Pageable}).
 	 */
-	@Query("SELECT e.id FROM Execution e WHERE e.finishedAt IS NOT NULL ORDER BY e.startedAt DESC")
-	List<Long> findFinishedIdsByStartedAtDesc(Pageable pageable);
+	@Query("""
+			SELECT e.id FROM Execution e
+			 WHERE e.finishedAt IS NOT NULL
+			   AND e.executionType IN :types
+			 ORDER BY e.startedAt DESC
+			""")
+	List<Long> findFinishedIdsByStartedAtDesc(@Param("types") Collection<ExecutionType> types, Pageable pageable);
 
 	/**
 	 * The retention passes below all carry the same guard, and it is not about
@@ -220,18 +225,24 @@ public interface ExecutionRepository extends JpaRepository<Execution, Long> {
 	 * restores it - {@code QuarantineConstants.QUARANTINED_REASONS}. The moment a
 	 * quarantine is restored or purged its movement row is deleted, and the
 	 * execution becomes eligible again with no further bookkeeping.
+	 *
+	 * <p>
+	 * Each pass also takes the types it may touch, so an admin can clear one kind
+	 * of history - the previews, say - and keep the rest; every type is how "all"
+	 * is asked for.
 	 */
 	@Modifying
 	@Query("""
 			DELETE FROM Execution e
 			 WHERE e.finishedAt IS NOT NULL
 			   AND e.finishedAt < :cutoff
+			   AND e.executionType IN :types
 			   AND NOT EXISTS (SELECT 1 FROM Movement m
 							  WHERE m.execution = e
 								AND m.status = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus.MOVED
 								AND m.reason IN :quarantineReasons)
 			""")
-	int deleteFinishedBefore(@Param("cutoff") LocalDateTime cutoff,
+	int deleteFinishedBefore(@Param("cutoff") LocalDateTime cutoff, @Param("types") Collection<ExecutionType> types,
 			@Param("quarantineReasons") Collection<MovementReason> quarantineReasons);
 
 	@Modifying
@@ -239,22 +250,26 @@ public interface ExecutionRepository extends JpaRepository<Execution, Long> {
 			DELETE FROM Execution e
 			 WHERE e.finishedAt IS NOT NULL
 			   AND e.id NOT IN :keepIds
+			   AND e.executionType IN :types
 			   AND NOT EXISTS (SELECT 1 FROM Movement m
 							  WHERE m.execution = e
 								AND m.status = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus.MOVED
 								AND m.reason IN :quarantineReasons)
 			""")
 	int deleteFinishedNotIn(@Param("keepIds") Collection<Long> keepIds,
+			@Param("types") Collection<ExecutionType> types,
 			@Param("quarantineReasons") Collection<MovementReason> quarantineReasons);
 
 	@Modifying
 	@Query("""
 			DELETE FROM Execution e
 			 WHERE e.finishedAt IS NOT NULL
+			   AND e.executionType IN :types
 			   AND NOT EXISTS (SELECT 1 FROM Movement m
 							  WHERE m.execution = e
 								AND m.status = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementStatus.MOVED
 								AND m.reason IN :quarantineReasons)
 			""")
-	int deleteAllFinished(@Param("quarantineReasons") Collection<MovementReason> quarantineReasons);
+	int deleteAllFinished(@Param("types") Collection<ExecutionType> types,
+			@Param("quarantineReasons") Collection<MovementReason> quarantineReasons);
 }

@@ -8,71 +8,71 @@
 			<img th:src="@{/img/nimbus-file-manager-icon.png}" alt="">
 			<span>Nimbus File Manager</span>
 		</div>
-		<button type="button" class="sidebar-toggle" id="sidebarToggle" th:title="#{sidebar.collapse}" title="Contrair menu">
+		<button type="button" class="sidebar-toggle" id="sidebarToggle" th:title="#{sidebar.collapse}">
 			<i class="bi bi-chevron-left"></i>
 		</button>
 		<div th:if="${libraryConfigured}">
-			<div class="nav-group-label" th:text="#{nav.library}">Biblioteca</div>
+			<div class="nav-group-label" th:text="#{nav.library}"></div>
 			<nav class="nav">
-				<a th:href="@{/app}" th:title="#{nav.dashboard}"><i class="bi bi-speedometer2"></i><span th:text="#{nav.dashboard}">Dashboard</span></a>
-				<a th:href="@{/app/timeline}" th:title="#{nav.timeline}"><i class="bi bi-calendar3"></i><span th:text="#{nav.timeline}">Timeline</span></a>
-				<a th:href="@{/app/map}" th:title="#{nav.map}"><i class="bi bi-geo-alt"></i><span th:text="#{nav.map}">Mapa</span></a>
-				<a th:if="${isAdmin}" th:href="@{/app/files}" th:title="#{nav.files}"><i class="bi bi-folder2-open"></i><span th:text="#{nav.files}">Arquivos</span></a>
-				<a th:if="${isAdmin}" th:href="@{/app/organization}" th:title="#{nav.organization}"><i class="bi bi-folder-symlink"></i><span th:text="#{nav.organization}">Organização</span></a>
-				<a th:if="${isAdmin}" th:href="@{/app/duplicates}" th:title="#{nav.duplicates}"><i class="bi bi-copy"></i><span th:text="#{nav.duplicates}">Duplicados</span></a>
-					<a th:if="${isAdmin}" th:href="@{/app/quarantine}" th:title="#{nav.quarantine}"><i class="bi bi-trash3"></i><span th:text="#{nav.quarantine}">Quarentena</span></a>
-						<a th:if="${isAdmin}" th:href="@{/app/conversion}" th:title="#{nav.conversion}"><i class="bi bi-film"></i><span th:text="#{nav.conversion}">Conversão</span></a>
-					<a th:if="${isAdmin}" th:href="@{/app/statistics}" th:title="#{nav.statistics}"><i class="bi bi-bar-chart"></i><span th:text="#{nav.statistics}">Estatísticas</span></a>
+				<a th:href="@{/app}" th:title="#{nav.dashboard}"><i class="bi bi-speedometer2"></i><span th:text="#{nav.dashboard}"></span></a>
+				<a th:href="@{/app/timeline}" th:title="#{nav.timeline}"><i class="bi bi-calendar3"></i><span th:text="#{nav.timeline}"></span></a>
+				<a th:href="@{/app/map}" th:title="#{nav.map}"><i class="bi bi-geo-alt"></i><span th:text="#{nav.map}"></span></a>
+				<a th:if="${isAdmin}" th:href="@{/app/files}" th:title="#{nav.files}"><i class="bi bi-folder2-open"></i><span th:text="#{nav.files}"></span></a>
+				<a th:if="${isAdmin}" th:href="@{/app/organization}" th:title="#{nav.organization}"><i class="bi bi-folder-symlink"></i><span th:text="#{nav.organization}"></span></a>
+				<a th:if="${isAdmin}" th:href="@{/app/duplicates}" th:title="#{nav.duplicates}"><i class="bi bi-copy"></i><span th:text="#{nav.duplicates}"></span></a>
+					<a th:if="${isAdmin}" th:href="@{/app/quarantine}" th:title="#{nav.quarantine}"><i class="bi bi-trash3"></i><span th:text="#{nav.quarantine}"></span></a>
+						<a th:if="${isAdmin}" th:href="@{/app/conversion}" th:title="#{nav.conversion}"><i class="bi bi-film"></i><span th:text="#{nav.conversion}"></span></a>
+					<a th:if="${isAdmin}" th:href="@{/app/statistics}" th:title="#{nav.statistics}"><i class="bi bi-bar-chart"></i><span th:text="#{nav.statistics}"></span></a>
 				<a th:href="${isAdmin} ? @{/app/settings} : @{/app/settings/preferences}" th:title="#{nav.settings}">
-					<i class="bi bi-gear"></i><span th:text="#{nav.settings}">Configurações</span>
+					<i class="bi bi-gear"></i><span th:text="#{nav.settings}"></span>
 				</a>
 			</nav>
-			<div class="nav-group-label" th:if="${isAdmin}" th:text="#{nav.administration}">Administração</div>
+			<div class="nav-group-label" th:if="${isAdmin}" th:text="#{nav.administration}"></div>
 			<nav class="nav" th:if="${isAdmin}">
-				<a th:href="@{/app/users}" th:title="#{nav.users}"><i class="bi bi-people"></i><span th:text="#{nav.users}">Usuários</span></a>
-				<a th:href="@{/app/accesses}" th:title="#{nav.accesses}"><i class="bi bi-shield-lock"></i><span th:text="#{nav.accesses}">Acessos</span></a>
+				<a th:href="@{/app/users}" th:title="#{nav.users}"><i class="bi bi-people"></i><span th:text="#{nav.users}"></span></a>
+				<a th:href="@{/app/accesses}" th:title="#{nav.accesses}"><i class="bi bi-shield-lock"></i><span th:text="#{nav.accesses}"></span></a>
 			</nav>
 		</div>
 		<div class="sidebar-footer">
 			<a class="sidebar-footer-link" th:if="${isAdmin}" th:href="@{/swagger-ui.html}" th:title="#{nav.openapi}">
-				<i class="bi bi-braces"></i><span th:text="#{nav.openapi}">OpenAPI</span>
+				<i class="bi bi-braces"></i><span th:text="#{nav.openapi}"></span>
 			</a>
 			<div class="sidebar-profile" th:if="${currentUser != null}">
 				<span class="sidebar-profile-avatar" aria-hidden="true"
-						th:text="${#strings.toUpperCase(#strings.substring(currentUser.displayName,0,1))}">J</span>
+						th:text="${#strings.toUpperCase(#strings.substring(currentUser.displayName,0,1))}"></span>
 				<div class="sidebar-profile-info">
-					<span class="sidebar-profile-name" th:text="${currentUser.displayName}">Usuario</span>
+					<span class="sidebar-profile-name" th:text="${currentUser.displayName}"></span>
 					<span class="sidebar-profile-links">
-						<a th:href="@{/app/account}" th:text="#{account.link}">Conta</a>
+						<a th:href="@{/app/account}" th:text="#{account.link}"></a>
 						<span aria-hidden="true">·</span>
-						<a href="#" id="sidebarLogoutTrigger" th:text="#{action.logout}">Sair</a>
+						<a href="#" id="sidebarLogoutTrigger" th:text="#{action.logout}"></a>
 					</span>
 				</div>
 			</div>
 			<form class="logout" id="logoutForm" th:action="@{/logout}" method="post">
 				<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 				<input type="hidden" name="reason" id="logoutReasonField" value="">
-				<button type="submit" th:if="${currentUser == null}" th:text="#{action.logout}">Sair</button>
+				<button type="submit" th:if="${currentUser == null}" th:text="#{action.logout}"></button>
 			</form>
-			<div class="version">v<span th:text="${appVersion}">0.0.0</span></div>
+			<div class="version">v<span th:text="${appVersion}"></span></div>
 		</div>
 	</aside>
 	<main class="main">
 		<div class="topbar">
-			<h1 class="title" th:text="${pageTitle}">Nimbus File Manager</h1>
-			<span class="version-pill">v<span th:text="${appVersion}">0.0.0</span></span>
+			<h1 class="title" th:text="${pageTitle}"></h1>
+			<span class="version-pill">v<span th:text="${appVersion}"></span></span>
 			<a th:if="${availableUpdate != null}" class="version-pill update-available"
 					th:href="@{/app/settings(tab='system')}" th:title="#{topbar.updateAvailableTitle}"
-					th:text="#{topbar.updateAvailable(${availableUpdate})}">Nova versão disponível</a>
+					th:text="#{topbar.updateAvailable(${availableUpdate})}"></a>
 		</div>
 		<div class="watch-status" th:if="${inventoryWatch.configured()}"
 				th:classappend="${inventoryWatch.running()} ? 'running' : 'stopped'">
 			<span class="watch-status-dot" aria-hidden="true"></span>
 			<div>
-				<strong th:text="${inventoryWatch.running()} ? #{watch.active} : #{watch.stopped}">Monitoramento ativo</strong>
-				<span><span th:text="#{watch.folder}">Pasta monitorada:</span> <span class="path" th:text="${inventoryWatch.folder()}">C:\midia</span></span>
-				<small th:if="${inventoryWatch.lastReconciliation() != null}"><span th:text="#{watch.lastReconciliation}">Última reconciliação:</span> <span th:text="${#temporals.format(inventoryWatch.lastReconciliation(), 'dd/MM HH:mm')}">18/07 12:00</span> <span th:if="${inventoryWatch.lastReconciliationRepaired()> 0}" th:text="'(' + ${inventoryWatch.lastReconciliationRepaired()} + ')'">(3)</span></small>
-				<small th:if="${inventoryWatch.error() != null}" th:text="${inventoryWatch.error()}">Erro</small>
+				<strong th:text="${inventoryWatch.running()} ? #{watch.active} : #{watch.stopped}"></strong>
+				<span><span th:text="#{watch.folder}"></span> <span class="path" th:text="${inventoryWatch.folder()}"></span></span>
+				<small th:if="${inventoryWatch.lastReconciliation() != null}"><span th:text="#{watch.lastReconciliation}"></span> <span th:text="${#temporals.format(inventoryWatch.lastReconciliation(), 'dd/MM HH:mm')}"></span> <span th:if="${inventoryWatch.lastReconciliationRepaired()> 0}" th:text="'(' + ${inventoryWatch.lastReconciliationRepaired()} + ')'"></span></small>
+				<small th:if="${inventoryWatch.error() != null}" th:text="${inventoryWatch.error()}"></small>
 			</div>
 		</div>
 		<!--
@@ -116,29 +116,29 @@
 	<div class="idle-modal-overlay" id="idleModalOverlay" hidden>
 		<div class="idle-modal" role="alertdialog" aria-modal="true" aria-labelledby="idleModalTitle">
 			<i class="bi bi-exclamation-triangle-fill idle-modal-icon"></i>
-			<h2 id="idleModalTitle" th:text="#{session.expiring.title}">Sessão prestes a expirar</h2>
-			<p><span th:text="#{session.expiring.body.before}">Você ficou inativo. Por inatividade, sua sessão será encerrada em</span>
-				<strong id="idleModalCountdown">60</strong> <span th:text="#{session.expiring.body.after}">segundos.</span></p>
+			<h2 id="idleModalTitle" th:text="#{session.expiring.title}"></h2>
+			<p><span th:text="#{session.expiring.body.before}"></span>
+				<strong id="idleModalCountdown">60</strong> <span th:text="#{session.expiring.body.after}"></span></p>
 			<div class="actions">
-				<button type="button" id="idleModalContinue" th:text="#{session.stayConnected}">Continuar conectado</button>
-				<button type="button" class="secondary" id="idleModalLogout" th:text="#{session.logoutNow}">Sair agora</button>
+				<button type="button" id="idleModalContinue" th:text="#{session.stayConnected}"></button>
+				<button type="button" class="secondary" id="idleModalLogout" th:text="#{session.logoutNow}"></button>
 			</div>
 		</div>
 	</div>
 	<div id="mediaLightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
-		<button type="button" class="lightbox-close" th:title="#{lightbox.close}" th:aria-label="#{lightbox.close}" title="Fechar" aria-label="Fechar"><i class="bi bi-x-lg"></i></button>
-		<button type="button" class="lightbox-nav previous" th:aria-label="#{lightbox.previous}" aria-label="Mídia anterior"><i class="bi bi-chevron-left"></i></button>
+		<button type="button" class="lightbox-close" th:title="#{lightbox.close}" th:aria-label="#{lightbox.close}"><i class="bi bi-x-lg"></i></button>
+		<button type="button" class="lightbox-nav previous" th:aria-label="#{lightbox.previous}"><i class="bi bi-chevron-left"></i></button>
 		<div class="lightbox-stage">
 			<img id="lightboxImage" alt="">
 			<video id="lightboxVideo" controls></video>
-			<iframe id="lightboxFrame" th:title="#{lightbox.preview}" title="Pré-visualização do arquivo"></iframe>
+			<iframe id="lightboxFrame" th:title="#{lightbox.preview}"></iframe>
 			<audio id="lightboxAudio" controls></audio>
 		</div>
 		<aside class="lightbox-details" id="lightboxDetails">
-			<h2 id="lightboxTitle" th:text="#{lightbox.details}">Detalhes</h2>
-			<div id="lightboxMetadata" th:text="#{lightbox.loading}">Carregando…</div>
+			<h2 id="lightboxTitle" th:text="#{lightbox.details}"></h2>
+			<div id="lightboxMetadata" th:text="#{lightbox.loading}"></div>
 		</aside>
-		<button type="button" class="lightbox-nav next" th:aria-label="#{lightbox.next}" aria-label="Próxima mídia"><i class="bi bi-chevron-right"></i></button>
+		<button type="button" class="lightbox-nav next" th:aria-label="#{lightbox.next}"><i class="bi bi-chevron-right"></i></button>
 	</div>
 	<div th:replace="~{fragments/i18n-messages :: catalog}"></div>
 	<script th:src="@{/js/i18n.js}"></script>

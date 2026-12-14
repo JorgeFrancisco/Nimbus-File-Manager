@@ -5,41 +5,41 @@
 <div th:replace="~{fragments/layout :: app(~{::section}, #{nav.accesses})}">
 	<section>
 		<form class="panel" th:action="@{/app/accesses}" method="get">
-			<label><span th:text="#{common.email}">E-mail</span>
+			<label><span th:text="#{common.email}"></span>
 				<input type="email" name="email" placeholder="admin@nimbus-file-manager.local" th:value="${email}" autofocus>
 			</label>
 			<div class="actions">
-				<button type="submit" th:text="#{action.search}">Buscar</button>
+				<button type="submit" th:text="#{action.search}"></button>
 			</div>
 		</form>
 
 		<section class="panel" th:if="${searched}">
-			<h2 th:text="#{accesses.history}">Histórico de acesso</h2>
+			<h2 th:text="#{accesses.history}"></h2>
 			<div class="table-wrap">
 				<table class="table">
 					<thead>
 						<tr>
-							<th th:text="#{common.date}">Data</th>
-							<th th:text="#{common.email}">E-mail</th>
-							<th th:text="#{accesses.event}">Evento</th>
-							<th th:text="#{common.status}">Status</th>
-							<th th:text="#{accesses.ip}">IP</th>
-							<th th:text="#{common.message}">Mensagem</th>
+							<th th:text="#{common.date}"></th>
+							<th th:text="#{common.email}"></th>
+							<th th:text="#{accesses.event}"></th>
+							<th th:text="#{common.status}"></th>
+							<th th:text="#{accesses.ip}"></th>
+							<th th:text="#{common.message}"></th>
 						</tr>
 					</thead>
 					<tbody>
 						<tr th:each="access : ${accessLogs}">
-							<td th:text="${#temporals.format(access.createdAt, 'dd/MM/yyyy HH:mm:ss')}">08/07/2026 12:00:00</td>
-							<td th:text="${access.username ?: '-'}">admin@nimbus-file-manager.local</td>
-							<td th:text="${access.eventTypeLabel}">Login</td>
+							<td th:text="${#temporals.format(access.createdAt, 'dd/MM/yyyy HH:mm:ss')}"></td>
+							<td th:text="${access.username ?: '-'}"></td>
+							<td th:text="${access.eventTypeLabel}"></td>
 							<td><span class="badge"
 									th:classappend="${#strings.toString(access.statusCode) == 'SUCCESS'} ? 'ok' : 'error'"
-									th:text="${access.statusLabel}">Sucesso</span></td>
-							<td th:text="${access.ipAddress ?: '-'}">127.0.0.1</td>
-							<td th:text="${access.messageLabel ?: '-'}">Login concluído.</td>
+									th:text="${access.statusLabel}"></span></td>
+							<td th:text="${access.ipAddress ?: '-'}"></td>
+							<td th:text="${access.messageLabel ?: '-'}"></td>
 						</tr>
 						<tr th:if="${#lists.isEmpty(accessLogs)}">
-							<td colspan="6" th:text="#{accesses.empty}">Nenhum acesso encontrado para este e-mail.</td>
+							<td colspan="6" th:text="#{accesses.empty}"></td>
 						</tr>
 					</tbody>
 				</table>
