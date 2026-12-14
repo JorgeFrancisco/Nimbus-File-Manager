@@ -28,7 +28,7 @@
 	font-size: 20px;
 	font-weight: 700;
 	gap: 12px;
-	margin-bottom: 26px;
+	margin-bottom: 18px;
 }
 
 .brand img {
@@ -295,6 +295,22 @@
 
 .sidebar.collapsed .nav a span {
 	display: none;
+}
+
+/*
+ * A window too short for the whole menu at its usual spacing - a laptop screen with the browser
+ * not maximised - tightens the rows instead of scrolling the menu, which would hide the account
+ * and version at the bottom behind a scrollbar.
+ */
+@media (max-height: 960px) {
+	.nav {
+		gap: 3px;
+	}
+
+	.nav a {
+		padding-bottom: 8px;
+		padding-top: 8px;
+	}
 }
 
 @media (max-width: 900px) {
