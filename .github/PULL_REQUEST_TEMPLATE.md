@@ -16,8 +16,8 @@ code, so that nobody's afternoon is wasted.
 
 ## Checklist
 
-The project's rules live in [`AGENTS.md`](../blob/main/AGENTS.md) - these are the ones a pull
-request is checked against:
+The project's rules live in [`AGENTS.md`](../blob/main/AGENTS.md) and in the area files it indexes
+under [`rules/`](../tree/main/rules) - these are the ones a pull request is checked against:
 
 - [ ] Tests cover the change (positive, negative and boundary paths for new conditional logic).
 - [ ] `./mvnw clean verify` is green, and coverage is not below the floor recorded in the README.

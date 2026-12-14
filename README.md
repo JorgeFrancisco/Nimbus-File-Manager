@@ -1793,7 +1793,7 @@ run above is a complete Linux environment - the VM `scripts/test-in-vm.ps1` driv
 container engine runs on Windows itself. Its skips are all Windows-only tests, and the one
 class it leaves uncovered, `UsnUnavailableException`, is reached only through the Windows USN
 journal; a Windows run skips fewer and covers it. The floor below was measured on Windows, so
-compare like with like. See *A medição só vale com o ambiente completo* in `AGENTS.md`.
+compare like with like. See *A medição só vale com o ambiente completo* in `rules/testes.md`.
 
 ### Coverage ratchet
 
@@ -1801,7 +1801,7 @@ Coverage never regresses. The **floor** below is the contract every task has to 
 before it can be considered done; the **goal** is what the floor is being pushed
 toward. When a run comes in above the floor, the floor is raised to the new values in
 the same commit - that is what makes the ratchet advance. See *Piso de cobertura* in
-`AGENTS.md` for the policy.
+`rules/testes.md` for the policy.
 
 ```text
 Floor:  98.61% instruction, 92.78% branch, 98.11% line, 98.99% method, 100.00% class
@@ -1810,9 +1810,9 @@ Goal:   98.75% instruction, 93.00% branch, 98.25% line, 99.00% method, 100.00% c
 
 **Branch, method and class clear the floor; instruction and line are under it.** The gap is
 larger than the drift this suite has between runs (*A medição varia entre execuções* in
-`AGENTS.md`), so it is a real shortfall rather than noise, and the floor stays where it is
+`rules/testes.md`), so it is a real shortfall rather than noise, and the floor stays where it is
 while it is worked off. Lowering it is not a side effect of a task coming in short: the
-*Recalcular o piso* procedure in `AGENTS.md` requires first sweeping the whole project for
+*Recalcular o piso* procedure in `rules/testes.md` requires first sweeping the whole project for
 coverage that is honestly reachable, then classifying line by line what remains. It is
 tracked as an open item in [`docs/backlog-operacional.md`](docs/backlog-operacional.md).
 
@@ -1855,7 +1855,7 @@ and in CI (Docker).
 
 Because classes run concurrently, which branches of shared code get exercised varies a little
 from run to run, so two clean runs of the same tree differ by a few hundredths; *A medição
-varia entre execuções* in `AGENTS.md` says how to read that. One test is known to fail
+varia entre execuções* in `rules/testes.md` says how to read that. One test is known to fail
 intermittently for a reason outside the code under test (a Logback reset by concurrent Spring
 contexts); it is tracked in [`docs/backlog-operacional.md`](docs/backlog-operacional.md), §3.2.
 
@@ -1917,7 +1917,7 @@ taint analysis for path traversal, injection, weak cryptography and XXE, over an
 that takes paths from the user, runs external processes and downloads and verifies files.
 The `check` goal fails the build on the first finding, so the profile is expected to stay
 green; findings are settled by fixing the code or by an entry in `spotbugs-exclude.xml` that
-carries its reason. See *Bytecode analysis* in `AGENTS.md` for the policy and
+carries its reason. See *Análise de bytecode* in `rules/qualidade-estatica.md` for the policy and
 `docs/adr/0002-analise-de-bytecode-com-spotbugs.md` for what the first run measured.
 
 Report:

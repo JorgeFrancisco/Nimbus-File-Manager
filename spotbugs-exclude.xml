@@ -17,7 +17,7 @@
 
 	<!--
 	     Constructor injection with final fields is the project's dependency rule
-	     (see AGENTS.md), and it is exactly what this pattern reports: a constructor
+	     (see rules/estilo-de-codigo.md), and it is exactly what this pattern reports: a constructor
 	     that stores a reference it was handed. 272 of the 345 occurrences are in
 	     services and adapters for that reason alone; the rest are the accessors of
 	     entities, DTOs and repository projections, which exist to carry data.
@@ -62,7 +62,7 @@
 	     Every occurrence dereferences one over a path that names a real file - a
 	     backup being listed, a thumbnail being written, an entry being unpacked -
 	     and a guard for "what if this is D:\" would be a branch no test can reach,
-	     which AGENTS.md already refuses. Null dereference itself stays covered: the
+	     which rules/testes.md already refuses. Null dereference itself stays covered: the
 	     Sonar analyser reports it and is not filtered here.
 	-->
 	<Match>

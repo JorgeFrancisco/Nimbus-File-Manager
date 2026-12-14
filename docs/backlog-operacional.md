@@ -37,7 +37,7 @@ verdade é a que distingue `claimed_by IS NOT NULL AND claim_count > 0` de linha
 
 **PENDÊNCIA - o piso de cobertura.** Instrução e linha seguem alguns centésimos abaixo do piso
 registrado no README, com o resíduo declarado ali. Regravar o piso exige o procedimento
-*Recalcular o piso* do `AGENTS.md`, que é decisão deliberada e não efeito colateral de tarefa.
+*Recalcular o piso* de `rules/testes.md`, que é decisão deliberada e não efeito colateral de tarefa.
 
 ## 2. Empacotamento e ciclo de vida do processo
 

@@ -44,7 +44,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $remoteDir = 'nimbus-file-manager'
 $remoteJdk = '$HOME/.local/share/nimbus/jdk-25'
 # ffmpeg/bin and postgresql/bin, the layout the application keeps on Windows. Without them the media
-# and backup tests skip themselves, and AGENTS.md does not accept a coverage measured that way.
+# and backup tests skip themselves, and rules/testes.md does not accept a coverage measured that way.
 $remoteTools = '$HOME/.local/share/nimbus/tools'
 
 # Windows' own tar: the one Git for Windows puts on PATH reads a drive letter as a remote host.
