@@ -1,13 +1,16 @@
 package br.com.jorgemelo.nimbusfilemanager.organization.infrastructure.web;
 
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_EXECUTE;
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_PREVIEW;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -142,7 +145,7 @@ public class OrganizationWebController extends LocalizedComponent {
 		try {
 			var started = organizationService.previewAsync(request);
 
-			return "redirect:/app/progress/" + started.executionId() + "?kind=organization-preview";
+			return "redirect:/app/progress/" + started.executionId() + "?kind=" + ORGANIZATION_PREVIEW;
 		} catch (IllegalArgumentException exception) {
 			model.addAttribute(SharedConstants.ATTR_ERROR, exception.getMessage());
 
@@ -268,7 +271,7 @@ public class OrganizationWebController extends LocalizedComponent {
 		try {
 			var started = organizationService.executeAsync(request);
 
-			return "redirect:/app/progress/" + started.executionId() + "?kind=organization-execute";
+			return "redirect:/app/progress/" + started.executionId() + "?kind=" + ORGANIZATION_EXECUTE;
 		} catch (IllegalArgumentException exception) {
 			model.addAttribute(SharedConstants.ATTR_ERROR, exception.getMessage());
 

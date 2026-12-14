@@ -1,5 +1,9 @@
 package br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.web;
 
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.INVENTORY;
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_EXECUTE;
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_PREVIEW;
+
 import java.util.Map;
 import java.util.UUID;
 
@@ -36,10 +40,26 @@ public class ProgressWebController {
 	}
 
 	@GetMapping("/app/progress/{executionId}")
-	public String progress(@PathVariable UUID executionId, @RequestParam(defaultValue = "inventory") String kind,
+	public String progress(@PathVariable UUID executionId, @RequestParam(defaultValue = INVENTORY) String kind,
 			Model model) {
+		boolean preview = ORGANIZATION_PREVIEW.equals(kind);
+		boolean organization = preview || ORGANIZATION_EXECUTE.equals(kind);
+
 		model.addAttribute("executionId", executionId);
-		model.addAttribute("kind", kind);
+
+		// Where the page leads, decided here rather than by matching the kind in the
+		// page: back to the screen this kind of run starts from, and on to the result
+		// this kind of run has - a preview's plan, or the run's detail.
+		model.addAttribute("backUrl", organization ? "/app/organization" : "/app");
+		model.addAttribute("resultUrl",
+				preview ? "/app/organization/preview/" + executionId : "/app/executions/" + executionId);
+
+		// Only the runs that move files show the moved and skipped counters, and a
+		// preview words them as what would happen.
+		model.addAttribute("movedLabelKey",
+				organization ? (preview ? "execution.wouldMove" : "execution.moved") : null);
+		model.addAttribute("skippedLabelKey",
+				organization ? (preview ? "org.alreadyOrganized" : "execution.skipped") : null);
 
 		return "app/execution-progress";
 	}

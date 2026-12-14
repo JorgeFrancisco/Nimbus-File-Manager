@@ -58,7 +58,10 @@ public class ExecutionMapper extends LocalizedComponent {
 				executionLabels.status(status), status.isTerminal(), executionLabels.type(execution.getExecutionType()),
 				triggerLabel(execution.getTriggerEvent()), DateTimeFormatUtils.human(execution.getStartedAt()),
 				DateTimeFormatUtils.human(execution.getFinishedAt()), progressTitle(status),
-				status == ExecutionStatus.FINISHED, executionLabels.statusTone(status));
+				status == ExecutionStatus.FINISHED, executionLabels.statusTone(status),
+				// Both organization flows count the files moved so far in filesAnalyzed while
+				// running, and the final count in filesMoved once the run has ended.
+				status.isTerminal() ? execution.getFilesMoved() : execution.getFilesAnalyzed());
 	}
 
 	/**

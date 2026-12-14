@@ -25,16 +25,50 @@ class ProgressWebControllerTest {
 	private final ProgressWebController controller = new ProgressWebController(executionCancellationService,
 			executionQueryService);
 
+	/** An organization run leads back to its form and on to its detail. */
 	@Test
-	void progressShouldExposeExecutionIdAndKindToTemplate() {
+	void anOrganizationRunLeadsToItsDetailWithTheMoveCounters() {
 		UUID executionId = UUID.randomUUID();
 		ExtendedModelMap model = new ExtendedModelMap();
 
 		String view = controller.progress(executionId, "organization-execute", model);
 
 		Assertions.assertThat(view).isEqualTo("app/execution-progress");
-		Assertions.assertThat(model).containsEntry("executionId", executionId).containsEntry("kind",
-				"organization-execute");
+		Assertions.assertThat(model).containsEntry("executionId", executionId)
+				.containsEntry("backUrl", "/app/organization")
+				.containsEntry("resultUrl", "/app/executions/" + executionId)
+				.containsEntry("movedLabelKey", "execution.moved")
+				.containsEntry("skippedLabelKey", "execution.skipped");
+	}
+
+	/**
+	 * A preview leads on to its plan, and words the counters as what would
+	 * happen.
+	 */
+	@Test
+	void aPreviewLeadsToItsPlanAndSaysWhatWouldHappen() {
+		UUID executionId = UUID.randomUUID();
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.progress(executionId, "organization-preview", model);
+
+		Assertions.assertThat(model).containsEntry("backUrl", "/app/organization")
+				.containsEntry("resultUrl", "/app/organization/preview/" + executionId)
+				.containsEntry("movedLabelKey", "execution.wouldMove")
+				.containsEntry("skippedLabelKey", "org.alreadyOrganized");
+	}
+
+	/** Any other run moves nothing, so it shows no move counters. */
+	@Test
+	void anInventoryRunShowsNoMoveCounters() {
+		UUID executionId = UUID.randomUUID();
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.progress(executionId, "inventory", model);
+
+		Assertions.assertThat(model).containsEntry("backUrl", "/app")
+				.containsEntry("resultUrl", "/app/executions/" + executionId).containsEntry("movedLabelKey", null)
+				.containsEntry("skippedLabelKey", null);
 	}
 
 	@Test

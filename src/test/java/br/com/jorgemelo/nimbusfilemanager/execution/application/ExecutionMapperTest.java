@@ -90,6 +90,24 @@ class ExecutionMapperTest {
 		assertThat(response.statusTone()).isEqualTo("warn");
 	}
 
+	/**
+	 * The counter of files moved so far is filesAnalyzed while the run goes on and
+	 * filesMoved once it is over - read here, so the progress screen only shows it.
+	 */
+	@Test
+	void movedSoFarFollowsTheCounterOfTheRunsStage() {
+		Execution running = execution(ExecutionStatus.RUNNING, ExecutionMessages.PROCESSING_FILES, null);
+		Execution finished = execution(ExecutionStatus.FINISHED, ExecutionMessages.INVENTORY_COMPLETED, null);
+
+		running.setFilesAnalyzed(7);
+		running.setFilesMoved(2);
+		finished.setFilesAnalyzed(7);
+		finished.setFilesMoved(9);
+
+		assertThat(mapper().toResponse(running).movedSoFar()).isEqualTo(7);
+		assertThat(mapper().toResponse(finished).movedSoFar()).isEqualTo(9);
+	}
+
 	@Test
 	void reportsNotFinishedForActiveStatus() {
 		Execution execution = execution(ExecutionStatus.RUNNING, ExecutionMessages.PROCESSING_FILES, null);

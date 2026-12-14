@@ -1,5 +1,9 @@
 package br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.web;
 
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.INVENTORY;
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_EXECUTE;
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.ORGANIZATION_PREVIEW;
+
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -80,10 +84,10 @@ public class ExecutionWebController extends LocalizedComponent {
 
 	private String progressKind(ExecutionResponse execution) {
 		if (!ORGANIZATION.equals(execution.executionType())) {
-			return "inventory";
+			return INVENTORY;
 		}
 
-		return Boolean.TRUE.equals(execution.executeFlag()) ? "organization-execute" : "organization-preview";
+		return Boolean.TRUE.equals(execution.executeFlag()) ? ORGANIZATION_EXECUTE : ORGANIZATION_PREVIEW;
 	}
 
 	/**

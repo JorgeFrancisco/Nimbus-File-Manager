@@ -17,33 +17,23 @@
 		}
 	});
 
-	function resultUrl(executionId, kind) {
-		if (kind === "organization-preview") {
-			return "/app/organization/preview/" + executionId;
-		}
-
-		return "/app/executions/" + executionId;
-	}
-
-	function render(data, executionId, kind) {
+	function render(data, resultUrl) {
 		document.getElementById("statusValue").textContent = data.statusLabel;
 		document.getElementById("foundValue").textContent = data.filesFound;
 		document.getElementById("totalValue").textContent = data.totalExpected != null ? data.totalExpected : "-";
 		document.getElementById("errorsValue").textContent = data.errors;
 
-		// Both organization flows are the same executor loop (preview is execute in
-		// dry-run), so they report identically: the running counter lives in filesAnalyzed
-		// and the final moved count in filesMoved; skipped lives in cacheHits throughout.
-		// Only the labels differ - the preview says "would move"/"already organized".
-		if (kind === "organization-execute" || kind === "organization-preview") {
-			var isPreview = kind === "organization-preview";
-			var moved = data.finished ? data.filesMoved : data.filesAnalyzed;
-			document.getElementById("movedLabel").textContent = isPreview ? t("js.execution.wouldMove") : t("js.execution.moved");
-			document.getElementById("skippedLabel").textContent = isPreview ? t("js.execution.alreadyOrganized") : t("js.execution.skipped");
-			document.getElementById("movedCard").style.display = "";
-			document.getElementById("skippedCard").style.display = "";
-			document.getElementById("movedValue").textContent = moved != null ? moved : 0;
-			document.getElementById("skippedValue").textContent = data.cacheHits != null ? data.cacheHits : 0;
+		// The cards are drawn only for the runs that move files, with the labels the
+		// server chose; which counter means "moved so far" is the server's call too.
+		var movedValue = document.getElementById("movedValue");
+		var skippedValue = document.getElementById("skippedValue");
+
+		if (movedValue) {
+			movedValue.textContent = data.movedSoFar != null ? data.movedSoFar : 0;
+		}
+
+		if (skippedValue) {
+			skippedValue.textContent = data.cacheHits != null ? data.cacheHits : 0;
 		}
 
 		var percent = data.percentComplete != null ? data.percentComplete : 0;
@@ -66,7 +56,7 @@
 
 		document.getElementById("progressTitle").textContent = t("js.execution.completed");
 		document.getElementById("progressFill").style.width = "100%";
-		document.getElementById("viewResultLink").href = resultUrl(executionId, kind);
+		document.getElementById("viewResultLink").href = resultUrl;
 		document.getElementById("progressActions").style.display = "block";
 
 		var cancelActions = document.getElementById("cancelActions");
@@ -89,9 +79,9 @@
 		}
 	}
 
-	function poll(executionId, kind) {
+	function poll(executionId, resultUrl) {
 		if (document.hidden) {
-			resumeOnVisible = function () { poll(executionId, kind); };
+			resumeOnVisible = function () { poll(executionId, resultUrl); };
 
 			return;
 		}
@@ -112,16 +102,16 @@
 					return response.json();
 				})
 				.then(function (data) {
-					var finished = render(data, executionId, kind);
+					var finished = render(data, resultUrl);
 
 					if (!finished) {
-						setTimeout(function () { poll(executionId, kind); }, 1500);
+						setTimeout(function () { poll(executionId, resultUrl); }, 1500);
 					}
 				})
 				.catch(function (error) {
 					if (error instanceof TypeError) {
 						// Network-level failure (offline, server restarting, etc.) - keep retrying.
-						setTimeout(function () { poll(executionId, kind); }, 3000);
+						setTimeout(function () { poll(executionId, resultUrl); }, 3000);
 						return;
 					}
 
@@ -189,6 +179,6 @@
 		}
 
 		bindCancel(root.dataset.executionId);
-		poll(root.dataset.executionId, root.dataset.kind);
+		poll(root.dataset.executionId, root.dataset.resultUrl);
 	});
 })();

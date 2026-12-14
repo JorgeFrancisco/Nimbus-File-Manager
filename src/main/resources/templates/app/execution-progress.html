@@ -8,9 +8,9 @@
 	     when there is no history (opened directly). This page is reached both from the Organização form
 	     and from the executions list ("Abrir"), so a hardcoded target would be wrong for one of them. -->
 	<a class="button secondary back-link" data-history-back
-			th:href="${kind != null and #strings.startsWith(kind, 'organization')} ? @{/app/organization} : @{/app}">
+			th:href="@{${backUrl}}">
 		<i class="bi bi-arrow-left"></i><span th:text="#{action.back}"></span></a>
-	<div id="progressRoot" class="panel section" th:data-execution-id="${executionId}" th:data-kind="${kind}">
+	<div id="progressRoot" class="panel section" th:data-execution-id="${executionId}" th:data-result-url="${resultUrl}">
 		<h2 id="progressTitle" th:text="#{execution.processing}"></h2>
 		<p class="progress-text" id="progressText" th:text="#{execution.starting}"></p>
 		<div class="progress-bar">
@@ -19,8 +19,8 @@
 		<div class="grid">
 			<div><div class="metric" th:text="#{common.status}"></div><div class="value" id="statusValue">-</div></div>
 			<div><div class="metric" th:text="#{execution.processed}"></div><div class="value" id="foundValue">0</div></div>
-			<div id="movedCard" style="display:none;"><div class="metric" id="movedLabel" th:text="#{execution.moved}"></div><div class="value" id="movedValue">0</div></div>
-			<div id="skippedCard" style="display:none;"><div class="metric" id="skippedLabel" th:text="#{execution.skipped}"></div><div class="value" id="skippedValue">0</div></div>
+			<div th:if="${movedLabelKey != null}"><div class="metric" th:text="${#messages.msg(movedLabelKey)}"></div><div class="value" id="movedValue">0</div></div>
+			<div th:if="${skippedLabelKey != null}"><div class="metric" th:text="${#messages.msg(skippedLabelKey)}"></div><div class="value" id="skippedValue">0</div></div>
 			<div><div class="metric" th:text="#{execution.totalEstimated}"></div><div class="value" id="totalValue">-</div></div>
 			<div><div class="metric" th:text="#{common.errors}"></div><div class="value" id="errorsValue">0</div></div>
 		</div>

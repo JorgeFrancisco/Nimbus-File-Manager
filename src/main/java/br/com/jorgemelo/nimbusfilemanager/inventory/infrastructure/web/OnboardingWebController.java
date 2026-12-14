@@ -1,10 +1,12 @@
 package br.com.jorgemelo.nimbusfilemanager.inventory.infrastructure.web;
 
+import static br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ProgressKinds.INVENTORY;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,7 +15,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.BackupFolderResolver;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncRunner;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupService;
@@ -22,6 +23,7 @@ import br.com.jorgemelo.nimbusfilemanager.inventory.application.dto.InventoryReq
 import br.com.jorgemelo.nimbusfilemanager.inventory.application.watch.InventoryWatchService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.constants.SettingsConstants;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.SharedConstants;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionTrigger;
 import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
@@ -139,7 +141,7 @@ public class OnboardingWebController extends LocalizedComponent {
 		var request = new InventoryRequest(sourcePath, recursive, includeHidden, calculateHashes, forceAnalysis);
 		var started = inventoryLauncherService.launch(request, ExecutionTrigger.MANUAL);
 
-		return "redirect:/app/progress/" + started.executionId() + "?kind=inventory";
+		return "redirect:/app/progress/" + started.executionId() + "?kind=" + INVENTORY;
 	}
 
 	private boolean isConfigured() {
