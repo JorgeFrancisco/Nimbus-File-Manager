@@ -76,9 +76,9 @@ class ConversionExecutionRecorderTest {
 	}
 
 	/**
-	 * A batch that fails one file used to leave the execution screen reporting "1
-	 * error" over an empty list, with no way to tell which of three hundred videos
-	 * it was.
+	 * A batch that fails one file must not leave the execution screen reporting "1
+	 * error" over an empty list, with no way to tell which of hundreds of videos it
+	 * is.
 	 */
 	@Test
 	void recordFailureNamesTheFileAndTheReason(@TempDir Path tmp) {

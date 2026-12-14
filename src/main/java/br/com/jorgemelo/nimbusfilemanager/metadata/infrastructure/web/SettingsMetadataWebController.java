@@ -30,7 +30,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
  *
  * <p>
  * What it writes is a request; the pass itself happens in the worker, which is
- * where the exiftool processes belong. The panel then polls the row, so a
+ * where the ffprobe processes belong. The panel then polls the row, so a
  * library-wide rebuild is followed rather than waited for - and is still there
  * to follow after either process restarts.
  */
@@ -54,8 +54,8 @@ public class SettingsMetadataWebController extends LocalizedComponent {
 	/**
 	 * Explicit parameters instead of binding the request record straight from the
 	 * form: an unticked checkbox sends no parameter at all, and the record declares
-	 * {@code dryRun} as a primitive, so constructor binding rejected the post with
-	 * a 400 whenever "simulate" was left off.
+	 * {@code dryRun} as a primitive, so constructor binding would reject the post
+	 * with a 400 whenever "simulate" is left off.
 	 */
 	@PostMapping("/app/settings/metadata/rebuild")
 	public String rebuildMetadata(@RequestParam(required = false) String sourcePath,
@@ -87,10 +87,10 @@ public class SettingsMetadataWebController extends LocalizedComponent {
 			return SharedConstants.REDIRECT_SETTINGS;
 		}
 
-		// The queue is what refuses a second one now, and it refuses it by joining:
-		// asking twice for the same folder in the same mode gives back the row that is
-		// already waiting. The screen says the rebuild started either way, because
-		// from the user's side it did - what they asked for is going to happen once.
+		// The queue is what refuses a second one, and it refuses it by joining: asking
+		// twice for the same folder in the same mode gives back the row that is already
+		// waiting. The screen says the rebuild started either way, because from the
+		// user's side it did - what they asked for is going to happen once.
 		if (metadataRebuildLauncher
 				.launch(request.sourcePath(), request.refresh(), dryRun, request.notAnalysedSince()).isEmpty()) {
 			redirectAttributes.addFlashAttribute(SharedConstants.ATTR_ERROR, message("backend.settings.blocked"));
@@ -147,12 +147,12 @@ public class SettingsMetadataWebController extends LocalizedComponent {
 	 * When the previous run started, read back from what it wrote.
 	 *
 	 * <p>
-	 * A run before this one recorded a local date-time, because that is what the
-	 * mark used to be; it is compared against {@code last_analysis}, which the
-	 * application stamps as a moment. The two spellings are told apart by the
-	 * offset the newer one carries, and the older is crossed in the zone of the
-	 * clock that wrote it - not an invented one. A person who has already used the
-	 * rebuild keeps continuing where they stopped instead of meeting a parse error.
+	 * The mark may be spelled as an instant or as a local date-time, and it is
+	 * compared against {@code last_analysis}, which the application stamps as a
+	 * moment. The two spellings are told apart by the offset the instant carries,
+	 * and the local one is crossed in the zone of the clock that wrote it - not an
+	 * invented one. A person whose mark is a local date-time keeps continuing where
+	 * they stopped instead of meeting a parse error.
 	 */
 	private Instant startOfLastRun(String lastRun) {
 		try {

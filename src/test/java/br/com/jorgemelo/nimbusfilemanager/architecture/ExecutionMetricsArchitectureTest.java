@@ -17,19 +17,20 @@ import com.tngtech.archunit.core.importer.ImportOption;
 
 /**
  * The ratchet under the accumulators: what an execution measures cannot become
- * shared again.
+ * shared.
  *
  * <p>
- * The bug these rules exist for did not look like a bug. {@code
- * ProcessingMetrics} and {@code ExecutionPhaseTimings} were ordinary
+ * The bug these rules exist for does not look like a bug. Making
+ * {@code ProcessingMetrics} and {@code ExecutionPhaseTimings} ordinary
  * {@code @Component}s, injected the way everything else in the project is
- * injected, and cleared by a {@code reset()} at the start of a run. Every step
- * of that was idiomatic; only the premise was wrong - executions overlap, so one
- * run's numbers were the sum of everybody's, and the clearing threw away a
- * concurrent run's work. Nothing failed. The report just lied.
+ * injected, and cleared by a {@code reset()} at the start of a run, is
+ * idiomatic at every step; only the premise is wrong - executions overlap, so
+ * one run's numbers would be the sum of everybody's, and the clearing would
+ * throw away a concurrent run's work. Nothing would fail. The report would just
+ * lie.
  *
  * <p>
- * Which is why the guard is structural rather than behavioural: the way back is
+ * Which is why the guard is structural rather than behavioural: the way there is
  * a single well-meaning annotation, and it would pass every test in the suite.
  * These rules make that annotation a red build.
  */
@@ -134,15 +135,15 @@ class ExecutionMetricsArchitectureTest {
 	}
 
 	/**
-	 * The signature this slice replaced, and the one that must not come back.
+	 * The signature that must not exist.
 	 *
 	 * <p>
-	 * Writing telemetry used to take an execution id, which is an identifier and
-	 * not an authorisation: an attempt that had already been superseded could
-	 * hand over the same number as the attempt that replaced it, and the row had
-	 * no way to tell them apart. Taking the ownership instead carries the claim
-	 * count, which is what the fence compares. Anyone reintroducing the id-only
-	 * form would be removing the fence without touching it.
+	 * Writing telemetry by execution id would hand over an identifier, not an
+	 * authorisation: an attempt that has already been superseded can hand over the
+	 * same number as the attempt that replaced it, and the row has no way to tell
+	 * them apart. Taking the ownership instead carries the claim count, which is
+	 * what the fence compares. Anyone introducing an id-only form would be removing
+	 * the fence without touching it.
 	 */
 	@Test
 	void noTelemetryWriteIsAuthorisedByAnExecutionIdAlone() {

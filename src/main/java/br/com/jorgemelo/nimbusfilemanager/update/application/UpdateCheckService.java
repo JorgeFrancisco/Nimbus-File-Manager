@@ -23,8 +23,8 @@ import lombok.extern.slf4j.Slf4j;
  * weeks - a check that only happened at start would never fire on the machine
  * that most needs it. The scheduling lives there and not in an annotation here:
  * this application has no {@code @EnableScheduling}, so {@code @Scheduled}
- * never fires, and it silently did nothing until a real installation was left
- * running and nothing ever happened.
+ * never fires - silently, in a way only an installation left running would
+ * ever reveal.
  *
  * <p>
  * A run that does not know its own version never asks anything. That is the IDE

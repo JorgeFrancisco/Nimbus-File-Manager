@@ -16,18 +16,19 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.SimilarityAn
  * fail if it were not.
  *
  * <p>
- * There used to be a cap of 8.000 eligible videos. It was never derived from a
- * resource - a hundred thousand videos hold 619 MB of frames against the
- * worker's 4 GB - and what it did in practice was truncate: the run analysed the
- * first 8.000 by catalog id and published the answer as though it were about the
- * library. Everything past the cut was invisible, and nothing said so.
+ * A cap on eligible videos would not be derived from a resource - a hundred
+ * thousand videos hold 619 MB of frames, well within the worker's heap - and
+ * what it would do in practice is truncate: a cap of 8.000 makes the run
+ * analyse the first 8.000 by catalog id and publish the answer as though it
+ * were about the library. Everything past the cut is invisible, and nothing
+ * says so.
  *
  * <p>
  * <b>A test with fewer than 8.001 videos proves nothing here.</b> So this one
- * crosses the old frontier deliberately and puts the only interesting fact on
- * the far side of it: the two videos that relate to each other sit at positions
- * 8.000 and 8.001, and every other video in the library relates to nothing. With
- * the cap in place the pair is cut off, the analysis finds no group, and the
+ * crosses that frontier deliberately and puts the only interesting fact on the
+ * far side of it: the two videos that relate to each other sit at positions
+ * 8.000 and 8.001, and every other video in the library relates to nothing.
+ * With a cap there the pair is cut off, the analysis finds no group, and the
  * assertions below fail. Without it the pair is found.
  *
  * <p>
@@ -36,7 +37,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.SimilarityAn
  */
 class VideoSimilarityWholeLibraryTest {
 
-	/** The cap that used to be here, so the fixture can be placed past it. */
+	/** The cap this guards against, so the fixture can be placed past it. */
 	private static final int OLD_CAP = 8_000;
 
 	private static final int THRESHOLD = 70;
@@ -89,9 +90,9 @@ class VideoSimilarityWholeLibraryTest {
 	}
 
 	/**
-	 * An arrival past the frontier is incorporated too - the cap used to decide
-	 * which files were eligible, so removing it has to reach the incremental path
-	 * and not only the rebuild.
+	 * An arrival past the frontier is incorporated too - a cap decides which files
+	 * are eligible, so its absence has to hold for the incremental path and not
+	 * only for the rebuild.
 	 */
 	@Test
 	void incorporatesAnArrivalThatLandsBeyondTheOldCap() {
@@ -108,9 +109,9 @@ class VideoSimilarityWholeLibraryTest {
 	}
 
 	/**
-	 * A library that crosses the old frontier, whose only related pair is on the
-	 * far side of it. Every other video carries frames of its own groups, so it
-	 * relates to nothing and cannot rescue the assertion by accident.
+	 * A library that crosses the frontier, whose only related pair is on the far
+	 * side of it. Every other video carries frames of its own groups, so it relates
+	 * to nothing and cannot rescue the assertion by accident.
 	 */
 	private VideoSimilarityLibrary beyondTheOldCap() {
 		VideoSimilarityLibrary library = new VideoSimilarityLibrary();

@@ -28,15 +28,15 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  * The four queries that name a library's files can be handed a whole library.
  *
  * <p>
- * They used to name the files one bind parameter each, and PostgreSQL's wire
+ * Naming the files one bind parameter each would not work: PostgreSQL's wire
  * protocol carries at most 65.535 of them. A real library of 119.870 eligible
- * photos therefore asked for 119.872 - the ids plus the kind and the algorithm -
- * and the driver refused to prepare the statement before it ever reached the
- * database. Similarity analysis simply stopped working above a size this
- * product treats as ordinary.
+ * photos would ask for 119.872 - the ids plus the kind and the algorithm - and
+ * the driver would refuse to prepare the statement before it ever reached the
+ * database. Similarity analysis would stop working above a size this product
+ * treats as ordinary.
  *
  * <p>
- * They now bind the ids as <em>one</em> array parameter, matched with
+ * So they bind the ids as <em>one</em> array parameter, matched with
  * {@code array_contains}. This test is the structural proof: the array below is
  * nearly twice the protocol's ceiling, so if a single placeholder per element
  * had survived anywhere, preparing the statement would throw rather than return

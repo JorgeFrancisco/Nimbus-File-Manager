@@ -269,8 +269,8 @@ class ConversionWebControllerTest {
 	}
 
 	/**
-	 * Whether a second batch may run at once stopped being this screen's question:
-	 * the worker answers it, by running one conversion at a time whatever is asked.
+	 * Whether a second batch may run at once is not this screen's question: the
+	 * worker answers it, by running one conversion at a time whatever is asked.
 	 * What is refused here is only a request naming no files at all.
 	 */
 	@Test

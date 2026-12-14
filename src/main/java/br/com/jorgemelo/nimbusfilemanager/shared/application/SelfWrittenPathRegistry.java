@@ -28,29 +28,28 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * just catalogued on its own.
  *
  * <p>
- * It used to be a map, which was right while one process did both the writing
- * and the watching. It is a table now, for the plain reason that those became
- * two processes: the worker moves the file and the application's watcher sees it
- * arrive, and memory in either one answers only for itself. Nothing is cached in
- * front of it - a stale "nobody announced this" is precisely the answer that
- * must never be wrong, because it is the one that starts an inventory.
+ * A table rather than a map, for the plain reason that the writing and the
+ * watching happen in two processes: the worker moves the file and the
+ * application's watcher sees it arrive, and memory in either one answers only
+ * for itself. Nothing is cached in front of it - a stale "nobody announced
+ * this" is precisely the answer that must never be wrong, because it is the one
+ * that starts an inventory.
  *
  * <p>
- * Announcements are <em>looked at</em>, not taken. That is a deliberate change
- * from the single-use behaviour this class had, and the reason is in the
- * watcher: one write produces several notifications - the name, the size and the
- * last write are reported separately - and a write that goes on for minutes
- * spreads them over successive polls. Taking the first one left every later
- * notification looking foreign, which is the burst this exists to prevent.
+ * Announcements are <em>looked at</em>, not taken, and the reason is in the
+ * watcher: one write produces several notifications - the name, the size and
+ * the last write are reported separately - and a write that goes on for minutes
+ * spreads them over successive polls. Taking the first one would leave every
+ * later notification looking foreign, which is the burst this exists to
+ * prevent.
  *
  * <p>
  * <b>The effect is run here.</b> Announcing is not something a caller does
  * before doing something else: an announcement whose write never happened
  * silences the next real change to those paths, and one whose write finished
- * long ago keeps silencing them for as long as its batch runs. Both were
- * possible while the two halves were separate calls, so there is now one call
- * that does both, and nothing outside this class can announce without saying
- * what for.
+ * long ago keeps silencing them for as long as its batch runs. Both are
+ * possible whenever the two halves are separate calls, so one call does both,
+ * and nothing outside this class can announce without saying what for.
  */
 @Component
 public class SelfWrittenPathRegistry {
@@ -126,9 +125,8 @@ public class SelfWrittenPathRegistry {
 	 * <p>
 	 * Announced before the change lands, because the watcher can poll the event
 	 * within milliseconds of the write - announcing afterwards loses the race. The
-	 * expired are swept on the way past, which is where the map did it too; what
-	 * makes an old entry harmless is the age filter on the question, and this only
-	 * keeps the table from growing.
+	 * expired are swept on the way past; what makes an old entry harmless is the
+	 * age filter on the question, and this only keeps the table from growing.
 	 */
 	private void perform(Long executionId, SelfWriteAction effect, List<SelfWrittenPath> claims) throws IOException {
 		LocalDateTime announcedAt = LocalDateTime.now(clock);

@@ -18,9 +18,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * Puts quarantined files back where they came from, off the queue.
  *
  * <p>
- * Both shapes arrive here now: a whole selection, each item to its own origin,
- * and one file to a destination somebody chose. The conversation that produced
- * that choice happened before this row existed - a name collision and a missing
+ * Both shapes arrive here: a whole selection, each item to its own origin, and
+ * one file to a destination somebody chose. The conversation that produced that
+ * choice happened before this row existed - a name collision and a missing
  * origin folder are questions for a person, and a worker has nobody to ask - so
  * what arrives is always an intention with nothing left to decide.
  *

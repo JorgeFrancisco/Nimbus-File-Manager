@@ -19,13 +19,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.EligibilityChan
  * operation that changed it.
  *
  * <p>
- * The event is easy to use wrongly in exactly two ways, and both were live
- * possibilities while it was being wired. One is publishing per file - from the
- * entity, the mapper, or the persistence adapter a loop calls once per item -
- * which turns a batch of ten thousand into ten thousand requests for the same
- * piece of work. The other is a second consumer, which would make "did anything
- * ask for a regroup?" a question with more than one answer. Neither is
- * detectable by reading a diff; both are detectable here.
+ * The event is easy to use wrongly in exactly two ways. One is publishing per
+ * file - from the entity, the mapper, or the persistence adapter a loop calls
+ * once per item - which turns a batch of ten thousand into ten thousand
+ * requests for the same piece of work. The other is a second consumer, which
+ * would make "did anything ask for a regroup?" a question with more than one
+ * answer. Neither is detectable by reading a diff; both are detectable here.
  */
 class EligibilityAnnouncementArchitectureTest {
 

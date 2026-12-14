@@ -31,9 +31,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 
 /**
- * The banner's single source of truth. What is asserted here is the behaviour
- * the two mechanisms it replaces could not have: the answer describes whatever
- * is active now, so nothing depends on an id chosen when a page was rendered.
+ * The banner's single source of truth. What is asserted here is that the answer
+ * describes whatever is active now, so nothing depends on an id chosen when a
+ * page was rendered.
  */
 class ExecutionActivityServiceTest {
 
@@ -116,10 +116,10 @@ class ExecutionActivityServiceTest {
 	}
 
 	/**
-	 * The banner used to say "+5 in progress" for one inventory with five requests
-	 * queued behind it - work this application cannot even do, since a queue is
-	 * precisely what keeps them from running at once. Running and queued are
-	 * counted apart and the sentence says both.
+	 * Running and queued are counted apart and the sentence says both. Counted
+	 * together, the banner would say "+5 in progress" for one inventory with five
+	 * requests queued behind it - work this application cannot even do, since a
+	 * queue is precisely what keeps them from running at once.
 	 */
 	@Test
 	void theBannerSaysWhatIsRunningApartFromWhatIsWaiting() {

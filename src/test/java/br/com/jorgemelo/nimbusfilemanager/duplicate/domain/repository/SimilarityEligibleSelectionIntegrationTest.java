@@ -27,14 +27,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  * file, in catalog order, with the user's exclusions already applied.
  *
  * <p>
- * The defect this guards against is older than the cap that used to sit here.
- * The exclusions were once subtracted in memory from rows the query had already
- * chosen, and a real library reported 4.936 files analysed of a stated 8.000
- * because 3.064 of the oldest catalogued files sat in excluded folders. The cap
- * is gone and that arithmetic cannot repeat, but the rule it exposed is
- * permanent: <b>the eligible set is chosen by this query, exclusions and all</b>,
- * and a second filter layered on top would be a second chance to disagree with
- * it. The fixture keeps the shape of that library in miniature - a dense run of
+ * The defect this guards against is exclusions subtracted in memory from rows a
+ * query has already chosen: a library whose oldest catalogued files sit in
+ * excluded folders then reports fewer files analysed than it states. The rule
+ * is <b>the eligible set is chosen by this query, exclusions and all</b>, and a
+ * second filter layered on top would be a second chance to disagree with it.
+ * The fixture keeps the shape of that library in miniature - a dense run of
  * excluded files right where the ordering starts looking, and the eligible ones
  * behind them.
  *
@@ -139,14 +137,14 @@ class SimilarityEligibleSelectionIntegrationTest extends SharedPostgresIntegrati
 	}
 
 	/**
-	 * A library larger than the cap that used to sit here comes back whole.
+	 * A library larger than a cap of 8.000 comes back whole.
 	 *
 	 * <p>
-	 * The number is arbitrary now and that is the point: nothing in the query
-	 * knows it. Kept as a case because the regression it would catch is a
-	 * truncation reappearing - a {@code LIMIT} added back for a batch, a
-	 * {@code Pageable} slipped into the signature - and the failure mode of that is
-	 * a complete-looking answer about part of the library.
+	 * The number is arbitrary and that is the point: nothing in the query knows it.
+	 * Kept as a case because the regression it would catch is a truncation
+	 * reappearing - a {@code LIMIT} added back for a batch, a {@code Pageable}
+	 * slipped into the signature - and the failure mode of that is a
+	 * complete-looking answer about part of the library.
 	 */
 	@Test
 	void aLibraryLargerThanTheOldCapComesBackWhole() {

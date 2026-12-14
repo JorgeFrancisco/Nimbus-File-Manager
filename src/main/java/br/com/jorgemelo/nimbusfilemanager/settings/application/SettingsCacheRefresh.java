@@ -13,10 +13,10 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * The cache is only evicted when this application writes a setting, which a
- * restore never does - it rewrites the rows underneath. The visible cost was
- * the welcome wizard opening again on a freshly restored installation: the
- * watched folder had been read into memory while the table was still empty, and
- * every later read answered from that.
+ * restore never does - it rewrites the rows underneath. Without this, the
+ * visible cost is the welcome wizard opening again on a freshly restored
+ * installation: the watched folder was read into memory while the table was
+ * still empty, and every later read answers from that.
  */
 @Slf4j
 @Component
@@ -31,8 +31,8 @@ public class SettingsCacheRefresh {
 	/**
 	 * First of the listeners, and the annotation sits on the method because that
 	 * is where Spring reads it for an {@code @EventListener} - on the class it is
-	 * ignored. That is how the watcher came to reconfigure itself from the very
-	 * values this eviction was about to replace, and it did so silently.
+	 * ignored. Ignored, the watcher would reconfigure itself from the very values
+	 * this eviction is about to replace, and do so silently.
 	 */
 	@Order(Ordered.HIGHEST_PRECEDENCE)
 	@EventListener

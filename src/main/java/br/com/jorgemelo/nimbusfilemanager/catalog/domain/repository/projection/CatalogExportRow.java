@@ -20,8 +20,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
  * The three timestamps are instants, because that is what the catalog holds:
  * when a file was written to and when it entered the catalog are moments, not
  * readings on somebody's wall clock. The export renders them with their offset
- * rather than dropping it - a row exported in one time zone and read in another
- * used to be off by hours with nothing in the file to say so.
+ * rather than dropping it - without it, a row exported in one time zone and
+ * read in another would be off by hours with nothing in the file to say so.
  */
 public record CatalogExportRow(@JsonIgnore Long id, UUID publicId, String fileName, String extension,
 		Long sizeBytes, String sha256, String mimeType, String fileType, String lifecycleStatus,

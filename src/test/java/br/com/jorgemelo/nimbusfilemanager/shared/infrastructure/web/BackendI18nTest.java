@@ -36,10 +36,9 @@ class BackendI18nTest {
 	}
 
 	/**
-	 * Carrying the request locale into a background thread was how the deletion
-	 * message stayed in the user's language. There is no such thread any more: the
-	 * work happens in the worker, which has no request behind it, so the message is
-	 * stored as a code and localised by whoever reads the row.
+	 * The deletion happens in the worker, which has no request behind it and so no
+	 * user locale to carry, so the message is stored as a code and localised by
+	 * whoever reads the row.
 	 */
 	@Test
 	void duplicateDeletionStoresItsOutcomeAsACodeRatherThanText() throws Exception {

@@ -24,16 +24,17 @@ import lombok.extern.slf4j.Slf4j;
  * Asking for the monitored library to be replaced.
  *
  * <p>
- * The switch used to be a thread in this process holding a database session
- * open: it stopped every worker in every process, cancelled what was running,
- * deleted the old catalog, wrote the setting and reconfigured the watcher. If
- * the application died in the middle, the catalog was gone and the setting still
- * named the library it belonged to, and nothing ever finished the job.
+ * The switch is a queued row, not a thread in this process holding a database
+ * session open. Such a thread would stop every worker in every process, cancel
+ * what was running, delete the old catalog, write the setting and reconfigure
+ * the watcher - and if the application died in the middle, the catalog would be
+ * gone while the setting still named the library it belonged to, and nothing
+ * would ever finish the job.
  *
  * <p>
- * It is a row now. What stays here is what the queue cannot do: refusing a
- * folder that is not a folder while somebody is looking at the screen, and
- * asking whatever is running to stop. What goes is the work itself.
+ * What stays here is what the queue cannot do: refusing a folder that is not a
+ * folder while somebody is looking at the screen, and asking whatever is
+ * running to stop. What goes to the queue is the work itself.
  */
 @Slf4j
 @Service

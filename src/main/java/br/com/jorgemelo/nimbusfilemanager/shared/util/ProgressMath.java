@@ -5,10 +5,10 @@ package br.com.jorgemelo.nimbusfilemanager.shared.util;
  * the interface tracks.
  *
  * <p>
- * It used to work out the time remaining as well, from the average rate since
- * the start. That answer now belongs to {@code EtaEstimator}, which measures
- * over a recent window instead - a cumulative average never forgets, so an
- * interference at the beginning of a five-hour run was still inflating the
+ * The time remaining is not worked out here: it belongs to
+ * {@code EtaEstimator}, which measures over a recent window rather than from
+ * the average rate since the start - a cumulative average never forgets, so an
+ * interference at the beginning of a five-hour run would still inflate the
  * estimate hours after it had passed.
  */
 public final class ProgressMath {
@@ -22,8 +22,8 @@ public final class ProgressMath {
 	 * <p>
 	 * Two decimals because a long queue moves too slowly for whole numbers to show
 	 * anything: six thousand videos spend minutes on each percent, and a bar that
-	 * never changes reads as a stalled one. The arithmetic lives here alone - three
-	 * other places used to carry their own copy, each rounding differently.
+	 * never changes reads as a stalled one. The arithmetic lives here alone, so no
+	 * two screens round the same progress differently.
 	 */
 	public static double percent(long done, long total) {
 		if (total <= 0) {

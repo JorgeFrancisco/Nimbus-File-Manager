@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
  * the library.
  *
  * <p>
- * The analysis is capped, so a run can examine 8.000 of 119.813 eligible files
- * and find nothing - and the screen used to report that as "no similar photos
- * were found", full stop. Two different statements were being collapsed into
+ * A run can examine every file that has a fingerprint, find nothing, and still
+ * be reporting on a small part of the library. Reporting that as "no similar
+ * photos were found", full stop, would collapse two different statements into
  * one: what is true of the files examined, and what is true of the library.
  * These tests hold the wording to the first.
  */
@@ -30,7 +30,7 @@ class SimilarityPartialCoverageTest {
 	 * Which "nothing found" is honest is decided by the controller, which knows
 	 * what was compared - the cases are proved in
 	 * {@code DuplicatesWebControllerTest}. The screen only shows the sentence, and
-	 * no longer combines the coverage flags itself.
+	 * does not combine the coverage flags itself.
 	 */
 	@Test
 	void theScreenShowsTheVerdictItIsGiven() throws Exception {

@@ -53,11 +53,11 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetrics
  * A rebuild interrupted anywhere, and the library that survives it.
  *
  * <p>
- * This is the property the whole slice exists for. A rebuild used to begin by
- * deleting every fingerprint of its kind, because "still to do" meant "has no
- * row"; a run interrupted after that left the library without an entire
- * algorithm for as long as recomputing took, and every consumer read the remains
- * as the truth. Now the debt is written down and each file is replaced by its
+ * This is the property the rebuild design exists for. A rebuild that began by
+ * deleting every fingerprint of its kind, so that "still to do" meant "has no
+ * row", would leave the library without an entire algorithm for as long as
+ * recomputing took if interrupted, and every consumer would read the remains as
+ * the truth. Instead the debt is written down and each file is replaced by its
  * own short transaction, so an interruption leaves a library that is part old
  * and part new - never one that is empty.
  *

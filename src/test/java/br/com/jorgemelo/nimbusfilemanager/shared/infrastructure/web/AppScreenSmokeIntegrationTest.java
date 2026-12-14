@@ -53,8 +53,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * Each screen must answer {@code 200}, never merely "not an error". A blank
  * installation redirects every screen to onboarding
  * ({@link LibraryConfigurationInterceptor}), so a smoke test that accepted a
- * redirect would pass without rendering a single template - which is exactly
- * what this test did until the library below was configured.
+ * redirect would pass without rendering a single template - which is why the
+ * library below is configured.
  *
  * <p>
  * The catalog is left empty on purpose: every screen has to survive an
@@ -182,8 +182,8 @@ class AppScreenSmokeIntegrationTest {
 	/**
 	 * Every script and stylesheet the pages ask for carries a hash of its own
 	 * content in the name. It is what stops a browser from running an installation
-	 * with the JavaScript it cached from the previous one - which happened, and cost
-	 * the update screen its confirmation dialog, its live progress and its automatic
+	 * with the JavaScript it cached from the previous one - which would cost the
+	 * update screen its confirmation dialog, its live progress and its automatic
 	 * return after the restart, all three with the markup already on the page.
 	 *
 	 * <p>

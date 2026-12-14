@@ -15,14 +15,14 @@ import lombok.extern.slf4j.Slf4j;
  * earned.
  *
  * <p>
- * <b>Why this exists.</b> The cursor used to be written in one place only - the
- * catch-up that runs when the change source is created - so it stayed frozen at
- * the position the application started from, however long it then ran. The next
- * start had to replay a window as wide as the whole previous uptime plus the
- * time the machine was off, on a volume where every other program also writes.
- * That window regularly could not be replayed, and a journal that cannot be
- * replayed asks for a reconciliation, so an ordinary restart ended in a
- * reconcile and a re-inventory that found nothing.
+ * <b>Why this exists.</b> Written only by the catch-up that runs when the
+ * change source is created, the cursor would stay frozen at the position the
+ * application started from, however long it then ran. The next start would have
+ * to replay a window as wide as the whole previous uptime plus the time the
+ * machine was off, on a volume where every other program also writes. Such a
+ * window often cannot be replayed, and a journal that cannot be replayed asks
+ * for a reconciliation, so an ordinary restart would end in a reconcile and a
+ * re-inventory that found nothing.
  *
  * <p>
  * <b>The rule, and why it cannot skip a change.</b> The watermark is read

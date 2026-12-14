@@ -156,14 +156,13 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * The startup adoption, which is a race this class has to win only once.
 	 *
 	 * <p>
-	 * The poll thread starts half a second after this bean is built and the
-	 * context takes tens of seconds more to be ready, so in practice the poll
-	 * always gets here first, notices the configured folder and adopts it. This
-	 * used to adopt it a second time regardless - closing a working handle,
-	 * reopening it and running a second USN catch-up - and then ask for an
-	 * inventory the first adoption had already asked for. It now launches only
+	 * The poll thread starts half a second after this bean is built and the context
+	 * takes tens of seconds more to be ready, so in practice the poll always gets
+	 * here first, notices the configured folder and adopts it. This launches only
 	 * when it was the one that adopted, which is the case when the context became
-	 * ready before the first poll.
+	 * ready before the first poll. Adopting a second time regardless would close a
+	 * working handle, reopen it, run a second USN catch-up and ask for an inventory
+	 * the first adoption had already asked for.
 	 */
 	@EventListener(ApplicationReadyEvent.class)
 	public synchronized void startConfiguredMonitor() {
@@ -300,15 +299,15 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * asked for, when that inventory is one that can be said to cover it.
 	 *
 	 * <p>
-	 * This is the whole of the fix, and it is a decision made here rather than
-	 * inferred later: the adoption is the one moment that knows both that a
-	 * journal replay produced a list and that a walk of the same tree is about to
-	 * start. Everything the replay reports happened before the walk begins, so the
-	 * walk meets each of those files in whatever state the replay was telling us
-	 * about - which is why a second pass over 146k files to catalogue nothing was
-	 * pure waste. Live notifications never come this way: the directory handle is
-	 * armed before the replay runs and its events arrive by the poll, so this
-	 * cannot swallow a change made while the walk is in progress.
+	 * It is a decision made here rather than inferred later: the adoption is the
+	 * one moment that knows both that a journal replay produced a list and that a
+	 * walk of the same tree is about to start. Everything the replay reports
+	 * happened before the walk begins, so the walk meets each of those files in
+	 * whatever state the replay was telling us about - which is why a second pass
+	 * over the whole library would catalogue nothing and be pure waste. Live
+	 * notifications never come this way: the directory handle is armed before the
+	 * replay runs and its events arrive by the poll, so this cannot swallow a
+	 * change made while the walk is in progress.
 	 *
 	 * <p>
 	 * Two things stop the hand-over, both because the walk genuinely would not
@@ -319,10 +318,9 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * they changed, so only one that has not started yet is accepted.
 	 *
 	 * <p>
-	 * The backlog still raises the pending it always did. What changes is that the
-	 * pending is now retractable: {@link #offlineBacklogAbsorbed()} drops it when
-	 * the inventory reports that it finished, and leaves it standing when it did
-	 * not.
+	 * The backlog raises a pending like any other change, but this pending is
+	 * retractable: {@link #offlineBacklogAbsorbed()} drops it when the inventory
+	 * reports that it finished, and leaves it standing when it did not.
 	 */
 	private void absorbOfflineBacklog(ExecutionResponse inventory) {
 		FileChangeSource source = watcher.get();
@@ -376,11 +374,10 @@ public class InventoryWatchService extends LocalizedComponent {
 
 	/**
 	 * Read from the last finished RECONCILE rather than remembered from the last
-	 * one this instance ran. The pass happens in the worker now, so there is
-	 * nothing for this process to remember - and the answer got truer on the way:
-	 * the label says "last reconciliation", and it now means the last one,
-	 * whether a file event or the scheduler asked for it, instead of only the ones
-	 * this watcher happened to trigger.
+	 * one this instance ran. The pass happens in the worker, so there is nothing
+	 * for this process to remember - and the label says "last reconciliation",
+	 * which means the last one, whether a file event or the scheduler asked for it,
+	 * not only the ones this watcher happened to trigger.
 	 */
 	public InventoryWatchStatus status() {
 		InventoryWatchStatus current = status.get();
@@ -423,12 +420,12 @@ public class InventoryWatchService extends LocalizedComponent {
 			}
 
 			// Skip the debounced inventory while the watched tree is under any operation.
-			// executionActive is a DB check; the in-memory lock (isBusy) closes the race
-			// window where an organization already holds the tree but its Execution row
-			// hasn't flipped to an active status yet. Skipping keeps inventoryPending, so
-			// it simply retries next cycle - deferred, never dropped. (Periodic reconcile
-			// now lives in the independent ReconcileScheduler, which defers on the same
-			// lock.)
+			// The active execution lookup is a DB check; the in-memory lock (isBusy) closes
+			// the race window where an organization already holds the tree but its
+			// Execution row hasn't flipped to an active status yet. Skipping keeps
+			// inventoryPending, so it simply retries next cycle - deferred, never dropped.
+			// (Periodic reconcile belongs to the independent ReconcileScheduler, whose
+			// queued pass defers on the same lock.)
 			if (adoptConfiguredLibrary()) {
 				return;
 			}
@@ -451,11 +448,11 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * Follows the library the setting names, whoever changed it.
 	 *
 	 * <p>
-	 * The switch is a worker's job now, and the worker writes the setting in
-	 * another process - so this loop is what makes the watcher of this process
-	 * catch up. It also closes a gap that predates the change: the folder was only
-	 * ever re-read when somebody called {@code reconfigure} from a request thread,
-	 * which meant a setting changed by anything else went unnoticed until restart.
+	 * The switch is a worker's job, and the worker writes the setting in another
+	 * process - so this loop is what makes the watcher of this process catch up.
+	 * Without it, the folder would be re-read only when somebody called
+	 * {@code reconfigure} from a request thread, and a setting changed by anything
+	 * else would go unnoticed until restart.
 	 *
 	 * <p>
 	 * Comparing the normalized paths rather than the raw strings, because
@@ -522,7 +519,7 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * Answered yes when nothing is live: the depth of a source that does not exist
 	 * is not a difference to chase, and treating it as one would have this loop
 	 * rebuild a folder that failed to open twice a second. Reopening after a
-	 * failure stays what it was - somebody saving the setting again.
+	 * failure is left to somebody saving the setting again.
 	 */
 	private boolean sameDepth() {
 		if (watcher.get() == null || !status.get().running()) {
@@ -587,9 +584,9 @@ public class InventoryWatchService extends LocalizedComponent {
 			log.debug("File-system change detected: {} {} (source {})", changed.kind(), changed.path(),
 					changed.source());
 
-			// A change the catalog could account for by itself asks for nothing else.
-			// That is the whole point of carrying the evidence this far: one file
-			// renamed used to mean walking a library of a hundred thousand.
+			// A change the catalog could account for by itself asks for nothing else. That
+			// is the whole point of carrying the evidence this far: without it, one file
+			// renamed would mean walking the whole library.
 			if (budget > 0 && fileChangeRecognition.recognise(changed)) {
 				budget--;
 
@@ -616,9 +613,9 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * <p>
 	 * The distinction is not decoration. Two of these are ordinary - a journal
 	 * cursor too old to replay is what any long run leaves behind - and one means
-	 * the operating system dropped notifications this process will never see. They
-	 * were one boolean called {@code overflow}, so every start of the application
-	 * announced lost events that had not been lost.
+	 * the operating system dropped notifications this process will never see.
+	 * Folded into one flag, every start of the application would announce lost
+	 * events that had not been lost.
 	 */
 	private void requestRecovery(WatchRecoveryReason reason) {
 		raiseUncoveredPending(describe(reason));
@@ -626,7 +623,7 @@ public class InventoryWatchService extends LocalizedComponent {
 
 	/**
 	 * Asks for the pass and withdraws any promise that a running scan answers for
-	 * it - the safety half of this slice.
+	 * it - the safety half of the backlog hand-over.
 	 *
 	 * <p>
 	 * What arrives here is either a live notification or a source saying it cannot
@@ -709,8 +706,8 @@ public class InventoryWatchService extends LocalizedComponent {
 	 * lock or that failed never reached the files, and one that finished with
 	 * errors reached some file it could not write - without knowing which, the
 	 * backlog has to be treated as uncovered. In every one of those the answer is
-	 * the behaviour that predates this slice: the reconcile and the inventory run.
-	 * An execution that cannot be found at all is read the same conservative way.
+	 * the conservative route: the reconcile and the inventory run. An execution
+	 * that cannot be found at all is read the same conservative way.
 	 */
 	private boolean offlineBacklogAbsorbed() {
 		UUID covering = offlineBacklogCoveredBy;

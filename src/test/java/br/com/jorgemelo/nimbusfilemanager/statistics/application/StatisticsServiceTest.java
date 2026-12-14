@@ -81,8 +81,8 @@ class StatisticsServiceTest {
 
 	/**
 	 * Files no longer on disk are carried apart, not folded into the count: summing
-	 * them said a codec had files the library cannot open, and made the conversion
-	 * screen look as if it were hiding work.
+	 * them would say a codec had files the library cannot open, and make the
+	 * conversion screen look as if it were hiding work.
 	 */
 	@Test
 	void codecsShouldCarryMissingFilesApartFromThePresentOnes() {

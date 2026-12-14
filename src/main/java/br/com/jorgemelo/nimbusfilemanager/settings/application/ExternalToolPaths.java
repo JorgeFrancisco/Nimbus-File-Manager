@@ -27,12 +27,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.ToolsLocation;
  * download succeeds, never the preferred answer.
  *
  * <p>
- * Neither one can be overridden by a saved path, because that value used to
- * live in the catalog and therefore travelled inside a backup: a restore landed
- * another machine's path here and every ffprobe call failed against
- * {@code ./tools/bin/ffprobe.exe} for seventeen hours, while the right binary
- * sat discovered and unused. A location the application owns cannot describe
- * somebody else's machine.
+ * Neither one can be overridden by a saved path. A saved value would live in
+ * the catalog and therefore travel inside a backup: a restore would land
+ * another machine's path here and every ffprobe call would fail against it,
+ * while the right binary sat discovered and unused. A location the application
+ * owns cannot describe somebody else's machine.
  */
 @Component
 public class ExternalToolPaths {

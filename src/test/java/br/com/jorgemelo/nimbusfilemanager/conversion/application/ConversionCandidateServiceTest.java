@@ -31,8 +31,8 @@ class ConversionCandidateServiceTest {
 
 	/**
 	 * The screen keeps its selection in the browser, so a batch that finished while
-	 * it was closed leaves ids behind. Counting them told the user a page of 300
-	 * had 600 files selected.
+	 * it was closed leaves ids behind. Counting them would tell the user a page of
+	 * 300 has 600 files selected.
 	 */
 	@Test
 	void keepsOnlyTheStoredIdsThatAreStillConvertible() {

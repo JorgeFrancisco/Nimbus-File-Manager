@@ -102,12 +102,12 @@ public class ExecutionLabels extends LocalizedComponent {
 	 * is drawing - {@code null} when that one is all there is.
 	 *
 	 * <p>
-	 * Two numbers rather than one, because they are different facts and the
-	 * banner used to add them up and call the total "in progress": a queue of five
-	 * behind one inventory read as six inventories running at once, which is not
-	 * something this application can even do. Composed here rather than in the
-	 * page because which of the two an execution is in is a question about the
-	 * domain, and the page is not allowed to answer it.
+	 * Two numbers rather than one, because they are different facts: added up and
+	 * called "in progress", a queue of five behind one inventory would read as six
+	 * inventories running at once, which is not something this application can even
+	 * do. Composed here rather than in the page because which of the two an
+	 * execution is in is a question about the domain, and the page is not allowed
+	 * to answer it.
 	 */
 	public String othersInFlight(int running, int queued) {
 		if (running <= 0 && queued <= 0) {

@@ -16,8 +16,8 @@ class QuarantinePurgeSchedulerTest {
 	private final QuarantinePurgeScheduler scheduler = new QuarantinePurgeScheduler(retentionPolicy, launcher);
 
 	/**
-	 * The pass no longer expunges anything itself: it asks, carrying the window, and
-	 * a worker decides what is overdue when it actually runs.
+	 * The pass expunges nothing itself: it asks, carrying the window, and a worker
+	 * decides what is overdue when it actually runs.
 	 */
 	@Test
 	void queuesAPurgeWithTheConfiguredRetention() {

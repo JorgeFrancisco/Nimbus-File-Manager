@@ -97,10 +97,10 @@ public class AppViewModelAdvice {
 		return appSettingService.intValue(SettingsConstants.IDLE_TIMEOUT_MINUTES, DEFAULT_IDLE_TIMEOUT_MINUTES);
 	}
 
-	// The banner used to be filled in here, from whatever was running when the page
-	// rendered. That is exactly why it could not see work that started afterwards:
-	// the model attribute is resolved once and never again. It is polled now, from
-	// /api/execution-activity, so nothing about it belongs in the view model.
+	// The activity banner is not filled in here: a model attribute is resolved
+	// once, when the page renders, and could not see work that starts afterwards.
+	// The banner polls /api/execution-activity instead, so nothing about it belongs
+	// in the view model.
 
 	@ModelAttribute("libraryConfigured")
 	public boolean libraryConfigured() {

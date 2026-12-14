@@ -45,9 +45,9 @@ class ReconcileAccumulator {
 		missingOnDisk++;
 
 		// Two collections and they are not the same thing. The sample is what a screen
-		// shows and stops at a hundred; this is every file the pass has to converge,
-		// and capping it was how a run could report five thousand differences and
-		// repair a hundred of them.
+		// shows and stops at the sample limit; this is every file the pass has to
+		// converge, and capping it would let a run report five thousand differences and
+		// repair only as many as the sample holds.
 		missingFiles.add(new MissingFile(catalogFileId, currentPath));
 
 		addSample(missingOnDiskSamples, new OrganizationReconcileIssueResponse(catalogFileId, currentPath, currentPath,

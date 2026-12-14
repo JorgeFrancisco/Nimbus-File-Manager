@@ -31,12 +31,11 @@ import lombok.ToString;
  * One operation the Nimbus issued over one catalogued file.
  *
  * <p>
- * It exists before the file system is touched, which is the whole difference
- * from what this class used to be. A row written afterwards is a receipt: it can
- * say what happened but not what was being attempted, so a worker that died
- * mid-operation left nothing for its replacement to recognise, and a retry could
- * only mint fresh identities - making a repeat of one job indistinguishable from
- * a second job.
+ * It exists before the file system is touched, and that is the whole point. A
+ * row written afterwards would be a receipt: it can say what happened but not
+ * what was being attempted, so a worker that died mid-operation would leave
+ * nothing for its replacement to recognise, and a retry could only mint fresh
+ * identities - making a repeat of one job indistinguishable from a second job.
  *
  * <p>
  * Only for operations this product issues. A file the watcher saw move is not an
@@ -68,10 +67,10 @@ public class Movement {
 	private Execution execution;
 
 	/**
-	 * The file this moved, which a movement never exists without. It used to
-	 * detach when the file was destroyed for good, leaving a row describing paths
-	 * that lead nowhere; now it goes with it. The execution stays - it aggregates
-	 * many files and keeps its own totals.
+	 * The file this moved, which a movement never exists without. When the file is
+	 * destroyed for good the movement goes with it, instead of detaching and
+	 * leaving a row describing paths that lead nowhere. The execution stays - it
+	 * aggregates many files and keeps its own totals.
 	 */
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "catalog_file_id", nullable = false)

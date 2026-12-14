@@ -28,13 +28,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * database rather than against the call.
  *
  * <p>
- * This exists because of a defect a mock could never have shown. {@code reject}
- * and {@code fail} carried no transaction, so the entity they read came back
- * detached: setting the status and the finish time changed an object nobody was
- * going to write. The step went in regardless - {@code save} brings its own
- * transaction - so the history recorded the execution being rejected, over and
- * over, while the row itself stayed RUNNING. Every unit test passed, because
- * every unit test asserted that the service had been called.
+ * This guards a defect a mock could never show. Without a transaction on
+ * {@code reject} and {@code fail}, the entity they read comes back detached:
+ * setting the status and the finish time changes an object nobody is going to
+ * write. The step goes in regardless - {@code save} brings its own transaction
+ * - so the history records the execution being rejected, over and over, while
+ * the row itself stays RUNNING. A unit test that asserts the service was called
+ * passes all the same.
  *
  * <p>
  * So nothing here is verified on a mock and nothing is read back from the object
@@ -60,7 +60,10 @@ class ExecutionProgressServiceIntegrationTest {
 	@Autowired
 	private ExecutionStepRepository executionStepRepository;
 
-	/** The one that was broken, and the one that stalled a real queue. */
+	/**
+	 * The transition whose missing transaction stalls a queue: the row stays
+	 * RUNNING and nothing behind it can be claimed.
+	 */
 	@Test
 	void rejectingMovesTheRowItselfAndNotOnlyTheHistory() {
 		Execution running = executionRepository.saveAndFlush(running());
@@ -91,10 +94,10 @@ class ExecutionProgressServiceIntegrationTest {
 	}
 
 	/**
-	 * Included although it was already right. It is the third method on the same
-	 * boundary, and the reason the other two lost theirs was that its annotation
-	 * sat above its Javadoc, where it reads as belonging to whatever comes next.
-	 * Freezing all three is what makes that a build failure rather than a re-read.
+	 * The third method on the same boundary, frozen with the other two. An
+	 * annotation placed above a Javadoc reads as belonging to whatever comes next,
+	 * so it is easy for one of the three to lose its transaction; freezing all
+	 * three is what makes that a build failure rather than a re-read.
 	 */
 	@Test
 	void interruptingMovesTheRowItselfAndNotOnlyTheHistory() {
@@ -111,9 +114,9 @@ class ExecutionProgressServiceIntegrationTest {
 	}
 
 	/**
-	 * The row and its history are one unit. What made the defect so quiet was that
-	 * they were not: the step committed and the row did not, so the two disagreed
-	 * and only the step was ever read by anybody.
+	 * The row and its history are one unit. If they are not, the step commits and
+	 * the row does not, so the two disagree and only the step is ever read by
+	 * anybody - which is what would make the defect so quiet.
 	 */
 	@Test
 	void theRowAndItsHistoryAgreeAfterATransition() {

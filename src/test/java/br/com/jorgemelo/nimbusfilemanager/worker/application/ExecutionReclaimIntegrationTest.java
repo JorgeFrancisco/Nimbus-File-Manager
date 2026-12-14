@@ -29,17 +29,16 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * The incident, written down: an abandoned RUNNING execution with an identical
- * request waiting behind it.
+ * An abandoned RUNNING execution with an identical request waiting behind it.
  *
  * <p>
- * A worker died holding a dataset update. Its lease lapsed, and a second request
- * for the same thing was queued - which the design allows, one running and one
- * waiting. Recovery then ran on every start and found the abandoned row every
- * time, and every time the history recorded it as rejected while the row stayed
- * RUNNING. The waiting one could never be claimed, because the queue will not
- * write RUNNING twice for one deduplication key, and the geographic dataset
- * simply stopped updating.
+ * A worker dies holding a dataset update. Its lease lapses, and a second
+ * request for the same thing is queued - which the design allows, one running
+ * and one waiting. If recovery only recorded the abandoned row as rejected
+ * while leaving it RUNNING, it would find it again on every start, and the
+ * waiting one could never be claimed, because the queue will not write RUNNING
+ * twice for one deduplication key - the geographic dataset would simply stop
+ * updating.
  *
  * <p>
  * Both halves are exercised here against a real database: recovery has to move
@@ -100,7 +99,7 @@ class ExecutionReclaimIntegrationTest {
 	}
 
 	/**
-	 * The whole incident, end to end: the abandoned row leaves RUNNING, its
+	 * The whole scenario, end to end: the abandoned row leaves RUNNING, its
 	 * successor becomes claimable, and taking it writes RUNNING for that key
 	 * exactly once - which is what the partial unique index would otherwise
 	 * refuse.

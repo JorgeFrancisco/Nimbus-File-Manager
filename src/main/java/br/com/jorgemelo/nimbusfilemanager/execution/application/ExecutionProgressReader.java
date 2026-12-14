@@ -12,11 +12,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
  * reader.
  *
  * <p>
- * The percentage and the remaining time used to be derived independently, from
- * counters each reader picked for itself, which is how the same run came to show
- * 0% on one screen and its true progress on another. Both now come through here,
- * over the workload's declared {@link ExecutionProgressModel}, so the two
- * numbers on a screen are two views of one measurement rather than two opinions.
+ * The percentage and the remaining time both come through here, over the
+ * workload's declared {@link ExecutionProgressModel}, so the two numbers on a
+ * screen are two views of one measurement rather than two opinions. Derived
+ * independently, from counters each reader picks for itself, the same run would
+ * show 0% on one screen and its true progress on another.
  */
 @Component
 public class ExecutionProgressReader {
@@ -56,8 +56,8 @@ public class ExecutionProgressReader {
 	 * <p>
 	 * The row always counts the population in whole items, so a workload measured
 	 * in hundredths has its total scaled to match. Comparing a done in hundredths
-	 * against a total in items is how a bar reaches a hundred per cent on its first
-	 * file.
+	 * against a total in items would make a bar reach a hundred per cent on its
+	 * first file.
 	 */
 	public Long total(Execution execution) {
 		Integer total = execution.getTotalExpected();

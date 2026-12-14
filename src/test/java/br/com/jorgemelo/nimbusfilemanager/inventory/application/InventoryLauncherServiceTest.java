@@ -33,9 +33,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * rather than re-read while the pass runs.
  *
  * <p>
- * What happens when the same folder is asked for twice is no longer this
- * class's answer - it belongs to the enqueue, which is where the database
- * refuses the duplicate - and is tested there.
+ * What happens when the same folder is asked for twice is not this class's
+ * answer - it belongs to the enqueue, which is where the database refuses the
+ * duplicate - and is tested there.
  */
 class InventoryLauncherServiceTest {
 

@@ -17,12 +17,11 @@ import lombok.extern.slf4j.Slf4j;
  * choice - it is a dead end.
  *
  * <p>
- * A binary already on PATH does not stop the download. It used to, and the
- * result was an installation running whatever build happened to be on the
- * machine - unknown provenance, possibly years old, missing codecs this
- * application asks for. PATH is the fallback that keeps the features working
- * while the download has not succeeded, so every start retries until the copy
- * is here.
+ * A binary already on PATH does not stop the download: stopping there would
+ * leave the installation running whatever build happens to be on the machine -
+ * unknown provenance, possibly years old, missing codecs this application asks
+ * for. PATH is the fallback that keeps the features working while the download
+ * has not succeeded, so every start retries until the copy is here.
  */
 @Slf4j
 @Component

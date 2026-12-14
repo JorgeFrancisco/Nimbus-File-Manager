@@ -171,8 +171,8 @@ public class TimelineWebController {
 			String clean = value == null || value.isBlank() ? "" : value.trim();
 
 			// Cleared means removed, not stored empty: save() ignores a blank value, so
-			// clearing a field used to leave the old one in place, and the panel came back
-			// filled on the next visit.
+			// saving the cleared field would leave the old one in place, and the panel
+			// would come back filled on the next visit.
 			if (clean.isEmpty()) {
 				userPagePreferenceService.remove(username(authentication), TimelineConstants.TIMELINE_PAGE_KEY,
 						TimelineConstants.FILTER_KEY_PREFIX + key);

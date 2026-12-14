@@ -390,8 +390,8 @@ public class OrganizationWebController extends LocalizedComponent {
 
 		model.addAttribute("plan", plan);
 
-		// Now there is a count and a weight, so the question stops being generic:
-		// "move 9,600 files, 412 GB?" is a different decision from "organize now?".
+		// With a count and a weight, the question stops being generic: "move 9,600
+		// files, 412 GB?" is a different decision from "organize now?".
 		model.addAttribute(EXECUTE_CONFIRMATION, message(OrganizationMessages.EXECUTE_CONFIRM_PLANNED,
 				plan.summary().plannedMoves(), SizeFormatter.format(plan.summary().totalSizeBytes())));
 		model.addAttribute(EXECUTE_CONFIRMATION_CHANGED,

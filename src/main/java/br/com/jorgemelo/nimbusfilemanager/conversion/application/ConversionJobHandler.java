@@ -18,9 +18,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * <p>
  * One at a time, which is the default and the point of it: a second concurrent
  * H.265 encode makes both slower rather than either faster, and each holds its
- * own temporary file, its own memory and its own hours. That guarantee used to
- * be an {@code AtomicBoolean} in a runner that only answered for one process -
- * saying it here is what keeps it once the work can be claimed by another.
+ * own temporary file, its own memory and its own hours. The guarantee is stated
+ * here, on the handler, because the work can be claimed by any process: a flag
+ * inside one runner would only answer for its own.
  *
  * <p>
  * Not resumable: the batch has already placed converted files in the library

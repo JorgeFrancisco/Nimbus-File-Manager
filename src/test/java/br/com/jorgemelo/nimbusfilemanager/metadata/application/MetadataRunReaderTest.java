@@ -31,13 +31,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.StatusMessage;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * Where the settings panel's three questions come from now.
+ * Where the settings panel's three questions come from.
  *
  * <p>
- * All three used to be fields of a runner, which answered only while the pass
- * happened in the process being asked. Reading them from the row is what makes
- * them survive a restart of either side, and what lets the panel report a run
- * this application never started.
+ * Fields of a runner would answer only while the pass happens in the process
+ * being asked. Reading them from the row is what makes them survive a restart
+ * of either side, and what lets the panel report a run this application never
+ * started.
  */
 class MetadataRunReaderTest {
 

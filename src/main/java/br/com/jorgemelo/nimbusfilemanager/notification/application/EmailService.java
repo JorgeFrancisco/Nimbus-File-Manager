@@ -18,8 +18,7 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * With no provider configured (the default out of the box, since email sending
  * is opt-in - see application.properties), this falls back to logging the
- * content instead, so local/dev use keeps working without any credentials, same
- * stand-in behaviour as before this feature existed.
+ * content instead, so local/dev use keeps working without any credentials.
  */
 @Slf4j
 @Service

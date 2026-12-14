@@ -27,9 +27,9 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * The watcher, a walk of the library and a secure move all end up asking the
- * same question, and they used to be in a position to answer it differently.
- * They do not decide anything here: the detector classifies, the database
- * arbitrates who got there first, and this puts the consequences of that in one
+ * same question, and left to themselves they could answer it differently. They
+ * do not decide anything here: the detector classifies, the database arbitrates
+ * who got there first, and this puts the consequences of that in one
  * transaction.
  *
  * <p>

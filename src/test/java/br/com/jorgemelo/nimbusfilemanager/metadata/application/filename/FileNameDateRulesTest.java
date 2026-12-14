@@ -30,7 +30,7 @@ class FileNameDateRulesTest {
 		ScreenshotMediaFamily rule = new ScreenshotMediaFamily(Clock.systemDefaultZone());
 
 		Assertions.assertThat(rule.supports("Screenshot_20240102_103045.png")).isTrue();
-		// CAPTURA is now covered by the same single detection used for classification.
+		// CAPTURA is covered by the same single detection used for classification.
 		Assertions.assertThat(rule.supports("Captura_20240102_103045.png")).isTrue();
 		Assertions.assertThat(rule.resolve("Screenshot_20240102_103045.png"))
 				.isEqualTo(LocalDateTime.of(2024, Month.JANUARY, 2, 10, 30, 45));
@@ -119,9 +119,9 @@ class FileNameDateRulesTest {
 	}
 
 	/**
-	 * A share id in front of the timestamp used to cost the whole date: the first
-	 * digit block of the id is not a date, and the rule gave up there instead of
-	 * looking at the next candidate.
+	 * A share id in front of the timestamp must not cost the whole date: the first
+	 * digit block of the id is not a date, and the rule has to look at the next
+	 * candidate instead of giving up there.
 	 */
 	@Test
 	void genericShouldFindTheTimestampBehindALongNumericId() {

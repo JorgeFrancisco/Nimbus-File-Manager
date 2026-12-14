@@ -20,9 +20,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * What an Explorer relocation is about to do, written down before it does it.
  *
  * <p>
- * The Explorer used to move the file and only then tell the catalog, giving the
- * fact the identity of the execution that ordered it - which is the identity of
- * a command rather than of something that happened, and which a folder rename
+ * Moving the file and only then telling the catalog would give the fact the
+ * identity of the execution that ordered it - which is the identity of a
+ * command rather than of something that happened, and which a folder rename
  * cannot even supply, having one execution and a fact per file. A movement per
  * catalogued file, prepared first, answers both: it carries the identity its
  * fact will be written under, and it is what a retry finds instead of working

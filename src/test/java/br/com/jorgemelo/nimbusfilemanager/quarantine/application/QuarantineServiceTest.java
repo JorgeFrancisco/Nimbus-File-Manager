@@ -62,8 +62,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.MovementRepos
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
- * The moving half of a restore, which is all this class is now: it runs under a
- * row a worker claimed, and every question a person could have been asked was
+ * The moving half of a restore, which is all this class is: it runs under a row
+ * a worker claimed, and every question a person could have been asked was
  * already answered before the request was queued.
  *
  * <p>

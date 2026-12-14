@@ -40,14 +40,14 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.Fixture;
 
 /**
- * The Duplicados screen, now that similarity is something it reads rather than
+ * The Duplicados screen, where similarity is something it reads rather than
  * something it starts.
  *
  * <p>
- * What changed is where the answer comes from; what did not is anything about
- * tabs, page sizes, view modes, thresholds or the exact-duplicates tab. Both are
- * pinned here - the second group deliberately, because a migration that quietly
- * changes the screen around it is the failure this slice most needed to avoid.
+ * Both are pinned here: where the answer comes from, and everything about tabs,
+ * page sizes, view modes, thresholds and the exact-duplicates tab - the second
+ * group deliberately, because a change to where the answer comes from that
+ * quietly changes the screen around it is the failure to avoid.
  */
 class DuplicatesWebControllerTest {
 
@@ -76,9 +76,9 @@ class DuplicatesWebControllerTest {
 	/**
 	 * The page is built without ever asking whether the library moved since the
 	 * analysis. That question identifies the whole eligible library to compare one
-	 * digest - 2,5 s of the 2,9 s this navigation used to cost - and nothing
-	 * rendered here depends on the answer, so the screen ships with the results and
-	 * asks afterwards, at the address it is given.
+	 * digest - measured at 2,5 s of a 2,9 s navigation - and nothing rendered here
+	 * depends on the answer, so the screen ships with the results and asks
+	 * afterwards, at the address it is given.
 	 */
 	@Test
 	void rendersTheAnalysisWithoutWaitingToLearnWhetherTheLibraryMovedSince() {
@@ -162,8 +162,8 @@ class DuplicatesWebControllerTest {
 	}
 
 	/**
-	 * The coverage the analysis really had. A library above the candidate cap is
-	 * analysed in part, and the screen has the numbers to say so instead of
+	 * The coverage the analysis really had. When an analysis covered only part of
+	 * the eligible library, the screen has the numbers to say so instead of
 	 * implying everything was compared (V28a).
 	 */
 	@Test
@@ -370,9 +370,8 @@ class DuplicatesWebControllerTest {
 	}
 
 	/**
-	 * Excluding no longer clears any cache: the exclusion is part of the analysis's
-	 * identity, so a result computed before it simply stops answering the current
-	 * question.
+	 * Excluding clears no cache: the exclusion is part of the analysis's identity,
+	 * so a result computed before it simply stops answering the current question.
 	 */
 	@Test
 	void excludingAFileOnlyRecordsTheExclusion() {
@@ -495,7 +494,7 @@ class DuplicatesWebControllerTest {
 				.doesNotContain("não puderam ser lidos");
 	}
 
-	/** The same rule for videos, which is where it was first seen going wrong. */
+	/** The same rule for videos. */
 	@Test
 	void theVideoTabIsHeldToTheSameRule() {
 		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(5_672, 188, 0, 0, 0));

@@ -31,11 +31,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
  * is running, how far it got, and what the last one reported.
  *
  * <p>
- * All of it used to be fields of two runners, which answered only while the
- * work happened in the process being asked. It does not, so all of it is read
- * from the most recent row of each type - which is also what lets the page
- * report a run this application never started, and keep reporting it after a
- * restart.
+ * All of it is read from the most recent row of each type, never from fields of
+ * a runner, which would answer only while the work happens in the process being
+ * asked - and it does not. The row is also what lets the page report a run this
+ * application never started, and keep reporting it after a restart.
  */
 @Service
 @Transactional(readOnly = true)
@@ -57,7 +56,7 @@ public class GeoRunReader extends LocalizedComponent {
 	/**
 	 * Whether anything is touching the dataset right now, either kind. What the
 	 * destructive actions of the panel - removing the dataset, turning the feature
-	 * off, clearing the cache - used to ask two runners, in this process.
+	 * off, clearing the cache - ask before going ahead.
 	 */
 	public boolean busy() {
 		return active(ExecutionType.GEO_DATASET_UPDATE) || active(ExecutionType.LOCATION_REBUILD);
@@ -84,12 +83,10 @@ public class GeoRunReader extends LocalizedComponent {
 	 * Whether a run has already discharged today's obligation to check the dataset.
 	 *
 	 * <p>
-	 * <b>The history is the authority, not the timer's memory.</b> The daily pass
-	 * used to remember in a field that a restart cleared, so the first tick after
-	 * every restart asked for another update - and with the old behaviour that
-	 * meant a second full reimport of every boundary minutes after the first. What
-	 * discharges the obligation is a run that finished successfully, and rows
-	 * outlive processes.
+	 * <b>The history is the authority, not the timer's memory.</b> A field is
+	 * cleared by a restart, so remembering only there would make the first tick
+	 * after every restart ask for another update. What discharges the obligation is
+	 * a run that finished successfully, and rows outlive processes.
 	 *
 	 * <p>
 	 * <b>Only {@code FINISHED}, and by {@code finished_at}.</b> A run that was
@@ -170,12 +167,11 @@ public class GeoRunReader extends LocalizedComponent {
 	 * panel words it from its own bundle.
 	 *
 	 * <p>
-	 * It used to be the message's first argument. That stopped being true when the
-	 * level moved into the code - an argument holding the key of another message is
-	 * never resolved on the way out, so the row said "Baixando
-	 * settings.geo.step.country." - and this method went on reading an argument
-	 * that was no longer there, handing the page an empty key. The page asked its
-	 * bundle for it and drew what a missing key looks like: {@code ??_pt_BR??}.
+	 * It is not an argument: an argument holding the key of another message is
+	 * never resolved on the way out, so the row would say "Baixando
+	 * settings.geo.step.country.". Reading an argument that is not there would hand
+	 * the page an empty key, and the page would draw what a missing key looks like:
+	 * {@code ??_pt_BR??}.
 	 *
 	 * <p>
 	 * Stages that are not about one level - the territories, the publication, the

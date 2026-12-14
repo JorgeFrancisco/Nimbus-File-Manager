@@ -45,12 +45,11 @@ public class OrganizationService {
 	 * Asks for a preview and returns at once.
 	 *
 	 * <p>
-	 * Nothing is computed here any more, and that is the point of the change: this
-	 * class used to hand the request to a background thread of its own, which
-	 * composed the executor - the one class that can move the user's files - just
-	 * to find out what moving them would do. The row goes in PENDING now and a
-	 * worker builds the plan, so the process serving the screen never holds that
-	 * capability and never holds the plan either.
+	 * Nothing is computed here, and that is the point: computing the plan in this
+	 * process would compose the executor - the one class that can move the user's
+	 * files - just to find out what moving them would do. The row goes in PENDING
+	 * and a worker builds the plan, so the process serving the screen never holds
+	 * that capability and never holds the plan either.
 	 */
 	public ExecutionResponse previewAsync(OrganizationExecuteRequest request) {
 		organizationPathValidator.validate(request.source(), request.target());
@@ -62,9 +61,9 @@ public class OrganizationService {
 	 * Queues the move and returns at once.
 	 *
 	 * <p>
-	 * Nothing is run here any more. The row goes in PENDING and a worker claims
-	 * it, which is what took hours of moving files out of the process serving the
-	 * screen - and what lets the run carry on when that process is closed.
+	 * Nothing is run here. The row goes in PENDING and a worker claims it, which is
+	 * what keeps hours of moving files out of the process serving the screen - and
+	 * what lets the run carry on when that process is closed.
 	 *
 	 * <p>
 	 * It deliberately does not read the plan. The run recalculates under the state

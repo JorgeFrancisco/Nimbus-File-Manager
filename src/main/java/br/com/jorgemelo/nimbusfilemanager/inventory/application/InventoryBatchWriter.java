@@ -24,13 +24,10 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetric
  * Catalogues one batch of files and reports what it did.
  *
  * <p>
- * Persistence stays where it was - {@code InventoryPersistenceService} still
- * owns the transaction that writes a batch, and the parallel extraction still
- * happens inside it. What changed is the packaging: this was an
- * {@code ItemWriter} in a step-scoped bean, receiving its arguments through
- * Spring Batch's parameter map and keeping its counters as fields. Now it is an
- * ordinary component taking the execution, the request and the tally as
- * arguments, which is the same work with none of the framework.
+ * {@code InventoryPersistenceService} owns the transaction that writes a batch,
+ * and the parallel extraction happens inside it. This is an ordinary component
+ * taking the execution, the request and the tally as arguments, so it keeps no
+ * per-run state of its own and nothing has to be scoped to a run.
  */
 @Component
 public class InventoryBatchWriter {

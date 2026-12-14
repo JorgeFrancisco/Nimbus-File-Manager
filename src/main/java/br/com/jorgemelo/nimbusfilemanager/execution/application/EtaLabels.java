@@ -12,10 +12,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
  * The one wording for a remaining time, for the screens the server renders.
  *
  * <p>
- * There used to be three, with different granularities and different silences:
- * one that could say hours, one that could not and so reported a five-hour
- * backlog in minutes, and a third written inline in the template three times
- * over. They disagreed about the same quantity.
+ * One wording, so that no screen uses a different granularity or a different
+ * silence: separate wordings disagree about the same quantity, and one that
+ * cannot say hours reports a five-hour backlog in minutes.
  *
  * <p>
  * <b>It does not decide the precision.</b> The seconds arrive already rounded to

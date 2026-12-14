@@ -31,11 +31,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
  *
  * <p>
  * Each of them compares a parameter with a column the application stamps as an
- * instant, and each of them used to take a local date-time. That is not a
- * compile error and no mock can see it: the parameter binds, the query runs,
- * and what comes back is decided by a comparison between two different kinds of
- * value. So every case here puts one row clearly on each side of the cutoff and
- * checks which side was acted on.
+ * instant. A parameter declared as a local date-time instead is not a compile
+ * error and no mock can see it: the parameter binds, the query runs, and what
+ * comes back is decided by a comparison between two different kinds of value.
+ * So every case here puts one row clearly on each side of the cutoff and checks
+ * which side was acted on.
  *
  * <p>
  * The distance is hours rather than instants either side of the boundary,
@@ -130,9 +130,9 @@ class CatalogCutoffIntegrationTest extends SharedPostgresIntegrationTest {
 	 * reports and the population it works on are the same answer.
 	 *
 	 * <p>
-	 * They are two queries and always were, which is exactly how they could
-	 * disagree - one counting a file the other left out. Asked here for the same
-	 * folder at the same instant, they have to name the same files.
+	 * They are two queries, which is exactly how they could disagree - one counting
+	 * a file the other left out. Asked here for the same folder at the same
+	 * instant, they have to name the same files.
 	 */
 	@Test
 	void whatTheRebuildCountsIsWhatTheRebuildFinds() {

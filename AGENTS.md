@@ -234,6 +234,8 @@ Cada classe deve ter uma responsabilidade predominante. Quando responsabilidades
 
   Fica de fora o caso em que o número **é** o assunto daquele trecho e está declarado ali: o CRF de um perfil de qualidade, o valor esperado de uma asserção, um exemplo derivado de uma fórmula documentada logo acima (`para n = 5: 10%, 30%, …`). Nesses casos o valor está no código ao lado, muda junto e o comentário explica a escolha, não o número.
 
+- **Histórico mora no doc, não no código.** Comentário, Javadoc e README descrevem o comportamento **atual** e o porquê dele. O relato de como era antes ("isto antes fazia X", "foi assim que…", "não existe mais Y") vive nos ADRs, em `docs/` e no histórico do git. Quando o porquê de uma guarda é uma falha que já aconteceu, o comentário a descreve como **risco** ("sem esta guarda, X acontece"), não como **relato**. *Motivo:* o relato envelhece a cada refatoração - o "antes" deixa de ter referente e vira ruído que o leitor não tem como conferir -, enquanto o risco continua verdadeiro enquanto o código continuar igual. Pela mesma razão, item já implementado sai do backlog; documentos datados (auditorias) marcam o item como resolvido em vez de reescrevê-lo.
+
 ---
 
 # Persistência

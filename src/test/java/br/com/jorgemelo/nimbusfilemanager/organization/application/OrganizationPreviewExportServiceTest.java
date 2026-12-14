@@ -33,10 +33,10 @@ import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.Organization
  * The export streams what was published rather than building a second plan.
  *
  * <p>
- * That is the difference worth holding: an export used to recalculate the whole
- * library at download time, so the file could describe a plan the user never
- * saw. It reads the stored rows now, in pages, so it describes exactly the plan
- * the screen showed and never holds a hundred thousand items to serialize them.
+ * That is the difference worth holding: an export that recalculated the whole
+ * library at download time could describe a plan the user never saw. It reads
+ * the stored rows, in pages, so it describes exactly the plan the screen showed
+ * and never holds a hundred thousand items to serialize them.
  */
 class OrganizationPreviewExportServiceTest {
 

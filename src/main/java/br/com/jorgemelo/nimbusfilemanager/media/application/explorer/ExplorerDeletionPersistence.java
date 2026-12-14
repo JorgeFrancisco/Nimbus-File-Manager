@@ -16,12 +16,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  * What the catalog is told when the user removes files for good.
  *
  * <p>
- * It used to be told by assignment: the status was set on each row and the rows
- * were saved. That left the removal as a column and nothing else - no when, no
- * at whose request - which is precisely the question someone asks months later
- * about a folder that is no longer there. The door writes the transition and one
- * fact per file together, so the two cannot disagree and neither can arrive
- * without the other.
+ * Not by assignment: setting the status on each row and saving the rows would
+ * leave the removal as a column and nothing else - no when, no at whose request
+ * - which is precisely the question someone asks months later about a folder
+ * that is no longer there. The door writes the transition and one fact per file
+ * together, so the two cannot disagree and neither can arrive without the
+ * other.
  *
  * <p>
  * No movement is prepared for this. A movement is a file going from one place to

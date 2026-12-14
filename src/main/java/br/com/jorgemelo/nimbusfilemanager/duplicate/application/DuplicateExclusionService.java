@@ -171,9 +171,9 @@ public class DuplicateExclusionService {
 	 * <p>
 	 * Saying "these two are not duplicates" changes what the analysis is allowed to
 	 * find, which makes it a parameter of the analysis in every sense that matters.
-	 * Until now it was invisible to the key: the cache was cleared by hand from the
-	 * controller, which worked only because the cache lived in the same process as
-	 * the click.
+	 * So it is part of the key, rather than something a cache has to be cleared of
+	 * by hand - which works only while the cache lives in the same process as the
+	 * click.
 	 */
 	@Transactional(readOnly = true)
 	public String signature() {

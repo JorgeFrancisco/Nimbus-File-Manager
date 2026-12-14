@@ -227,7 +227,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 
 		// Which list to load belongs to the tab, and the tab is the server's to know:
-		// the dialog is shared markup and used to ask for photos on every tab.
+		// the dialog is shared markup, and a fixed endpoint would ask for photos on every
+		// tab.
 		return fetch(failuresDialog.dataset.failuresUrl)
 			.then((response) => {
 				if (!response.ok) {
@@ -464,8 +465,9 @@ document.addEventListener('DOMContentLoaded', () => {
 		// Every id selected on another visited page is kept in "deselected" so the template's
 		// default checked state does not silently select it again when that page is revisited.
 		clearSelectionButton.addEventListener('click', () => {
-			// Every stored id, not only this page's: marks made on other pages used to be
-			// flagged as deselected and left in the selection, so the count never moved.
+			// Every stored id, not only this page's: otherwise marks made on other pages
+			// would be flagged as deselected and left in the selection, and the count would
+			// never move.
 			Object.keys(selection.selected).forEach((id) => {
 				selection.deselected.add(id);
 				delete selection.selected[id];
@@ -624,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	// The files that left change what is similar, so the deletion sets off a new analysis
-	// of this tab. Reloading before it ends showed the old result, with the moved files
+	// of this tab. Reloading before it ends would show the old result, with the moved files
 	// marked as gone and a "calculating" panel, until somebody reloaded again. So the page
 	// waits for the shared activity poll to report neither the deletion nor the analysis
 	// still running - queued counts as running - and reloads then. The exact tab has no
@@ -770,7 +772,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	// Whether the published analysis still describes the library is the expensive
 	// question on this screen - it identifies the whole eligible library to compare
-	// one digest - so the server no longer answers it before sending the page. It is
+	// one digest - so the server does not answer it before sending the page. It is
 	// asked once here, after the results are already on screen, and the backend
 	// stays the only one deciding: this reads a verdict, it does not compute one.
 	function checkFreshness() {
@@ -808,12 +810,11 @@ document.addEventListener('DOMContentLoaded', () => {
 			.catch(() => show('error'));
 	}
 
-	// The panels that used to keep this screen alive by re-fetching all of it. They
-	// now read the activity poll the app shell already runs: one 0,9 kB request on a
-	// backoff, shared, instead of a full render of this page every few seconds -
-	// which on a large library is seconds of server work per cycle, and stacked with
-	// whatever else was running. The backend still decides what is running; this only
-	// shows or hides markup the server already sent.
+	// The panels that follow running work read the activity poll the app shell already
+	// runs: one small request on a backoff, shared, instead of a full render of this page
+	// every few seconds - which on a large library is seconds of server work per cycle,
+	// stacked with whatever else is running. The backend still decides what is running;
+	// this only shows or hides markup the server already sent.
 	// Every active execution, not only the one the banner draws: the snapshot names a
 	// primary and lists the rest, and an inventory can be the one it is not drawing.
 	function activeTypes(snapshot) {
@@ -863,7 +864,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	// The fingerprint panel asks for its own numbers. They are catalog state - true
 	// with nothing running - so they are not in the activity snapshot, and asking for
-	// them used to mean re-fetching this entire page every four seconds. The rules of
+	// them does not mean re-fetching this entire page. The rules of
 	// the shared poll apply here too: never two requests at once, slower while nobody
 	// is looking, and a failed answer changes nothing on screen.
 	function bindBacklogPoll() {

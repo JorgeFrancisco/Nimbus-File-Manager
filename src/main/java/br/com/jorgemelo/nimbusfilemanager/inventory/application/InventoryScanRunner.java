@@ -33,19 +33,16 @@ import lombok.extern.slf4j.Slf4j;
  * Walks the library and catalogues what it finds, in batches.
  *
  * <p>
- * This was a Spring Batch job: a JobRepository, a JobInstance, a JobExecution
- * and a StepExecution describing a run that {@link Execution} already
- * described. The one capability that would have paid for that second record is
- * restarting from a checkpoint, and it was never in use - the reader opened an
- * ExecutionContext but persisted no cursor, so every boot marked an unfinished
- * run INTERRUPTED rather than resuming it. A full pass is idempotent, so
+ * A plain method rather than a batch framework job: {@link Execution} already
+ * describes the run, and the one capability a second record of it would pay for
+ * - restarting from a checkpoint - is not needed. A full pass is idempotent, so
  * running it again <em>is</em> the recovery.
  *
  * <p>
- * What the framework used to arrange is now three plain steps in one method,
- * and the order is not arbitrary: counting happens before the lock is taken so
- * the progress bar has a denominator, the lock covers the walk and every write,
- * and the outcome is decided once - finished, cancelled, refused or failed.
+ * The pass is three plain steps in one method, and the order is not arbitrary:
+ * counting happens before the lock is taken so the progress bar has a
+ * denominator, the lock covers the walk and every write, and the outcome is
+ * decided once - finished, cancelled, refused or failed.
  */
 @Slf4j
 @Service
@@ -123,9 +120,9 @@ public class InventoryScanRunner {
 			telemetryRecorder.consolidate(ownership, metricsContext);
 
 			// The pass just added media with no fingerprint, and both backlogs stood aside
-			// while it ran. Asking for both matters: resuming only the photo one left
-			// video hashing stopped until the next restart. Asking is all there is to do -
-			// a backlog is whatever is still missing a fingerprint, so there is no
+			// while it ran. Asking for both matters: resuming only the photo one would
+			// leave video hashing stopped until the next restart. Asking is all there is to
+			// do - a backlog is whatever is still missing a fingerprint, so there is no
 			// position to hand back, and the process that answers need not be this one.
 			fingerprintBacklogLauncher.launchBoth();
 

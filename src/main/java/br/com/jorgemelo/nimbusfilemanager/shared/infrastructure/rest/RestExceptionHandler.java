@@ -48,9 +48,9 @@ public class RestExceptionHandler extends LocalizedComponent {
 	/**
 	 * A query/path parameter the caller sent in the wrong shape is the caller's
 	 * mistake, not a server failure: it answers 400, and the log line is a single
-	 * WARN naming the parameter. It used to fall through to the generic handler,
-	 * which meant a 500 plus a full stack trace at ERROR - a template that built
-	 * {@code ?w=null} for every thumbnail on screen once filled the log with
+	 * WARN naming the parameter. Falling through to the generic handler would mean
+	 * a 500 plus a full stack trace at ERROR - a template that builds
+	 * {@code ?w=null} for every thumbnail on screen would fill the log with
 	 * hundreds of identical stacks, drowning the failures that do need
 	 * investigating.
 	 */

@@ -182,14 +182,12 @@ public class ExecutionDispatcher {
 	 * was not the paths being busy.
 	 *
 	 * <p>
-	 * Nothing may escape this window, and the reason is a bug this code already
-	 * had: a fingerprint backlog reached the dispatcher, threw before
-	 * {@code claim_count} could move, and left the row RUNNING with a counter of
-	 * zero. The lease lapsed, recovery put it back, and it threw again - forever,
-	 * because the poison-job brake reads exactly the counter that never moved. The
-	 * particular cause was fixed; the shape of it was not, and any failure here -
-	 * a lock session that cannot be opened, a path column no longer readable - has
-	 * the same shape.
+	 * Nothing may escape this window. An execution that throws here before
+	 * {@code claim_count} can move is left RUNNING with a counter of zero; the
+	 * lease lapses, recovery puts it back, and it throws again - forever, because
+	 * the poison-job brake reads exactly the counter that never moved. Any failure
+	 * here - a lock session that cannot be opened, a path column no longer readable
+	 * - has that shape.
 	 *
 	 * <p>
 	 * So the attempt is charged first and the failure is then treated exactly as
@@ -409,9 +407,9 @@ public class ExecutionDispatcher {
 
 		log.error("Execution {} failed", claimed.id(), exception);
 
-		// The generic failure, because this runs every execution type there is. It
-		// used to say "inventory failed" for all of them, so a geographic dataset that
-		// died mid-import announced itself as a failed inventory.
+		// The generic failure, because this runs every execution type there is. A
+		// type-specific message here would have, say, a geographic dataset that died
+		// mid-import announce itself as a failed inventory.
 		executionProgressService.fail(ownership, ExecutionMessages.executionFailed(exception.getMessage()));
 	}
 

@@ -2,10 +2,10 @@
  * The banner that says what the machine is doing, on every authenticated page.
  *
  * It asks "what is active?" rather than following an execution it was told
- * about, and that difference is the whole point. The banner it replaces was
- * given one id when the page rendered: work that started a second later was
- * invisible until somebody reloaded, and when that one execution ended the
- * polling stopped, so whatever came next was invisible too.
+ * about, and that difference is the whole point. A banner given one id when the
+ * page rendered would not see work that started a second later until somebody
+ * reloaded, and when that one execution ended its polling would stop, so
+ * whatever came next would be invisible too.
  *
  * So this keeps asking even when the answer is "nothing" - that is how it
  * discovers work that has not started yet - and it never holds an id of its own.
@@ -64,8 +64,8 @@
 
 	/**
 	 * How many others, and - on hover - which ones. "Who is ahead of my geo dataset
-	 * update?" was a real question with no answer on any screen, and the queue
-	 * already knows: these arrive in the order the worker would take them.
+	 * update?" is a real question, and the queue already knows the answer: these
+	 * arrive in the order the worker would take them.
 	 */
 	function renderOthers(snapshot) {
 		// The sentence arrives written. Running and queued are different states of
@@ -157,8 +157,8 @@
 				})
 				.then(function (snapshot) {
 					// One poll, any number of readers. A page that needs to know what is
-					// running listens to this instead of asking again - or, as the Duplicates
-					// screen used to, re-fetching itself whole every few seconds.
+					// running listens to this instead of asking again - or re-fetching itself
+					// whole every few seconds.
 					document.dispatchEvent(new CustomEvent("nimbus-file-manager:activity", { detail: snapshot }));
 
 					schedule(render(snapshot));

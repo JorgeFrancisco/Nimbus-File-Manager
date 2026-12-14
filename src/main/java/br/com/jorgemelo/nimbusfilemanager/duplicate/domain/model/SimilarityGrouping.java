@@ -74,11 +74,11 @@ public class SimilarityGrouping {
 	@Column(name = "composition_digest", nullable = false, length = 64)
 	private String compositionDigest;
 
-	/** How many files satisfied every rule, before the candidate cap. */
+	/** How many files satisfied every rule. */
 	@Column(name = "eligible_count", nullable = false)
 	private Integer eligibleCount;
 
-	/** How many the cap let through - what the algorithm actually saw. */
+	/** How many the analysis took in - what the algorithm actually saw. */
 	@Column(name = "analyzed_count", nullable = false)
 	private Integer analyzedCount;
 

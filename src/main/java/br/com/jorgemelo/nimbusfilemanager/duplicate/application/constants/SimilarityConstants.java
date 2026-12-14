@@ -23,25 +23,24 @@ public final class SimilarityConstants {
 	public static final int GROUPING_VERSION = 1;
 
 	/**
-	 * How the analysed subset is chosen when there are more eligible files than the
-	 * candidate cap allows.
+	 * Which files an analysis works on, recorded with the result and part of its
+	 * identity.
 	 *
 	 * <p>
 	 * Recorded with the result rather than assumed, because it is the difference
 	 * between "these are the groups of your library" and "these are the groups of
-	 * the part of your library that was looked at". Today it is the oldest
-	 * catalogued ids - a consequence of the stable ordering the query needs, not a
-	 * policy anybody chose; the column that records it is declared in V22.
+	 * the part of your library that was looked at". No candidate cap applies - see
+	 * {@link #NO_CANDIDATE_LIMIT} - so the analysed set is every eligible file, in
+	 * catalog id order; the column that records it is declared in V22.
 	 *
 	 * <p>
-	 * The value carries {@code ELIGIBLE} because the cap changed meaning, and the
-	 * change had to be visible. It used to cut the first N rows by id and remove
-	 * the user's exclusions from what came back, so a run announced as N files
-	 * analysed far fewer; it now cuts the first N <em>eligible</em> files. Both
-	 * answers are legitimate results of the policy that produced them, and neither
-	 * should be mistaken for the other - so the string differs, the digest differs,
-	 * and a result computed under the old rule lives on as its own family instead
-	 * of being silently treated as this one. Nothing rewrites those older rows.
+	 * The value carries {@code ELIGIBLE} because a selection that cuts rows by id
+	 * and only then removes the user's exclusions announces N files analysed and
+	 * delivers far fewer. Both are results of the policy that produced them, and
+	 * neither should be mistaken for the other - so the string differs, the digest
+	 * differs, and a result computed under another selection rule lives on as its
+	 * own family instead of being silently treated as this one. Nothing rewrites
+	 * those rows.
 	 */
 	public static final String SELECTION_OLDEST_ELIGIBLE_FIRST = "OLDEST_ELIGIBLE_ID_FIRST";
 

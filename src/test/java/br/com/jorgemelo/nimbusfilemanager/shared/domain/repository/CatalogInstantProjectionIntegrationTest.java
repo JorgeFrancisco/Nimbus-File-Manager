@@ -39,14 +39,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  * projection that reads it.
  *
  * <p>
- * These six queries share one defect and therefore one test. Each of them
- * projects {@code catalog_file.modified_at} - a point on the timeline - into a
- * record, and each of them had declared it as a local date-time. Hibernate
- * resolves a constructor projection by type, so none of them had a constructor
- * to call: every one failed at <em>bootstrap</em>, taking its repository bean,
- * the services depending on it and the whole application context down with it.
- * The screens they serve - duplicates, similarity, search - could not open at
- * all.
+ * These queries share one risk and therefore one test. Each of them projects
+ * {@code catalog_file.modified_at} - a point on the timeline - into a record.
+ * Hibernate resolves a constructor projection by type, so a record that
+ * declares it as a local date-time has no constructor to call: it fails at
+ * <em>bootstrap</em>, taking its repository bean, the services depending on it
+ * and the whole application context down with it. The screens they serve -
+ * duplicates, similarity, search - would not open at all.
  *
  * <p>
  * A unit test cannot see any of this: it is not a compile error, and mocking

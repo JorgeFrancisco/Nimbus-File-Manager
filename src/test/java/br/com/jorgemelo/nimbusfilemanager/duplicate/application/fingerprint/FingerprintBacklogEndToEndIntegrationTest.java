@@ -35,13 +35,11 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.ExecutionReclaim;
  * database and a real worker.
  *
  * <p>
- * It exists because of what the acceptance run showed: both fingerprint types
- * had unit tests, migrated history and a green build, and neither had ever once
- * crossed the dispatcher. Every row of theirs in that catalog was either
- * written by the engine that used to run inside the application or claimed and
- * then thrown out of before {@code claim_count} could move. Nothing was
- * asserting the one path that mattered - asked for, claimed, run, finished -
- * because everything asserting it was a mock.
+ * It exists because unit tests, migrated history and a green build can all hold
+ * while neither fingerprint type ever crosses the dispatcher - every row
+ * claimed and then thrown out before {@code claim_count} could move. Without
+ * it, nothing asserts the one path that matters - asked for, claimed, run,
+ * finished - because everything else asserting it is a mock.
  *
  * <p>
  * The request is made through the launcher rather than assembled here, so what

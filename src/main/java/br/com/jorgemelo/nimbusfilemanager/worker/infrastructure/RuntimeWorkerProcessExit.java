@@ -30,11 +30,11 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.constants.WorkerCon
  * <p>
  * Behind the same property that decides whether this installation runs a worker
  * process at all, and for the same reason. A test JVM hosts worker contexts
- * without being a worker: it has no supervisor, nobody is watching for its exit,
- * and a context that decided to stand down would end the run that was
- * exercising it - which is exactly what happened once. Where the property is
- * off, {@link NoOpWorkerProcessExit} answers instead, and standing down means
- * ceasing to claim rather than ceasing to exist.
+ * without being a worker: it has no supervisor, nobody is watching for its
+ * exit, and a context that decided to stand down would end the run that was
+ * exercising it. Where the property is off, {@link NoOpWorkerProcessExit}
+ * answers instead, and standing down means ceasing to claim rather than ceasing
+ * to exist.
  */
 @CoverageGenerated("the only thing it does is end this JVM, which a test cannot let happen")
 @Component

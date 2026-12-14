@@ -41,9 +41,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  *
  * <p>
  * This half writes nothing - the pass that acts on what it finds is its own
- * class now, and is tested as one. What is asserted here is the comparison
- * itself: which files the walk sees, which rows it reads, and the three
- * different answers it can reach about a catalogued place.
+ * class, and is tested as one. What is asserted here is the comparison itself:
+ * which files the walk sees, which rows it reads, and the three different
+ * answers it can reach about a catalogued place.
  */
 @ExtendWith(MockitoExtension.class)
 class OrganizationReconcileServiceTest {

@@ -207,9 +207,8 @@ class ExecutionReclaimTest {
 	}
 
 	/**
-	 * And the older half of the same rule, unchanged: with no successor confirmed,
-	 * a requeue that changed nothing means the row moved on, never that it was
-	 * superseded.
+	 * And the other half of the same rule: with no successor confirmed, a requeue
+	 * that changed nothing means the row moved on, never that it was superseded.
 	 */
 	@Test
 	void doesNotRefuseAnExecutionWhoseRequeueFoundNoSuccessor() {

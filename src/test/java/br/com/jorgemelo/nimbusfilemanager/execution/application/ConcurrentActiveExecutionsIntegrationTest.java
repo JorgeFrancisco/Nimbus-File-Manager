@@ -26,12 +26,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * running.
  *
  * <p>
- * The guard used to read the newest active execution and compare its type,
- * which answers the question only while the application runs one execution at a
- * time. The worker runs several. This class writes the arrangement that broke
- * it - an inventory, then something else started later - straight into the
- * database, because the defect was never in the comparison but in what the
- * query returned, and only a real query can tell the two apart.
+ * A guard that reads the newest active execution and compares its type answers
+ * the question only while the application runs one execution at a time. The
+ * worker runs several. This class writes the arrangement that would break such
+ * a guard - an inventory, then something else started later - straight into the
+ * database, because the risk is not in the comparison but in what the query
+ * returns, and only a real query can tell the two apart.
  */
 @SpringBootTest
 @Testcontainers
@@ -51,9 +51,9 @@ class ConcurrentActiveExecutionsIntegrationTest {
 	private ExecutionQueryService executionQueryService;
 
 	/**
-	 * The one that used to fail: the conversion started last, so it is what "the
-	 * active execution" resolves to, and the inventory underneath it became
-	 * invisible to every settings screen that asks.
+	 * The arrangement at risk: the conversion started last, so it is what "the
+	 * active execution" resolves to, and the inventory underneath it must not
+	 * become invisible to every settings screen that asks.
 	 */
 	@Test
 	void seesAnInventoryThatAnotherExecutionStartedAfterIt() {

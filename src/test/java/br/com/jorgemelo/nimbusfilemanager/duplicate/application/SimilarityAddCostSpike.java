@@ -19,9 +19,8 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.calibration.LoadedHashes;
  * <p>
  * The comparison is the point, and so is running both in one process: absolute
  * seconds vary with what else the machine is doing, and a ratio measured
- * minutes apart on a contended laptop has been misread as a regression here
- * before. Both numbers come out of the same JVM, over the same data, moments
- * apart.
+ * minutes apart on a contended laptop is easily misread as a regression. Both
+ * numbers come out of the same JVM, over the same data, moments apart.
  *
  * <p>
  * <b>Read-only, against the running application's database.</b> Nothing is

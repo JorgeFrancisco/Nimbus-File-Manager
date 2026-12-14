@@ -28,11 +28,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LocationConfidence
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.LocationRebuildProperties;
 
 /**
- * Point-in-Polygon resolver tests. The key case is the regression that
- * motivated the redesign: a point inside a wide Curitiba polygon whose centroid
- * is farther than neighbouring Pinhais' centroid. The legacy "nearest city"
- * model classified it as Pinhais; administrative containment classifies it
- * correctly as Curitiba.
+ * Point-in-Polygon resolver tests. The key case is a point inside a wide
+ * Curitiba polygon whose centroid is farther than neighbouring Pinhais'
+ * centroid. A "nearest city" model would classify it as Pinhais; administrative
+ * containment classifies it correctly as Curitiba.
  */
 class AdminBoundaryPipStrategyTest {
 
@@ -194,8 +193,8 @@ class AdminBoundaryPipStrategyTest {
 	/**
 	 * A photo taken at the waterline of a country the dataset has no subdivisions
 	 * for: the point is metres outside the country's own polygon and there is no
-	 * municipality anywhere to approximate to. Before this it stayed unresolved, so
-	 * hundreds of files from a single trip had no location at all.
+	 * municipality anywhere to approximate to. Left unresolved, hundreds of files
+	 * from a single trip would have no location at all.
 	 */
 	@Test
 	void shouldApproximateToTheCountryWhenItHasNoMunicipalityToApproximateTo() {

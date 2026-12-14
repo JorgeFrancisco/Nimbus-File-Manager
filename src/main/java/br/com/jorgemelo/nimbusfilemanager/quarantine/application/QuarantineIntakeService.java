@@ -33,10 +33,10 @@ import lombok.extern.slf4j.Slf4j;
  * The single way a file enters the quarantine folder: secure move to the
  * configured quarantine root, catalog repoint plus soft delete, and the
  * {@code Movement} audit row that later lets the Quarentena screen restore it.
- * Every feature that soft-deletes a file goes through here (duplicate removal
- * and the original left behind by a video conversion), so there is exactly one
- * quarantine, one placement layout and one rollback policy - the caller only
- * chooses the {@link MovementReason} that explains why the file was put there.
+ * Every feature that soft-deletes a file goes through here, so there is exactly
+ * one quarantine, one placement layout and one rollback policy - the caller
+ * only chooses the {@link MovementReason} that explains why the file was put
+ * there.
  *
  * <p>
  * Deliberately not transactional: the physical move happens here and only the
@@ -160,10 +160,10 @@ public class QuarantineIntakeService extends LocalizedComponent {
 	 * product writes into that folder.
 	 *
 	 * <p>
-	 * That is a stronger claim than organization could make, and worth saying why:
+	 * That is a stronger claim than organization can make, and worth saying why:
 	 * there the destination is a folder of the user's library, where a file of the
-	 * same size could arrive by any means, so size was the best evidence available
-	 * and the gap was declared. Here the destination is a namespace this product
+	 * same size can arrive by any means, so size is the best evidence available and
+	 * the gap is declared. Here the destination is a namespace this product
 	 * generates and nobody else has a reason to write to.
 	 *
 	 * <p>

@@ -421,8 +421,8 @@ class SimilarityJobTest {
 	}
 
 	/**
-	 * A request written before the mode existed still runs, and runs as what it
-	 * meant: every analysis queued until now was a full rebuild.
+	 * A request that names no mode - one queued before the payload carried it -
+	 * still runs, and runs as what it meant: a full rebuild.
 	 */
 	@Test
 	void aRequestThatNamesNoModeIsARebuild() {

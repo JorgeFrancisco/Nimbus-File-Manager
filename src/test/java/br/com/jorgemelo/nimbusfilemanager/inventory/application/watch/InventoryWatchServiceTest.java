@@ -208,16 +208,15 @@ class InventoryWatchServiceTest {
 	}
 
 	/**
-	 * Regression test for the race condition where {@code reconfigure()} - called
-	 * from the web request thread when an admin changes the monitored folder -
-	 * could swap/close the {@code PhysicalTreeWatcher} while the scheduled poll
-	 * thread was still mid-read on it. The fix makes the private {@code
-	 * pollEvents()} synchronize on the same instance monitor as
-	 * {@code reconfigure()}. This test proves that sharing directly: it holds the
-	 * instance monitor from one thread and asserts that a concurrent call to
-	 * {@code pollEvents()} (invoked via reflection, since it's private) blocks on
-	 * it, then completes once the monitor is released - without depending on real
-	 * filesystem watch timing, which would be flaky.
+	 * Guards the race where {@code reconfigure()} - called from the web request
+	 * thread when an admin changes the monitored folder - could swap/close the
+	 * {@code PhysicalTreeWatcher} while the scheduled poll thread is still mid-read
+	 * on it. The private {@code pollEvents()} synchronizes on the same instance
+	 * monitor as {@code reconfigure()}. This test proves that sharing directly: it
+	 * holds the instance monitor from one thread and asserts that a concurrent call
+	 * to {@code pollEvents()} (invoked via reflection, since it's private) blocks
+	 * on it, then completes once the monitor is released - without depending on
+	 * real filesystem watch timing, which would be flaky.
 	 */
 	@Test
 	void pollEventsShouldBeMutuallyExclusiveWithReconfigure() throws Exception {
@@ -699,7 +698,7 @@ class InventoryWatchServiceTest {
 	 * <p>
 	 * The poll thread starts half a second after the bean is built and the context
 	 * takes tens of seconds more to be ready, so the poll is what adopts the
-	 * configured folder; {@code ApplicationReadyEvent} then arrives and used to
+	 * configured folder; {@code ApplicationReadyEvent} then arrives and must not
 	 * adopt it a second time - closing a working handle, reopening it, and running
 	 * a second USN catch-up. One folder, one source.
 	 */

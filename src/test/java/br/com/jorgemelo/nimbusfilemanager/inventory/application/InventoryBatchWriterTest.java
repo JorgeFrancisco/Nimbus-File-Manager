@@ -39,10 +39,9 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetrics
  * One batch, and the tally it leaves behind.
  *
  * <p>
- * The counters used to be fields of a step-scoped bean, which meant Spring
- * Batch decided who could see them. They now travel as an argument, so what
- * this asserts is that each outcome lands in the right column and that the
- * progress written afterwards reflects the whole run rather than this batch.
+ * The counters travel as an argument, so what this asserts is that each outcome
+ * lands in the right column and that the progress written afterwards reflects
+ * the whole run rather than this batch.
  */
 class InventoryBatchWriterTest {
 
@@ -104,7 +103,7 @@ class InventoryBatchWriterTest {
 
 	/**
 	 * The three outcomes a catalogued file can have, each landing in its own
-	 * column - the switch that used to live in a step-scoped writer.
+	 * column.
 	 */
 	@Test
 	void countsAnalysedAndCachedFilesSeparately(@TempDir Path folder) {

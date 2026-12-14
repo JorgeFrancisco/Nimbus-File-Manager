@@ -218,8 +218,8 @@ class DuplicateDeletionServiceTest {
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(original)).isTrue();
 
-		// Counted and named: the execution screen used to show the number alone, so a
-		// deletion that failed gave no way to tell which file it was.
+		// Counted and named: with the number alone, the execution screen would give no
+		// way to tell which file a failed deletion was.
 		verify(executionErrorService).save(eq(original), eq(ExecutionErrorType.MOVE_ERROR), any(), any());
 	}
 
@@ -410,10 +410,10 @@ class DuplicateDeletionServiceTest {
 
 		delete(service, List.of(UUID.randomUUID(), UUID.randomUUID()));
 
-		// The bar reads the row now, so the total is declared once and each file
-		// finished moves the counter the screen polls - one at a time. It used to be
-		// given the total on every report, which drew a full bar while the second
-		// file had not been looked at.
+		// The bar reads the row, so the total is declared once and each file finished
+		// moves the counter the screen polls - one at a time. Given the total on every
+		// report, the bar would be drawn full while the second file had not been looked
+		// at.
 		verify(executionProgressService).updateTotal(ownership, 2);
 		verify(executionProgressService).updateLiveProgress(eq(ownership), eq(1), eq(1), anyInt(), anyInt(), any());
 		verify(executionProgressService).updateLiveProgress(eq(ownership), eq(2), eq(2), anyInt(), anyInt(), any());
@@ -475,9 +475,9 @@ class DuplicateDeletionServiceTest {
 	 * A catalogued file at a real place.
 	 *
 	 * <p>
-	 * Built rather than mocked: where a file is is a row of its own now, and a
-	 * mock of the entity would have to stub the location and everything read
-	 * through it - which is how this fixture came to ask a null for its path.
+	 * Built rather than mocked: where a file is is a row of its own, and a mock of
+	 * the entity would have to stub the location and everything read through it -
+	 * or hand back a null for its path.
 	 */
 	private CatalogFile stubFile(long id, Path currentPath) {
 		return CatalogFiles.at(id, currentPath);

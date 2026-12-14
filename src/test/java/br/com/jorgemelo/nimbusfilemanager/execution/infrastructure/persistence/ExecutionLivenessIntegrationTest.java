@@ -30,11 +30,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * Who is still working, asked by somebody who was not there when it started.
  *
  * <p>
- * The application used to answer this from a set of ids in its own memory,
- * which could only ever answer for itself - and, once the work moved to the
- * worker, was permanently empty there. What replaced it is the claim: the same
- * statement that writes RUNNING writes the owner and the lease, so the question
- * has one answer and any process can read it.
+ * A set of ids in the application's own memory could only ever answer for
+ * itself - and, with the work in the worker, would be permanently empty there.
+ * The answer is the claim: the same statement that writes RUNNING writes the
+ * owner and the lease, so the question has one answer and any process can read
+ * it.
  *
  * <p>
  * Deliberately not {@code @Transactional}: two roles inside one transaction
@@ -175,12 +175,12 @@ class ExecutionLivenessIntegrationTest {
 	 * got round to it.
 	 *
 	 * <p>
-	 * A lapsed row used to answer yes for as long as it sat there, which at
-	 * start-up is until the recovery listener runs: long enough for the folder
-	 * monitor to be adopted, read "something is running", and queue a full pass
-	 * instead of launching one. That pass could then only fire once the queue went
-	 * quiet - after a real inventory had walked the same tree - so it walked the
-	 * whole library to catalogue nothing.
+	 * A lapsed row that answered yes for as long as it sat there would do so at
+	 * start-up until the recovery listener runs: long enough for the folder monitor
+	 * to be adopted, read "something is running", and queue a full pass instead of
+	 * launching one. That pass could then only fire once the queue went quiet -
+	 * after a real inventory had walked the same tree - so it would walk the whole
+	 * library to catalogue nothing.
 	 */
 	@Test
 	void whatIsUnderWayIsWhatStillHoldsALeaseAndNotWhateverTheRowSays() {
@@ -236,10 +236,9 @@ class ExecutionLivenessIntegrationTest {
 	}
 
 	/**
-	 * The case the old set existed to prevent, now prevented by the row: a process
-	 * starting up while another one is working must not declare that work dead.
-	 * Recovery is driven by the same list either side reads, and a held lease is
-	 * simply not on it.
+	 * The case the row prevents: a process starting up while another one is working
+	 * must not declare that work dead. Recovery is driven by the same list either
+	 * side reads, and a held lease is simply not on it.
 	 */
 	@Test
 	void aStartingProcessDoesNotDisturbWorkAnotherIsDoing() {

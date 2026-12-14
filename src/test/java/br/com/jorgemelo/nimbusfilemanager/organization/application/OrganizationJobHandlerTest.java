@@ -64,8 +64,7 @@ class OrganizationJobHandlerTest {
 	}
 
 	/**
-	 * Only one at a time, which is the guarantee the old runner's flag gave and the
-	 * limit that replaces it has to keep.
+	 * Only one at a time, which is the guarantee the concurrency limit has to keep.
 	 */
 	@Test
 	void allowsOnlyOneOrganizationAtATime() {
@@ -104,8 +103,8 @@ class OrganizationJobHandlerTest {
 
 	/**
 	 * The refresh happens where the work happens. Planning from stale dates would
-	 * file photographs under the wrong month, and the application no longer has a
-	 * thread of its own in which to do it first.
+	 * file photographs under the wrong month, and the application has no thread of
+	 * its own in which to do it first.
 	 */
 	@Test
 	void refreshesTheMetadataThePlanWillBeBuiltFromBeforeOrganizing() {

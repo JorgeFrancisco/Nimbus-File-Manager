@@ -62,9 +62,9 @@ public class ConversionExecutionRecorder extends LocalizedComponent {
 	}
 
 	/**
-	 * Names the file a batch could not convert. The execution counter alone left
-	 * the screen reporting "1 error" over an empty list, with no way to tell which
-	 * of three hundred videos it was.
+	 * Names the file a batch could not convert. The execution counter alone would
+	 * leave the screen reporting "1 error" over an empty list, with no way to tell
+	 * which of hundreds of videos it is.
 	 */
 	public void recordFailure(Execution execution, Path file, String reason) {
 		executionErrorService.save(file, ExecutionErrorType.CONVERSION_ERROR, reason, execution);

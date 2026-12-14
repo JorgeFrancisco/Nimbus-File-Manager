@@ -41,12 +41,13 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.WorkerLoop;
  */
 @SpringBootTest
 @ActiveProfiles(NimbusProfiles.WORKER)
-// The marker says, before the context exists, that this run's database comes from
-// outside. It has to: a standalone worker demands the connection the application
-// wrote down, and the decision is taken by an EnvironmentPostProcessor - which runs
-// before @ServiceConnection has registered anything to ask. The real connection is
-// still the container's; nothing ever dials this value. What is asserted below is
-// the composition of the worker profile, not how a datasource is bootstrapped.
+// The marker says, before the context exists, that this run's database comes
+// from outside. It has to: a standalone worker demands the connection the
+// application wrote down, and the decision is taken by an
+// EnvironmentPostProcessor - which runs before @ServiceConnection has
+// registered anything to ask. The real connection is still the container's;
+// nothing ever dials this value. What is asserted below is the composition of
+// the worker profile, not how a datasource is bootstrapped.
 @TestPropertySource(properties = { "spring.main.web-application-type=none",
 		"SPRING_DATASOURCE_URL=managed-by-testcontainers" })
 @Testcontainers
@@ -89,12 +90,10 @@ class WorkerProfileCompositionTest {
 	}
 
 	/**
-	 * Recovery answers for rows nobody holds a lease on, and the only thing
-	 * keeping it from interrupting a live run is a set in the memory of whichever
-	 * JVM asks. In a worker that set holds none of the application's work, so a
-	 * worker running this - and one starts every time the supervisor replaces the
-	 * previous - would mark an organization interrupted while it was still moving
-	 * files. The bean not being here is what makes that impossible.
+	 * The startup recovery listener belongs to the application. A worker runs the
+	 * same lease-based reclaim from its own start and then on a timer, so the
+	 * listener here would only ask the same question a second time on every start
+	 * the supervisor makes.
 	 */
 	@Test
 	void doesNotRecoverExecutionsItCannotAnswerFor() {
@@ -102,10 +101,10 @@ class WorkerProfileCompositionTest {
 	}
 
 	/**
-	 * Both would mark every {@code RUNNING} fingerprint job failed - whoever owns
-	 * it - and then start draining the same backlog beside the application, since
-	 * the guard against a second drain is an {@code AtomicBoolean} one JVM cannot
-	 * show another.
+	 * Asking for the pending fingerprint backlog belongs to the application's
+	 * start. A worker asking as well - and one starts every time the supervisor
+	 * replaces the previous - would only repeat a request the deduplication index
+	 * refuses.
 	 */
 	@Test
 	void startsNoFingerprintBacklog() {
@@ -113,8 +112,8 @@ class WorkerProfileCompositionTest {
 	}
 
 	/**
-	 * It sweeps where the encoding happens, and that is here now. A start is the
-	 * one moment at which nothing can be in use: runners run before the ready event
+	 * It sweeps where the encoding happens, which is the worker. A start is the one
+	 * moment at which nothing can be in use: runners run before the ready event
 	 * that starts the loop, so nothing has been claimed yet.
 	 */
 	@Test

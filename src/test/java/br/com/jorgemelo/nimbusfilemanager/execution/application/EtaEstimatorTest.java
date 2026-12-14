@@ -17,12 +17,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * The one estimator, against the behaviour it was chosen for.
  *
  * <p>
- * The choice was made from a measured run rather than from taste: 169
- * fingerprint chunks with nothing else competing, in which the environment's
- * periodic stall took 18% of the wall clock from two occurrences. That is what
- * ruled out every short window - a median of recent samples included, which
- * discards exactly the cost that recurs and so promises a finish that does not
- * arrive. What is asserted here is that behaviour, not the shape of the formula.
+ * The choice rests on a measured run rather than on taste: in 169 fingerprint
+ * chunks with nothing else competing, the environment's periodic stall takes
+ * 18% of the wall clock from two occurrences. That rules out every short window
+ * - a median of recent samples included, which discards exactly the cost that
+ * recurs and so promises a finish that does not arrive. What is asserted here
+ * is that behaviour, not the shape of the formula.
  */
 class EtaEstimatorTest {
 
@@ -44,10 +44,9 @@ class EtaEstimatorTest {
 	 * recover from a bad patch instead of carrying it to the end.
 	 *
 	 * <p>
-	 * A run that crawled for an hour and then sped up answers from the speed it
-	 * has now. Under the cumulative average this class replaced, the hour of
-	 * crawling stayed in the divisor and the estimate stayed wrong long after the
-	 * cause had gone - which is the complaint the whole change exists to answer.
+	 * A run that crawled for an hour and then sped up answers from the speed it has
+	 * now. Under a cumulative average, the hour of crawling would stay in the
+	 * divisor and the estimate would stay wrong long after the cause had gone.
 	 */
 	@Test
 	void aRunThatSpedUpIsNotJudgedByTheHourItCrawled() {
@@ -67,11 +66,11 @@ class EtaEstimatorTest {
 	 * A stall inside the window counts, because it is going to happen again.
 	 *
 	 * <p>
-	 * This is the finding that decided the algorithm. The stall measured was the
-	 * database's periodic checkpoint: about 65 s, every five minutes, 18% of the
-	 * wall clock. An estimator that treated it as an outlier - a median of recent
-	 * samples, or any window too short to contain one - answered 13,6% to 16,8%
-	 * short. The window here contains it, so the answer includes it.
+	 * This is what decides the algorithm. The stall is the database's periodic
+	 * checkpoint: about 65 s, every five minutes, 18% of the wall clock. An
+	 * estimator that treats it as an outlier - a median of recent samples, or any
+	 * window too short to contain one - answers 13,6% to 16,8% short. The window
+	 * here contains it, so the answer includes it.
 	 */
 	@Test
 	void aRecurringStallIsCostAndNotAnOutlier() {

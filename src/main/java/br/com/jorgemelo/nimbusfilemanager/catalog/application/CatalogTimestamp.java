@@ -13,9 +13,8 @@ import java.time.temporal.ChronoUnit;
  * {@code CatalogFile.modifiedAt} keeps microseconds. Handing the finer value
  * straight to the database means writing one number and reading back another,
  * and every comparison of the two then reports a change that never happened -
- * which is exactly what an inventory did on its second pass over an already
- * catalogued library, asking for thousands of content verifications of files
- * nobody had touched.
+ * an inventory's second pass over an already catalogued library would ask for
+ * thousands of content verifications of files nobody had touched.
  *
  * <p>
  * <b>Truncated, not rounded.</b> Rounding is what the database and the driver

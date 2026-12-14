@@ -7,9 +7,8 @@ package br.com.jorgemelo.nimbusfilemanager.shared.domain.enums;
  * A closed set, and that is the point of it. The database raises each of these
  * as its own SQLSTATE and the write door turns the code into one of these
  * constants, so a caller decides what to do by matching a value rather than by
- * reading a sentence - which is what made every previous "already exists" check
- * in this product a string comparison waiting to be broken by a reworded
- * message.
+ * reading a sentence - an "already exists" check written as a string comparison
+ * is waiting to be broken by a reworded message.
  */
 public enum LocationChangeFailure {
 

@@ -164,10 +164,9 @@ class FingerprintBacklogQueueTest {
 	}
 
 	/**
-	 * A row queued over an empty backlog would be claimed, find nothing and finish -
-	 * a run in the history that never did anything, once per restart and once per
-	 * inventory. The old runner refused for the same reason; what changed is only
-	 * where the refusal happens.
+	 * A row queued over an empty backlog would be claimed, find nothing and finish
+	 * - a run in the history that never did anything, once per restart and once per
+	 * inventory. So the launcher refuses before queueing.
 	 */
 	@Test
 	void anEmptyBacklogIsNotWorthARow() {
@@ -188,8 +187,9 @@ class FingerprintBacklogQueueTest {
 
 	/**
 	 * One at a time each, and a slot each. A photo hash is CPU and a decode, a
-	 * video hash is ffmpeg and several seeks: they ran side by side before and they
-	 * run side by side now, neither waiting for the other and neither twice.
+	 * video hash is ffmpeg and several seeks: separate types are what let the queue
+	 * tell them apart and keep them from competing, and a limit of one keeps either
+	 * from running twice.
 	 */
 	@Test
 	void eachMediaRunsOneAtATimeInASlotOfItsOwn() {
@@ -202,8 +202,8 @@ class FingerprintBacklogQueueTest {
 
 	/**
 	 * A backlog holds no tree. Both handlers inherit that answer from the class
-	 * they extend rather than declaring it, which is exactly the shape that used to
-	 * be read the wrong way round - so it is asserted of the concrete handlers, the
+	 * they extend rather than declaring it, which is exactly the shape that is easy
+	 * to read the wrong way round - so it is asserted of the concrete handlers, the
 	 * ones the dispatcher actually asks.
 	 */
 	@Test
@@ -290,12 +290,10 @@ class FingerprintBacklogQueueTest {
 	 * fingerprint either.
 	 *
 	 * <p>
-	 * The wholesale forget was the other half of the wholesale delete: relations
-	 * drawn from hashes that had just been thrown away were relations nobody could
-	 * check. Nothing is thrown away now - each file's relations are forgotten in
-	 * the transaction that replaces that file's fingerprint - so a seed that reached
-	 * for the algorithm-wide form would delete every conclusion in the library and
-	 * leave the answer on screen with nothing behind it.
+	 * Each file's relations are forgotten in the transaction that replaces that
+	 * file's fingerprint, and nothing is thrown away when the rebuild opens - so a
+	 * seed that reached for the algorithm-wide form would delete every conclusion
+	 * in the library and leave the answer on screen with nothing behind it.
 	 */
 	@Test
 	void neitherHandlerCanReachTheWholesaleInvalidationAtAll() {
@@ -383,9 +381,8 @@ class FingerprintBacklogQueueTest {
 
 	/**
 	 * An inventory is adding the very files this would hash and a conversion is
-	 * using the ffmpeg it needs. Stepping aside was the behaviour before; what
-	 * changed is that it now ends a row - and the inventory asks for a new one when
-	 * it finishes.
+	 * using the ffmpeg it needs, so the drain steps aside. Stepping aside ends the
+	 * row - and the inventory asks for a new one when it finishes.
 	 */
 	@Test
 	void aDrainClaimedWhileAnInventoryIsRunningStepsAside() {

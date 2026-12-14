@@ -142,10 +142,7 @@ class MutationBoundaryArchitectureTest {
 	 * nobody else.
 	 *
 	 * <p>
-	 * There is no exception list any more. There was one for the length of the
-	 * migration - a class the application still executed itself, each with the
-	 * slice that would remove it - and the last entry went with 4.2.8. The rule is
-	 * absolute now, which is the point of having finished.
+	 * The rule is absolute, with no exception list.
 	 */
 	@Test
 	void onlyDeclaredConsumersHoldAMutationPort() {
@@ -276,12 +273,12 @@ class MutationBoundaryArchitectureTest {
 	 * The answer the dispatcher will get, asked of the handler itself.
 	 *
 	 * <p>
-	 * It used to be read off the shape of the class - a handler that declared no
-	 * {@code requiresPathLock} was taken to mean yes, because that is the default.
-	 * Which is true of the class and false of the object: a concrete handler
-	 * extending an abstract one that answers no declares nothing itself and
-	 * inherits the no, and the rule read it as a yes. Two handlers are exactly
-	 * that shape today, and a mutating third could be written tomorrow and pass.
+	 * Reading it off the shape of the class - taking a handler that declares no
+	 * {@code requiresPathLock} to mean yes, because that is the default - is true
+	 * of the class and false of the object: a concrete handler extending an
+	 * abstract one that answers no declares nothing itself and inherits the no, and
+	 * such a rule would read it as a yes. Handlers of exactly that shape exist, and
+	 * a mutating one could be written tomorrow and pass.
 	 *
 	 * <p>
 	 * So it is called rather than inferred. The instance exists only to be asked

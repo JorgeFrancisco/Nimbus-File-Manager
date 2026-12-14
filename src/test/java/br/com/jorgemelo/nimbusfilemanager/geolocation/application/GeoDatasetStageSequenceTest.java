@@ -33,9 +33,9 @@ import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.AdminBoundary
  * browser.
  *
  * <p>
- * The defect these hold shut: the counter used to receive the <em>total</em>
- * while the count went into the field beside it, so the bar reached a hundred
- * per cent the moment the first of three levels finished importing - with six
+ * The defect these hold shut: if the counter received the <em>total</em> while
+ * the count went into the field beside it, the bar would reach a hundred per
+ * cent the moment the first of three levels finished importing - with six
  * stages still to run, and the second bar still moving underneath to say so.
  */
 class GeoDatasetStageSequenceTest {
@@ -78,8 +78,8 @@ class GeoDatasetStageSequenceTest {
 
 	/**
 	 * The third import is the sixth stage, not the last one. This is the exact
-	 * reading that used to say a hundred per cent while the territories, the
-	 * publication and the cache were all still ahead.
+	 * reading at which a wrong counter would say a hundred per cent while the
+	 * territories, the publication and the cache are all still ahead.
 	 */
 	@Test
 	void theThirdImportLeavesTheRunAtSixOfNine() {
@@ -91,7 +91,9 @@ class GeoDatasetStageSequenceTest {
 		Assertions.assertThat(countersWritten().getLast()).isEqualTo(6);
 	}
 
-	/** Territories and publication are stages seven and eight, still short of nine. */
+	/**
+	 * Territories and publication are stages seven and eight, still short of nine.
+	 */
 	@Test
 	void territoriesAndPublicationStayBelowTheTotal() {
 		progress.attach(ownership);
@@ -173,7 +175,9 @@ class GeoDatasetStageSequenceTest {
 		verify(executionProgressService, never()).updateCurrentItem(any(), anyInt());
 	}
 
-	/** A measurable stage does the opposite: the bar comes back and starts at zero. */
+	/**
+	 * A measurable stage does the opposite: the bar comes back and starts at zero.
+	 */
 	@Test
 	void aMeasurableStageStartsTheSecondBarAtZero() {
 		progress.attach(ownership);

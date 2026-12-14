@@ -37,9 +37,9 @@ class ExternalToolBootstrapInstallerTest {
 
 	/**
 	 * The behaviour this component exists for: a machine that already answers
-	 * {@code ffmpeg} on PATH used to end the story, leaving the installation on a
-	 * build of unknown provenance and age. PATH is what keeps the features working
-	 * until the download lands, not a reason to skip it.
+	 * {@code ffmpeg} on PATH must not end the story, which would leave the
+	 * installation on a build of unknown provenance and age. PATH is what keeps the
+	 * features working until the download lands, not a reason to skip it.
 	 */
 	@Test
 	void downloadsEvenWhenSomethingOnThePathAlreadyAnswers() {

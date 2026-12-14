@@ -7,12 +7,12 @@ import java.util.Arrays;
  * recomputing anything.
  *
  * <p>
- * Only approvals are stored, and that is not an approximation. The grouping asks
- * one question - does this pair reach the threshold - and every way of failing it
- * gives the same answer: outside the radius, compared and rejected, or never
- * compared all collapse into "no". So the absence of a relation is a complete
- * answer, and the rejections, which outnumber the approvals by three orders of
- * magnitude, never need to exist.
+ * Only approvals are stored, and that is not an approximation. The grouping
+ * asks one question - does this pair reach the threshold - and every way of
+ * failing it gives the same answer: outside the radius, compared and rejected,
+ * or never compared all collapse into "no". So the absence of a relation is a
+ * complete answer, and the rejections, which outnumber the approvals by three
+ * orders of magnitude, never need to exist.
  *
  * <p>
  * Laid out as compressed adjacency - one offset per node into a shared array of

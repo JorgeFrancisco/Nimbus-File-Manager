@@ -106,11 +106,10 @@ public class CollectionCatalogMutations implements CatalogConvergenceMutations, 
 	 * Forgetting a library forgets what is <em>in</em> it.
 	 *
 	 * <p>
-	 * A file catalogued here and since moved somewhere else is no longer part of
-	 * this library, and switching away from it does not remove that file - which is
-	 * a change: the previous query also caught files by the root they were first
-	 * discovered under, and so deleted a file the user had moved into the library
-	 * being adopted. Where a file belongs is where it is.
+	 * A file catalogued here and since moved somewhere else is not part of this
+	 * library, and switching away from it does not remove that file. Matching files
+	 * by the root they were first discovered under would delete a file the user had
+	 * moved into the library being adopted. Where a file belongs is where it is.
 	 *
 	 * <p>
 	 * The boundary is the root itself or anything under it, and "under" means

@@ -21,11 +21,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  *
  * <p>
  * Starting is more than calling it: the job begins on the settings as they are
- * now. The settings screen runs in the application, and saving there evicts
- * only the application's cache - the worker went on answering from what it had
- * read before, so a quarantine folder set a minute earlier was still empty here
- * and the deletion that needed it went nowhere. Every start drops the worker's
- * cache, so a job reads what was saved before it was queued.
+ * at that moment. The settings screen runs in the application, and saving there
+ * evicts only the application's cache - without its own eviction the worker
+ * would go on answering from what it had read before, so a quarantine folder
+ * set a minute earlier would still be empty here and the deletion that needed
+ * it would go nowhere. Every start drops the worker's cache, so a job reads
+ * what was saved before it was queued.
  */
 @Component
 @Profile(NimbusProfiles.WORKER)

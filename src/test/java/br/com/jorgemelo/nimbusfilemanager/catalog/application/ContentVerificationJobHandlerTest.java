@@ -110,10 +110,10 @@ class ContentVerificationJobHandlerTest {
 	 *
 	 * <p>
 	 * Stated here because it is the half of the contract the request has to be
-	 * built against: a reconcile once asked for thousands of these with a null
-	 * path, and every one was failed at that guard without ever running. Whoever
-	 * makes this answer false is also deciding that a verification may run beside a
-	 * move of the same tree.
+	 * built against: a reconcile asking for these with a null path would see every
+	 * one failed at that guard without ever running. Whoever makes this answer
+	 * false is also deciding that a verification may run beside a move of the same
+	 * tree.
 	 */
 	@Test
 	void readingAPlaceOnDiskIsWorkThatHasToLockThatPlace() {

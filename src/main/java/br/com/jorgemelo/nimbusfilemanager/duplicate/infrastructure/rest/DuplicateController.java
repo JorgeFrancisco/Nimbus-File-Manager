@@ -180,8 +180,7 @@ public class DuplicateController {
 	 * <p>
 	 * Separate from the activity poll on purpose - see
 	 * {@link FingerprintBacklogProgress} - and separate from this page's HTML,
-	 * which the panel used to re-fetch whole every four seconds to learn these
-	 * numbers.
+	 * which is far too heavy to re-fetch whole just to learn these numbers.
 	 */
 	@GetMapping("/similar-photos/backlog")
 	@Operation(summary = "Photo fingerprint backlog: what is done, pending, failed and how long is left")

@@ -454,8 +454,8 @@ class MetadataRebuildServiceTest {
 	}
 
 	/**
-	 * The count alone never said how much of the folder the "continue where it
-	 * stopped" cutoff was hiding, which is exactly what makes someone stare at a
+	 * The count alone does not say how much of the folder the "continue where it
+	 * stopped" cutoff is hiding, which is exactly what makes someone stare at a
 	 * number and not understand it.
 	 */
 	@Test

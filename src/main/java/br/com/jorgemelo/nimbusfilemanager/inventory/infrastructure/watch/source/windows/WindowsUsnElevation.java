@@ -96,7 +96,9 @@ public final class WindowsUsnElevation {
 		}
 	}
 
-	/** Inside a single-quoted PowerShell string, only the quote itself is special. */
+	/**
+	 * Inside a single-quoted PowerShell string, only the quote itself is special.
+	 */
 	private static String powerShellLiteral(String value) {
 		return value.replace("'", "''");
 	}

@@ -50,12 +50,12 @@ public class InventoryLauncherService {
 	 * refuse itself on the path lock a moment later.
 	 *
 	 * <p>
-	 * It no longer sweeps orphaned executions on the way in. Asking for a scan is
-	 * not the moment to judge what other runs are doing, and a lease that lapses
-	 * for a moment on a loaded machine would have a click on Inventariar declare a
-	 * run interrupted while the worker went on executing it. Abandoned work is
-	 * recovered at the start of each process instead, by the one policy that reads
-	 * the lease.
+	 * It does not sweep orphaned executions on the way in. Asking for a scan is not
+	 * the moment to judge what other runs are doing, and a lease that lapses for a
+	 * moment on a loaded machine would have a click on Inventariar declare a run
+	 * interrupted while the worker went on executing it. Abandoned work is
+	 * recovered by the one policy that reads the lease, at the start of each
+	 * process and on the worker's own timer.
 	 */
 	public ExecutionResponse launch(InventoryRequest request, ExecutionTrigger trigger) {
 		Execution queued = Execution.builder().executionType(ExecutionType.INVENTORY).triggerEvent(trigger)

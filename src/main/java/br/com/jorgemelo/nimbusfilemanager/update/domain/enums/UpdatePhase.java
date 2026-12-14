@@ -5,10 +5,10 @@ package br.com.jorgemelo.nimbusfilemanager.update.domain.enums;
  * frozen page.
  *
  * <p>
- * The download is the long step - a hundred and twenty megabytes, a minute on a
- * normal connection - and it used to happen inside the request that asked for
- * it, so the browser waited with nothing on screen and the page only came back
- * when it was already over. These phases exist so that wait is visible.
+ * The download is the long step - about a minute on a normal connection - and
+ * inside the request that asked for it the browser would wait with nothing on
+ * screen, the page only coming back when it was already over. These phases
+ * exist so that wait is visible.
  */
 public enum UpdatePhase {
 

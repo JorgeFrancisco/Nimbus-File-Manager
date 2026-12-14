@@ -43,8 +43,8 @@ public class NimbusFileManagerApplication {
 		// First of all, because everything below already depends on it. A restart with
 		// administrator rights is given a fresh environment by Windows, so the variable
 		// that may have chosen this workspace does not survive it; the process that did
-		// see it writes the answer on the command line, and this is where that answer is
-		// picked up.
+		// see it writes the answer on the command line, and this is where that answer
+		// is picked up.
 		WorkspaceLocation.adoptFrom(args);
 
 		// Before anything else, and before Spring: an elevated restart is only cheap
@@ -77,14 +77,14 @@ public class NimbusFileManagerApplication {
 		// the tray icon is the only thing this application shows.
 		application.setHeadless(false);
 
-		// And a worker of its own has nothing at all that would hold this JVM open.
-		// The application has Tomcat and the tray thread; a worker serves no port and
+		// And a worker of its own has nothing at all that would hold this JVM open. The
+		// application has Tomcat and the tray thread; a worker serves no port and
 		// installs no tray, its loop runs on virtual threads and every executor here is
-		// a daemon one - so the moment startup finished, the last non-daemon thread was
-		// this method returning, and the JVM ended normally with status 0 about a
-		// second after the worker announced it was ready. The supervisor read that as a
-		// crash and restarted it, eight times, before giving up: the installed product
-		// ran no background work at all.
+		// a daemon one - so without a keep-alive, the moment startup finishes the last
+		// non-daemon thread is this method returning, and the JVM ends normally with
+		// status 0 about a second after the worker announces it is ready. The
+		// supervisor reads that as a crash and restarts it until it gives up, and the
+		// installed product runs no background work at all.
 		//
 		// Spring Boot's own keep-alive rather than a latch or a thread of this
 		// application's: it holds a non-daemon thread for exactly as long as the

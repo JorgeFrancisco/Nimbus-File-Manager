@@ -122,8 +122,8 @@ class OrganizationExecutorTest {
 
 	/**
 	 * The taking the executor is running under is the one the planner plans under -
-	 * the same object, not one rebuilt from the execution's id. Planning used to be
-	 * handed nothing, which is why it was silent on screen and uncancellable.
+	 * the same object, not one rebuilt from the execution's id. Planning handed
+	 * nothing would be silent on screen and uncancellable.
 	 */
 	@Test
 	void thePlannerPlansUnderTheVeryTakingTheExecutionIsRunningUnder() {
@@ -1153,11 +1153,11 @@ class OrganizationExecutorTest {
 	}
 
 	/**
-	 * The executor no longer opens a row of its own: a worker hands it the
-	 * execution it claimed together with the ownership of the paths it locked, and
-	 * these tests hand it the same two things. The ownership answers that the locks
-	 * are still held, so the checkpoint between files passes and what each test
-	 * asserts is the behaviour it is about rather than an interrupted run.
+	 * The executor opens no row of its own: a worker hands it the execution it
+	 * claimed together with the ownership of the paths it locked, and these tests
+	 * hand it the same two things. The ownership answers that the locks are still
+	 * held, so the checkpoint between files passes and what each test asserts is
+	 * the behaviour it is about rather than an interrupted run.
 	 */
 	private OrganizationExecuteResponse execute(OrganizationExecutor executor, OrganizationExecuteRequest request) {
 		return executor.execute(request, Execution.builder().id(1L).build(), owning());
@@ -1191,7 +1191,7 @@ class OrganizationExecutorTest {
 	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 
 	/**
-	 * The reason a move failed lives with every other per-file failure now, so the
+	 * The reason a move failed lives with every other per-file failure, so the
 	 * assertions read it from there instead of from the movement row.
 	 */
 	private String recordedError() {

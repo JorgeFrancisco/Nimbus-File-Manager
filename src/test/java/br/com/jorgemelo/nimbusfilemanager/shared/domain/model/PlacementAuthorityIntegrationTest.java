@@ -27,16 +27,16 @@ import jakarta.persistence.EntityManager;
  * <p>
  * Placement is written by one door, and every operation that moves a file goes
  * through it. The aggregate is the other way in: a {@code CatalogFile} read
- * before that door ran still carries the old placement, and saving it used to
- * put the old path back - the catalog silently returning to where the file no
- * longer was. Phase 14 fixed the five callers that hit it; this is about the
- * mapping that allowed it, so that the sixth caller cannot.
+ * before that door ran still carries the old placement, and saving it would put
+ * the old path back - the catalog silently returning to where the file no
+ * longer is. This is about the mapping rather than about any caller, so that no
+ * caller can do it.
  *
  * <p>
  * The aggregate keeps what it genuinely owns: a file catalogued for the first
- * time is saved with its placement in one go, and deleting the file takes the
- * placement with it. What it no longer has is the power to rewrite a placement
- * it did not observe.
+ * time is saved with its placement, written by the pass that catalogues it, and
+ * deleting the file takes the placement with it. What it does not have is the
+ * power to rewrite a placement it did not observe.
  */
 class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 
@@ -69,9 +69,9 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 	private EntityManager entityManager;
 
 	/**
-	 * The regression itself. The door moves the file while a copy of the aggregate
-	 * is held elsewhere - a plan built before the move, a retry holding what it
-	 * read - and saving that copy must not undo the move.
+	 * The defect itself. The door moves the file while a copy of the aggregate is
+	 * held elsewhere - a plan built before the move, a retry holding what it read -
+	 * and saving that copy must not undo the move.
 	 */
 	@Test
 	void savingAnAggregateReadBeforeTheMoveDoesNotUndoIt() {
@@ -80,10 +80,10 @@ class PlacementAuthorityIntegrationTest extends SharedPostgresIntegrationTest {
 		assertThat(stale.getLocation().getCurrentPath()).as("what the copy believes")
 				.isEqualTo(cataloguedPath.toString());
 
-		// The whole session is gone, which is the shape the defect needed: a plan
-		// built before the move, or a retry carrying what it read. Inside a session,
-		// the snapshot Hibernate compares against is as old as the copy, so it writes
-		// nothing and the door's row was never in danger.
+		// The whole session is gone, which is the shape the defect needs: a plan built
+		// before the move, or a retry carrying what it read. Inside a session, the
+		// snapshot Hibernate compares against is as old as the copy, so it writes
+		// nothing and the door's row is never in danger.
 		entityManager.clear();
 
 		Path after = root.resolve("library").resolve("organised").resolve("after.jpg");

@@ -128,10 +128,9 @@ abstract class FingerprintBacklogJobHandler implements ExecutionJobHandler {
 	private void drainUnderTheTaking(Execution execution, FingerprintBacklogPayload payload,
 			ExecutionOwnership ownership, ExecutionMetricsContext metricsContext) {
 		// An inventory is adding the very files this would hash, and a conversion is
-		// using the ffmpeg this needs. Stepping aside is the behaviour that already
-		// existed; what changed is that stepping aside now ends a row instead of
-		// leaving a thread to try again, and the inventory asks for a new one when it
-		// finishes.
+		// using the ffmpeg this needs, so this steps aside. Stepping aside ends a row
+		// instead of leaving a thread to try again, and the inventory asks for a new
+		// one when it finishes.
 		if (backlog.pausedByActiveExecution()) {
 			executionProgressService.finishCommand(ownership, ExecutionStatus.REJECTED, new ExecutionCounts(0, 0, 0, 0),
 					FingerprintMessages.deferred());

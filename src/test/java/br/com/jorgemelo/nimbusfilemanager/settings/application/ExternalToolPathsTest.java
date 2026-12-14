@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
  * - the downloaded copy winning is what keeps an installation on a known build
  * instead of whatever happens to be on the machine, and the bare command is
  * what lets a clone run on any platform without anyone editing a path,
- * something the hardcoded {@code .exe} default used to prevent.
+ * something a hardcoded {@code .exe} default would prevent.
  */
 class ExternalToolPathsTest {
 

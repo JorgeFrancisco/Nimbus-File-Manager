@@ -13,11 +13,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.MovementReason;
  *
  * <p>
  * Derived from the enum rather than repeating the set, because a test that
- * listed the reasons by hand would have been written from the same set it is
- * meant to guard, and would have passed while
- * {@link MovementReason#USER_QUARANTINED} was missing - which is how hundreds of
- * files came to sit in the folder, invisible to the screen that lists them and
- * unreachable by the restore and the purge that share the same set.
+ * listed the reasons by hand would be written from the same set it is meant to
+ * guard, and would pass while {@link MovementReason#USER_QUARANTINED} is
+ * missing - leaving files to sit in the folder, invisible to the screen that
+ * lists them and unreachable by the restore and the purge that share the same
+ * set.
  */
 class QuarantineConstantsTest {
 

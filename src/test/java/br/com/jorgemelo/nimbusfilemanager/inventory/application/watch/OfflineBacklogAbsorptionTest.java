@@ -60,8 +60,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.propertie
  *
  * <p>
  * Throughout, one call to {@code launch} is the startup inventory and a second
- * one is the redundant pass this slice exists to remove; an {@code enqueue} is
- * the reconcile that used to come with it.
+ * one is the redundant pass the absorption exists to avoid; an {@code enqueue}
+ * is the reconcile that would come with it.
  */
 class OfflineBacklogAbsorptionTest {
 

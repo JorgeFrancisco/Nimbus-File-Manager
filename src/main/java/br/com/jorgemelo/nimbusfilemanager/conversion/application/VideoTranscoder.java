@@ -29,9 +29,10 @@ import lombok.extern.slf4j.Slf4j;
  * interpret an ffmpeg exit code.
  *
  * <p>
- * At most three attempts are made, each dropping one demand the container
- * refused: audio re-encoded to AAC, then subtitles left behind. Anything else
- * fails on the first attempt, because no further attempt could fix it.
+ * Each retry gives up one demand the file could not meet: audio re-encoded to
+ * AAC, data tracks left behind, a hardware encoder swapped for software, and
+ * subtitles left behind. Anything else fails on the first attempt, because no
+ * further attempt could fix it.
  *
  * <p>
  * A failed or cancelled attempt always deletes its output. That is what makes
@@ -183,10 +184,9 @@ public class VideoTranscoder {
 
 		if (rejected.isPresent()) {
 			// ffmpeg reported success and the result still could not be trusted, so what
-			// it said on the way is the only evidence there is. Without it, a rejection
-			// that happened once in three hundred files took a manual re-run of the same
-			// command to rule out a locked source and a broken input - both of which
-			// ffmpeg had already answered here, into nothing.
+			// it said on the way is the only evidence there is. Without it, a rare
+			// rejection takes a manual re-run of the same command to rule out a locked
+			// source and a broken input - both of which ffmpeg has already answered here.
 			log.warn("The conversion of {} was rejected by validation: {} (ffmpeg exit={}, output at {}): {}",
 					request.source(), rejected.get(), execution.exitCode(), output, execution.errorOutput());
 

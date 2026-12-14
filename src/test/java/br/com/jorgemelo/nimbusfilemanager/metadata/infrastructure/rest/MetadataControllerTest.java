@@ -20,10 +20,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * The scripted way in.
  *
  * <p>
- * It used to run the whole pass inside the request and answer what it had done.
- * The answer now is the row to follow, which is what a caller can still act on
- * after the connection is gone - and, unlike the old one, is the same answer the
- * settings screen is looking at.
+ * It answers with the row to follow rather than with what the pass did, which is
+ * what a caller can still act on after the connection is gone - and the same
+ * answer the settings screen is looking at.
  */
 class MetadataControllerTest {
 

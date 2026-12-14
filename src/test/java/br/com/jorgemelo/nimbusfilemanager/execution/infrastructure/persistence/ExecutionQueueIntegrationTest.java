@@ -422,10 +422,10 @@ class ExecutionQueueIntegrationTest {
 	}
 
 	/**
-	 * The case that used to raise a constraint violation from inside the recovery
-	 * path. One request may wait while another of the same runs - the design says
-	 * so - but two may not wait, so handing this one back is refused and the
-	 * caller ends it instead.
+	 * Unrefused, this raises a constraint violation from inside the recovery path.
+	 * One request may wait while another of the same runs - the design says so -
+	 * but two may not wait, so handing this one back is refused and the caller ends
+	 * it instead.
 	 */
 	@Test
 	void refusesToHandBackAnExecutionWhoseSuccessorIsAlreadyWaiting() {
@@ -608,8 +608,8 @@ class ExecutionQueueIntegrationTest {
 
 	/**
 	 * The exclusion is between those two and nothing else. An unrelated type runs
-	 * beside a fingerprint exactly as it did before - this changes which work may
-	 * start, never how much of it one kind runs at a time.
+	 * beside a fingerprint as it would anyway - the exclusion changes which work
+	 * may start, never how much of it one kind runs at a time.
 	 */
 	@Test
 	void theExclusionDoesNotReachAnyOtherKindOfWork() {

@@ -782,8 +782,8 @@ class InventoryPersistenceServiceTest {
 	/**
 	 * A file as the walk hands it over: the path plus the two facts the operating
 	 * system had already produced to answer the walk. Every batch here is built
-	 * through this, because a batch of bare paths is what the catalog used to
-	 * receive and is exactly what stopped it noticing a file edited in place.
+	 * through this, because a batch of bare paths would stop the catalog noticing a
+	 * file edited in place.
 	 */
 	private ScannedFile scanned(Path file) {
 		return new ScannedFile(file, 1024L, Instant.EPOCH);

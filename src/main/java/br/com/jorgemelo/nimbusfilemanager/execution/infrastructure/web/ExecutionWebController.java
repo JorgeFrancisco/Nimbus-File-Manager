@@ -92,9 +92,9 @@ public class ExecutionWebController extends LocalizedComponent {
 
 	/**
 	 * The reversal is queued and the browser follows it on the progress screen,
-	 * which is where the run reports from now that it happens in the worker. It
-	 * used to be answered by re-rendering this page with a one-line summary, which
-	 * only worked while the moving happened inside the request.
+	 * which is where the run reports from, because it happens in the worker.
+	 * Re-rendering this page with a one-line summary would only work if the moving
+	 * happened inside the request.
 	 */
 	@PostMapping("/app/executions/{id}/undo")
 	public String undo(@PathVariable UUID id) {

@@ -52,8 +52,8 @@ public interface VideoSimilarityAlgorithm {
 	 * buckets, defeating the very robustness (re-encode/bitrate/resolution) this
 	 * feature exists for. Within a large same-duration bucket the comparison is
 	 * therefore O(k^2), but each pair is a cheap popcount pHash pre-filter (SSIM
-	 * runs only for pairs that pass it), and {@code k} is bounded by the candidate
-	 * cap, so the cost stays controlled without sacrificing recall.
+	 * runs only for pairs that pass it), so the cost stays controlled without
+	 * sacrificing recall.
 	 */
 	Set<Long> candidateBuckets(VideoSignature signature);
 

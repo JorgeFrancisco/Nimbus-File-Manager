@@ -19,7 +19,7 @@ public final class OrganizationMessages {
 
 	/**
 	 * The undo statuses, as codes rather than text. The reversal happens in the
-	 * worker now, which has no request behind it and therefore no language.
+	 * worker, which has no request behind it and therefore no language.
 	 */
 	public static ExecutionMessage undoQueued() {
 		return of("backend.undo.queued");

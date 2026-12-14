@@ -62,8 +62,8 @@ class CatalogPurgeFencingIntegrationTest extends SharedPostgresIntegrationTest {
 	 * The clock the application writes with, so what this test compares against is
 	 * in the same frame as what production stored. {@code LocalDateTime.now()} reads
 	 * the JVM's default zone while the row was written in the configured one, and
-	 * on any machine where the two differ - every CI runner - a fresh lease looked
-	 * hours expired and an expired one looked fresh.
+	 * on any machine where the two differ - every CI runner - a fresh lease would
+	 * look hours expired and an expired one would look fresh.
 	 */
 	@Autowired
 	private Clock clock;

@@ -9,9 +9,8 @@ sai, para que uma conversa antiga que cite `P4` continue apontando para o mesmo 
 se acha em `git log -S"P4." -- docs/evolucao-arquitetura-e-produto.md`, que é onde vive o histórico.
 
 Escrito a partir de uma varredura do código em 2026-07-31, com o produto na versão 5.26, e
-reconciliado com o código a cada entrega que remove um item - a última em 2026-08-07, versão
-8.1.1.198. O critério
-que orienta todas as recomendações é a intenção declarada: **o produto está amadurecendo para ser
+reconciliado com o código a cada entrega que remove um item - a última em 2026-12-14, versão
+10.4.0.246. O critério que orienta todas as recomendações é a intenção declarada: **o produto está amadurecendo para ser
 distribuído**. Isso muda o peso das coisas - o que hoje é "detalhe de ambiente do Jorge" vira
 "primeira impressão de um estranho", e o que hoje é "eu sei que precisa reiniciar" vira suporte.
 
@@ -51,11 +50,11 @@ A diferença entre frio e quente é do cache de páginas do sistema operacional,
 mesmos arquivos. Como o acervo tem centenas de GB, ele nunca está em cache: **produção é sempre
 fria**, e a leitura responde por cerca de 58% do custo.
 
-Isso reposiciona a hipótese que este item carregava antes. Otimizar só o decodificador - JPEG DCT
+Por isso otimizar só o decodificador - JPEG DCT
 scaling e afins - tem **teto de ganho limitado**, porque ataca os ~70 ms da parte quente e não os ~98
 ms de leitura. Mesmo uma decodificação instantânea deixaria a maior parte do custo de pé.
 
-A hipótese que passa a valer é **evitar ler o arquivo inteiro quando já existe representação visual
+A hipótese que vale é **evitar ler o arquivo inteiro quando já existe representação visual
 suficiente dentro dele** - o thumbnail ou preview embutido no EXIF, que é justamente o que uma
 câmera grava para a própria tela.
 
@@ -75,6 +74,7 @@ Uma preview é menor e recomprimida; ela pode ou não preservar as decisões de 
 
 *Entrega:* o tempo de espera da primeira análise de semelhantes, que hoje é a fila mais longa que o
 produto apresenta a quem acabou de instalar.
+
 ### Complexidade alta - meses
 
 **A7. Uma instalação, uma biblioteca.** `WATCH_FOLDER` é um `AppSetting` global único. Trocar de
@@ -130,10 +130,9 @@ P8, P9, A7. Exige a camada de encantamento e multiusuário de verdade. Concorrê
 cartão de memória toda semana. Prioriza A6 (API) e regras de ingestão automáticas. Menor público,
 maior disposição a pagar, e é onde a arquitetura atual já está mais pronta.
 
-Minha leitura: o **Caminho 1** é o que exige menos desvio do que já existe. Os dois gargalos que eram
-comuns aos três já saíram: instalar exigia criar role no PostgreSQL, e depois a versão instalada era
-a versão eterna, o move sobre disco hostil passou a ser testado onde ele realmente falha, e o catálogo
-ficou explorável pela Timeline. Não sobra gargalo comum aos três: daqui em diante a ordem depende
+Minha leitura: o **Caminho 1** é o que exige menos desvio do que já existe. Não há gargalo comum aos
+três - instalar não exige preparar banco, a versão instalada se atualiza, o move sobre disco hostil é
+testado onde ele realmente falha e o catálogo é explorável pela Timeline -, então a ordem depende
 inteiramente do caminho escolhido.
 
 ---
@@ -148,14 +147,14 @@ Ordem por dependência e risco, não por valor isolado:
 
 Dizer não também é sugestão:
 
-- **Reescrever o front-end em SPA.** Thymeleaf + JS incremental está sustentando 18 telas com custo
+- **Reescrever o front-end em SPA.** Thymeleaf + JS incremental sustenta todas as telas com custo
   baixo. Trocar por React resolveria problemas que o projeto ainda não tem e criaria os que ele não
   quer.
-- **Microsserviços.** O monólito modular está bem separado, e o gargalo que se costumava invocar
-  para justificá-los - processamento disputando a JVM das telas - já foi resolvido por fila durável e
-  processo worker, sem rede entre serviços.
-- **Trocar o PostgreSQL.** Ele sustenta o modelo com folga, e o motivo histórico para cogitar a
-  troca - obrigar quem instala a instalar um servidor antes - deixou de existir: a aplicação
-  baixa o servidor, cria o cluster e o desliga no fechamento, sem ninguém saber que ele está ali.
+- **Microsserviços.** O monólito modular está bem separado, e o gargalo que costuma justificá-los -
+  processamento disputando a JVM das telas - é resolvido aqui por fila durável e processo worker, sem
+  rede entre serviços.
+- **Trocar o PostgreSQL.** Ele sustenta o modelo com folga, e quem instala não precisa instalar um
+  servidor antes: a aplicação baixa o servidor, cria o cluster e o desliga no fechamento, sem ninguém
+  saber que ele está ali.
 - **Reconhecimento facial (P10) como próximo passo.** É o único item que envolve dado biométrico e
   modelo de ML embarcado; fazê-lo antes de A7 ou P8 é escolher o mais caro primeiro.

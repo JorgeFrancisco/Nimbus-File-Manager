@@ -119,12 +119,11 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * analysis may not see.
 	 *
 	 * <p>
-	 * There is no candidate cap in it any more, and its removal is what makes every
-	 * previously published photo analysis stop being read: the digest is the
-	 * family's identity, so a result computed over the first 8.000 files lives on
-	 * as its own family rather than being served as an answer about the whole
-	 * library. That is the honest outcome - those results <em>were</em> about 8.000
-	 * files - and it costs one full analysis, once.
+	 * There is no candidate cap in it, because the analysis has none. The digest is
+	 * the family's identity, so a result computed over a capped subset of the
+	 * library lives on as its own family rather than being served as an answer
+	 * about the whole library - that result <em>is</em> about the subset, and only
+	 * a full analysis answers for the whole.
 	 */
 	private String parametersDigest(int minimumSsim) {
 		return new SimilarityParameters().with("minSimilarity", minimumSsim)
@@ -188,17 +187,16 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * Every eligible photo, in catalog order, with nothing cut off the end.
 	 *
 	 * <p>
-	 * There used to be a cap of 8.000 here, and what it did in the end was
-	 * truncate: a library of 119.830 photos was analysed 8.000 at a time, always
-	 * the same 8.000, and 93% of it was never compared with anything. It was
-	 * introduced as a memory guard and the measurements retired that reason - the
-	 * whole library's hashes are 3,7 MB, the samples are read only for the pairs
-	 * that survive the distance filter, and the production path over all of it
-	 * peaked at 469 MB against the worker's 4 GB while taking 33 s.
+	 * No cap applies, because a cap truncates: it analyses the same first files
+	 * every time, and the rest of the library is never compared with anything.
+	 * Memory does not call for one - over a library of 119.830 photos the hashes
+	 * are 3,7 MB, the samples are read only for the pairs that survive the distance
+	 * filter, and the production path over all of it peaked at 469 MB, well within
+	 * the worker's heap, while taking 33 s.
 	 *
 	 * <p>
-	 * The query takes no limit at all any more - neither medium caps, so there is
-	 * nothing to pass and nothing that could be passed by mistake.
+	 * The query takes no limit at all - neither medium caps, so there is nothing to
+	 * pass and nothing that could be passed by mistake.
 	 */
 	private Long[] eligibleIds() {
 		return mediaFingerprintRepository.findEligibleForSimilarity(FingerprintKind.PHOTO_PHASH.name(),
@@ -217,11 +215,11 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * The analysis, and the account of what it was about.
 	 *
 	 * <p>
-	 * The exclusions are applied by the query now, before the cap, so the run works
-	 * on as many files as the cap promises. The in-memory pass over the rows stays:
-	 * it is what derives the canonical composition, and it is a no-op for exclusion
-	 * unless the user hid something between the queueing and the run - in which
-	 * case honouring it late is better than ignoring it.
+	 * The exclusions are applied by the query, so the run works on every eligible
+	 * file it announces. The in-memory pass over the rows stays: it is what derives
+	 * the canonical composition, and it is a no-op for exclusion unless the user
+	 * hid something between the queueing and the run - in which case honouring it
+	 * late is better than ignoring it.
 	 *
 	 * <p>
 	 * It runs in no transaction, for the reason given on the class, and the writer
@@ -377,10 +375,10 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * the same 119.830 photos.
 	 *
 	 * <p>
-	 * The case this exists for is the upgrade that removed the candidate cap:
-	 * 8.000 photos were covered and 111.830 suddenly were not. Letting that fall
-	 * into the incremental path would have cost nearly twice a rebuild to reach
-	 * the answer a rebuild reaches directly.
+	 * The case this exists for is a family whose coverage holds a small part of the
+	 * library - a few thousand photos covered and over a hundred thousand not.
+	 * Letting that fall into the incremental path would cost nearly twice a rebuild
+	 * to reach the answer a rebuild reaches directly.
 	 */
 	private boolean rebuildIsCheaper(int newcomers, int covered) {
 		return newcomers > covered;
@@ -445,9 +443,9 @@ class PhotoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * Comparison first, grouping second - and each pair compared once.
 	 *
 	 * <p>
-	 * The two steps used to be one: the grouping called the scorer from inside its
-	 * own loop, and because every candidate is offered to every cluster it asked
-	 * about most pairs many times over. On the whole library that was 6,37 billion
+	 * Kept as two steps because a grouping that calls the scorer from inside its
+	 * own loop asks about most pairs many times over, since every candidate is
+	 * offered to every cluster. On the whole library that measured 6,37 billion
 	 * calls and 351 seconds, against roughly 24 for the same distances and scores
 	 * computed once. Splitting them changes no verdict - the relations are the same
 	 * relations, and {@code SimilarityRelationGrouperTest} holds the two groupings

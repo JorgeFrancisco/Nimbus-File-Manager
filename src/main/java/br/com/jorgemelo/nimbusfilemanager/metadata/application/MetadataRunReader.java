@@ -30,10 +30,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
  * running, how far it has got, and what the last one found.
  *
  * <p>
- * All three used to be fields of a runner, which answered only while the pass
- * happened in the process being asked. It does not, so all three are read from
- * the most recent row of this type - one query, because "is one running" and
- * "what did the last one say" are the same question asked of the same run at
+ * All three are read from the most recent row of this type, never from fields
+ * of a runner, which would answer only while the pass happens in the process
+ * being asked - and it does not. One query, because "is one running" and "what
+ * did the last one say" are the same question asked of the same run at
  * different moments.
  *
  * <p>

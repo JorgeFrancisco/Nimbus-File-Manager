@@ -14,7 +14,9 @@ import br.com.jorgemelo.nimbusfilemanager.inventory.application.dto.FileSystemCh
 class UsnJournalReaderTest {
 
 	private static final Path ROOT = Path.of("/library").toAbsolutePath();
-	/** What a file reference number is unique within; the next volume reuses them. */
+	/**
+	 * What a file reference number is unique within; the next volume reuses them.
+	 */
 	private static final String VOLUME = "volume-under-test";
 	private static final long SUB_A = 10L;
 	private static final int BUFFER = 65_536;

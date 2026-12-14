@@ -54,8 +54,8 @@ class FingerprintBacklogEngine {
 	 * For a producer that groups, how many rounds of groups one fetch hands every
 	 * worker. The pool idles only at the end of a fetch, while its last groups
 	 * finish and before the next fetch arrives, so the more rounds a fetch holds
-	 * the smaller that idle share - and since every group is written as soon as
-	 * it is done, a larger fetch no longer costs anything a stop could throw away.
+	 * the smaller that idle share - and since every group is written as soon as it
+	 * is done, a larger fetch costs nothing a stop could throw away.
 	 */
 	private static final int GROUP_ROUNDS_PER_FETCH = 16;
 	/**
@@ -189,12 +189,11 @@ class FingerprintBacklogEngine {
 	 * replace.
 	 *
 	 * <p>
-	 * The fingerprints stay exactly where they are. Every eligible file of the
-	 * kind gets a task, and each one is replaced later by its own short
-	 * transaction, so the answer the library gives never passes through empty:
-	 * before this, re-opening the work meant deleting the data, and a run
-	 * interrupted after that left the whole algorithm missing until something
-	 * recomputed it.
+	 * The fingerprints stay exactly where they are. Every eligible file of the kind
+	 * gets a task, and each one is replaced later by its own short transaction, so
+	 * the answer the library gives never passes through empty: re-opening the work
+	 * by deleting the data would leave the whole algorithm missing, after an
+	 * interrupted run, until something recomputed it.
 	 *
 	 * <p>
 	 * The attempt budget is restored rather than the failures being erased. What
@@ -259,17 +258,17 @@ class FingerprintBacklogEngine {
 	 * Rows are fetched in large batches, because that query is cheap, and written
 	 * in small ones, because that write is the only thing standing between minutes
 	 * of ffmpeg and losing it: whatever a run computed but had not yet stored dies
-	 * with the process. A restart used to throw away up to a whole batch - one run
-	 * hashed for thirty-nine minutes and left nothing behind. A write is
-	 * {@code PERSIST_SIZE} items whatever the producer, and what a kill can still
-	 * throw away is whatever was computed before the write it belonged to.
+	 * with the process. Written a whole batch at a time, a restart would throw away
+	 * up to a whole batch - a run can hash for tens of minutes and leave nothing
+	 * behind. A write is {@code PERSIST_SIZE} items whatever the producer, and what
+	 * a kill can still throw away is whatever was computed before the write it
+	 * belonged to.
 	 *
 	 * <p>
-	 * A producer that groups writes each group the moment it is done, from the
-	 * pool thread that computed it. It used to wait for the whole fetch instead,
-	 * and the measured cost of that wait was most of the run: every worker but the
-	 * one on the slowest group sat idle at the end of every fetch, and the fetch
-	 * was too small to keep more than a handful of them busy to begin with.
+	 * A producer that groups writes each group the moment it is done, from the pool
+	 * thread that computed it. Waiting for the whole fetch instead costs most of
+	 * the run, as measured: every worker but the one on the slowest group sits idle
+	 * at the end of every fetch.
 	 */
 	public <P, R> DrainResult drain(FingerprintProducer<P, R> producer, BooleanSupplier stop,
 			ProgressListener progress, ExecutionOwnership ownership, ExecutionMetricsContext metricsContext) {
@@ -354,12 +353,12 @@ class FingerprintBacklogEngine {
 	 *
 	 * <p>
 	 * A producer answers for each item through its outcomes, failures included, so
-	 * a group that throws instead has answered for none of them. The photo
-	 * producer does that only when its thread is interrupted - the run being shut
-	 * down, not anything wrong with the photos - and the group is then left
-	 * pending, like one the stop reached before it started, rather than spending
-	 * an attempt of every photo in it. A failed write is not a failed photo: it is
-	 * raised out of the drain, as it was when the writes ran on this thread.
+	 * a group that throws instead has answered for none of them. The photo producer
+	 * does that only when its thread is interrupted - the run being shut down, not
+	 * anything wrong with the photos - and the group is then left pending, like one
+	 * the stop reached before it started, rather than spending an attempt of every
+	 * photo in it. A failed write is not a failed photo: it is raised out of the
+	 * drain, just as it would be if the write ran on this thread.
 	 */
 	private <P, R> void writeEachGroupAsItIsDone(GroupedFingerprintProducer<P, R> producer, List<P> batch,
 			BooleanSupplier halt, ExecutionOwnership ownership, ProcessingMetrics metrics, DrainTally tally) {

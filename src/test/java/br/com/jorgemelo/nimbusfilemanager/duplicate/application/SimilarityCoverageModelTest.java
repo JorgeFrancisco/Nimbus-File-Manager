@@ -74,7 +74,9 @@ class SimilarityCoverageModelTest {
 		assertThat(rebuildOver(Set.of(0, 1))).as("while a rebuild finds them at once").hasSize(1);
 	}
 
-	/** 1. A covered, B new: the pair is evaluated and the answer matches a rebuild. */
+	/**
+	 * 1. A covered, B new: the pair is evaluated and the answer matches a rebuild.
+	 */
 	@Test
 	void aCoveredFileAndANewOne() {
 		similar(0, 1);

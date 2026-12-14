@@ -33,11 +33,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.propertie
  * memory and behaving the way the database behaves.
  *
  * <p>
- * The sibling of {@link PhotoSimilarityLibrary}, and deliberately not a copy of it:
- * the two relation tables are the same tables with the same semantics, so both
- * harnesses drive the same {@link RelationStore}. What is here is only what a
- * video query answers differently - frames per video rather than one hash and
- * one sample, and the duration and display size the cheap gates read.
+ * The sibling of {@link PhotoSimilarityLibrary}, and deliberately not a copy of
+ * it: the two relation tables are the same tables with the same semantics, so
+ * both harnesses drive the same {@link RelationStore}. What is here is only
+ * what a video query answers differently - frames per video rather than one
+ * hash and one sample, and the duration and display size the cheap gates read.
  *
  * <p>
  * It exists so that a rebuild and a sequence of arrivals run through the
@@ -100,7 +100,10 @@ final class VideoSimilarityLibrary {
 		return store.writer();
 	}
 
-	/** A video of the default duration and shape, eligible from the moment it exists. */
+	/**
+	 * A video of the default duration and shape, eligible from the moment it
+	 * exists.
+	 */
 	void video(long catalogFileId, int... frames) {
 		video(catalogFileId, DEFAULT_DURATION_SECONDS, DEFAULT_WIDTH, DEFAULT_HEIGHT, frames);
 	}

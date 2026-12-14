@@ -36,25 +36,25 @@ class DuplicatesTemplateTest {
 
 		assertThat(html).contains("id=\"duplicatesInventoryProgress\"").contains("id=\"fingerprintProgressRegion\"")
 				.contains("id=\"similarityProgressRegion\"")
-				// The two panels that carried no changing data of their own now watch the
-				// activity poll the app shell already runs, instead of asking the server to
-				// render this entire screen every few seconds. On a large library that render
-				// costs seconds, and the cycles stacked: a real navigation showed the document
-				// at 16,95 s beside a second, automatic request for the same URL at 15,42 s.
+				// The two panels that carry no changing data of their own watch the activity
+				// poll the app shell already runs, instead of asking the server to render this
+				// entire screen every few seconds. On a large library that render costs
+				// seconds, and the cycles stack.
 				.contains("data-activity-watch=\"INVENTORY\" data-activity-on-idle=\"hide\"")
 				// Each tab watches its own family, named by the controller: a video analysis
 				// finishing says nothing about the photo one.
 				.contains("data-activity-watch=${analysisExecutionType}")
 				// The backlog is catalog state rather than one execution's progress, so it has
 				// an endpoint of its own instead of a place in the activity snapshot - and,
-				// like the others, no longer asks for this whole page to learn four numbers.
+				// like the others, does not ask for this whole page to learn four numbers.
 				.contains("data-backlog-url=${backlogUrl}")
 				// Nothing on this screen refreshes itself by re-rendering the screen.
 				.doesNotContain("data-refresh-ms")
 				.doesNotContain("window.location.reload()").contains("fingerprint-failures-open")
 				.contains("id=\"fingerprintFailuresDialog\"").contains("id=\"fingerprintFailuresRows\"")
 				// The dialog is shared by the tabs, so the list it loads is rendered into it.
-				// Hard-coding the photo endpoint in the script made the Videos tab show photos.
+				// Hard-coding the photo endpoint in the script would make the Videos tab show
+				// photos.
 				.contains("data-failures-url=${failuresUrl}");
 		assertThat(javascript).contains("failuresDialog.dataset.failuresUrl").contains("let failuresLoaded = false")
 				// A deletion updates the current page in place (rows/groups removed
@@ -98,14 +98,14 @@ class DuplicatesTemplateTest {
 
 		// One poll feeds every reader on the page: no second timer, and no second
 		// request for the same state.
-		// The backlog poll repeats the guarantees the shared one already had.
+		// The backlog poll keeps the same guarantees as the shared one.
 		assertThat(javascript).contains("if (polling) {").contains("document.hidden ? HIDDEN_MILLIS : wait")
 				.contains("panel.dataset.backlogUrl");
 
 		assertThat(activity).contains("nimbus-file-manager:activity").contains("fetch(\"/api/execution-activity\")")
-				// The guarantees the shared poll already had, and must keep now that other
-				// panels depend on it: one request in flight at a time, and a slower cadence
-				// while nobody is looking.
+				// The guarantees the shared poll must keep, since other panels depend on it:
+				// one request in flight at a time, and a slower cadence while nobody is
+				// looking.
 				.contains("if (polling) {").contains("document.hidden ? HIDDEN_MILLIS : wait");
 	}
 
@@ -122,8 +122,8 @@ class DuplicatesTemplateTest {
 		String css = Files.readString(Path.of("src/main/resources/static/css/pages/duplicates.css"));
 
 		// The view-switch buttons are 38px tall; without these rules the page-size
-		// select and the "Tipo" filter had no explicit height and rode higher, breaking
-		// the toolbar's vertical line.
+		// select and the "Tipo" filter have no explicit height and ride higher,
+		// breaking the toolbar's vertical line.
 		assertThat(css).contains("align-items: center;", ".explorer-size select {",
 				".duplicates-type-filter > summary {", "height: 38px;");
 	}
@@ -152,7 +152,7 @@ class DuplicatesTemplateTest {
 				"selection.deselected.add(id)", "groupToggle.checked = false", "previewList.replaceChildren()");
 
 		// Every stored id leaves the selection, not only the ones on the page open:
-		// marks made on other pages used to stay counted after the click.
+		// otherwise marks made on other pages would stay counted after the click.
 		// And the ids no page shows are checked with the server on every load, so a
 		// file that left the library through any screen stops being counted.
 		assertThat(javascript).contains("fetch('/app/duplicates/selection/current'",
@@ -299,9 +299,8 @@ class DuplicatesTemplateTest {
 
 	/**
 	 * The highlight has to hold its contrast in both themes, which means colours
-	 * that come from the theme rather than from the stylesheet - the mistake the
-	 * step progress bar made when it was pinned to one accent and vanished into the
-	 * background of the light theme.
+	 * that come from the theme rather than from the stylesheet - a colour pinned to
+	 * one accent can vanish into the background of the light theme.
 	 */
 	@Test
 	void theOtherFingerprintHighlightTakesItsColoursFromTheTheme() throws Exception {

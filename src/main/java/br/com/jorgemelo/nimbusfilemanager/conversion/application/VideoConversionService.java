@@ -122,8 +122,8 @@ public class VideoConversionService extends LocalizedComponent {
 			Optional<Path> configured = conversionCommitService.quarantineRoot();
 
 			if (configured.isEmpty()) {
-				// Ending the execution is the point: returning quietly left it running at
-				// zero of everything until its lease ran out, and nobody was told why.
+				// Ending the execution is the point: returning quietly would leave it running
+				// at zero of everything until its lease runs out, with nobody told why.
 				executionProgressService.fail(ownership, ConversionMessages.quarantineNotConfigured());
 
 				return ConversionResult.refused(message("backend.conversion.quarantineNotConfigured"));
@@ -141,8 +141,8 @@ public class VideoConversionService extends LocalizedComponent {
 		// has no way to see it - being told "busy" for that reads as a broken button.
 		// Still busy after the wait, the refusal goes up to the dispatcher, which puts
 		// the batch back on the queue to be taken again once the paths are free.
-		// Answering it here left the execution running at zero until its lease ran
-		// out, converting nothing and telling nobody.
+		// Answering it here would leave the execution running at zero until its lease
+		// runs out, converting nothing and telling nobody.
 		try (var _ = operationLockService.acquireWithin(ConversionConstants.LOCK_WAIT, ExecutionType.CONVERSION,
 				lockedPaths(files, quarantineRoot))) {
 			return convertLocked(publicIds, files, effective, quarantineRoot, execution, ownership);

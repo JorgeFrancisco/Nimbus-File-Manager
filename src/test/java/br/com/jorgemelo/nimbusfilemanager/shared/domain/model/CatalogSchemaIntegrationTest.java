@@ -16,13 +16,11 @@ import org.springframework.jdbc.datasource.TransactionAwareDataSourceProxy;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 
 /**
- * The structure the catalog now rests on, proved against a real PostgreSQL.
+ * The structure the catalog rests on, proved against a real PostgreSQL.
  *
  * <p>
- * Written against JDBC rather than the entities on purpose. This slice removes
- * {@code file_key} and {@code file_name} from {@code catalog_file}, which the
- * mapped classes still declare; the schema has to be provable on its own while
- * the Java side is migrated in the slice that follows.
+ * Written against JDBC rather than the entities on purpose: the schema has to
+ * be provable on its own, whatever the mapped classes declare.
  *
  * <p>
  * What it guards is what a reader cannot see by looking at the DDL: that the

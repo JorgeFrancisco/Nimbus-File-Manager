@@ -69,7 +69,7 @@ class ExplorerPropertiesServiceTest {
 	 * The component under test resolves through LocaleContextHolder, so without
 	 * pinning the language these assertions would compare pt-BR text against
 	 * whatever the machine defaults to - green here and red on an English CI
-	 * runner, which is exactly what happened.
+	 * runner.
 	 */
 	@BeforeEach
 	void useThePortugueseBundle() {

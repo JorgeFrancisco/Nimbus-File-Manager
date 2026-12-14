@@ -22,9 +22,9 @@ package br.com.jorgemelo.nimbusfilemanager.execution.application;
  * the point rather than a convenience. <strong>Being the current taking</strong>
  * is what entitles a caller to write about the row; <strong>holding the path
  * locks</strong> is what entitles it to touch the user's files. They fail
- * independently, and one method answering both meant every caller got the
- * stricter answer whether or not it needed it - which is how an execution that
- * lost its lock session ended up unable to record that it had stopped.
+ * independently, and one method answering both would give every caller the
+ * stricter answer whether or not it needed it - leaving an execution that lost
+ * its lock session unable to record that it had stopped.
  *
  * <p>
  * Two threads reach the lock half: the one doing the work, at its checkpoints,
@@ -163,8 +163,8 @@ public final class ExecutionOwnership implements AutoCloseable {
 	 * so. That answer is safe only because nothing asks this question on its own:
 	 * {@link #mayGoOnWorking()} asks it beside the taking, so a type with no path
 	 * lock is still held to being the current taking rather than waved through -
-	 * which is what "no lock, so yes" used to do to exactly the types that have no
-	 * other exclusion.
+	 * which is what a bare "no lock, so yes" would do to exactly the types that
+	 * have no other exclusion.
 	 */
 	synchronized boolean stillHoldsOperationLock() {
 		return lock == null || operationLockService.stillHolds(lock);

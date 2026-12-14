@@ -35,13 +35,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 
 /**
- * What this class is left with once the placement is not its to write.
+ * What this class does, given that the placement is not its to write.
  *
  * <p>
- * Where it used to move both rows itself, it now states the change and lets the
- * write door apply it - so what is worth checking here is that it states the
- * right one, and that the extension, which a rename can change and which is not
- * part of where the file is, still follows the new name.
+ * It does not move both rows itself; it states the change and lets the write
+ * door apply it - so what is worth checking here is that it states the right
+ * one, and that the extension, which a rename can change and which is not part
+ * of where the file is, still follows the new name.
  */
 class ExplorerRenamePersistenceTest {
 

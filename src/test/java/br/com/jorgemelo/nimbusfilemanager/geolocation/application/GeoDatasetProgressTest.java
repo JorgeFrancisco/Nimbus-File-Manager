@@ -21,7 +21,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionPhase;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStepType;
 
 /**
- * The pipeline's reports, now that they land on a row instead of in a field.
+ * The pipeline's reports, which land on a row rather than in a field.
  *
  * <p>
  * What has to be true is that nothing here is the answer to anything: it writes,
@@ -107,10 +107,10 @@ class GeoDatasetProgressTest {
 	}
 
 	/**
-	 * The count of finished stages goes into the counter the first bar divides, and
-	 * that is the whole correction. It used to write the <em>total</em> there and
-	 * the count beside it, so the bar read a hundred per cent the moment the first
-	 * level finished importing, with six stages still to run.
+	 * The count of finished stages goes into the counter the first bar divides.
+	 * Writing the <em>total</em> there and the count beside it would make the bar
+	 * read a hundred per cent the moment the first level finishes importing, with
+	 * six stages still to run.
 	 */
 	@Test
 	void eachFinishedStageAdvancesTheCounterTheGlobalBarDivides() {

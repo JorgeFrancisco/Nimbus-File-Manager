@@ -30,11 +30,11 @@ import lombok.extern.slf4j.Slf4j;
  * An idle loop waits on the notification channel instead of sleeping through
  * its whole interval, and that is the only thing the signal does: it shortens a
  * wait. It never says which execution to run, and it is never required - when
- * nothing signals, the wait ends on its own and the loop asks the queue exactly
- * as it always did. That is why the interval is still measured in seconds
- * rather than being pushed up now that something faster exists: it is the net,
- * and a net that is only tested when the fast path fails should not be made
- * thinner on the strength of the fast path working.
+ * nothing signals, the wait ends on its own and the loop asks the queue anyway.
+ * That is why the interval is measured in seconds rather than pushed up on the
+ * strength of the signal: it is the net, and a net that is only tested when the
+ * fast path fails should not be made thinner on the strength of the fast path
+ * working.
  */
 @Slf4j
 @Component

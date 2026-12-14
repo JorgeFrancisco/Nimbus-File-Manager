@@ -4,13 +4,12 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto;
  * Which files an analysis was actually about.
  *
  * <p>
- * Two counts rather than one, because they are different questions and the
- * product answered only the first for years. {@code eligibleCount} is how many
- * files satisfied every functional rule - fingerprinted, active, not excluded by
- * the user - and {@code analyzedCount} is how many of those the candidate cap
- * let through. When the second is smaller, the result is true about a subset and
- * the screen has to be able to say so instead of implying the library was
- * covered (V28).
+ * Two counts rather than one, because they are different questions.
+ * {@code eligibleCount} is how many files satisfied every functional rule -
+ * fingerprinted, active, not excluded by the user - and {@code analyzedCount} is
+ * how many of those entered the analysis. When the second is smaller, the result
+ * is true about a subset and the screen has to be able to say so instead of
+ * implying the library was covered.
  *
  * @param digest identifies the analysed subset exactly: the ids that entered the
  * algorithm and the folder each was in, so swapping one file for another, or

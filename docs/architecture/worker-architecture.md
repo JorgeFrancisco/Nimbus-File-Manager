@@ -22,15 +22,19 @@ O produto roda em duas JVMs, cujos papéis são Spring profiles.
 | Reivindica e executa trabalho | não | sim |
 | Instala atualização da aplicação | sim | não |
 
-A App **inicia e supervisiona** o processo do Worker: se ele cai, ela sobe outro, com backoff
-crescente. O Worker herda o runtime Java e o jar da própria instalação, com heap configurado à parte
-- é o ganho da separação, a interface não disputa memória com o trabalho.
+A App **inicia e supervisiona** o processo do Worker (`WorkerSupervisor`): um Worker que trabalhou
+por um tempo e caiu é substituído na hora; um que cai logo ao subir conta como falha de partida, e
+cada nova tentativa espera mais que a anterior. O Worker herda o runtime Java e o jar da própria
+instalação, com heap configurado à parte - é o ganho da separação, a interface não disputa memória
+com o trabalho.
 
 **A supervisão desiste.** Depois de um número de falhas consecutivas de partida definido em
 `WorkerRestartPolicy`, a App para de tentar e registra um ERROR dizendo que o trabalho de fundo não
 vai rodar até alguém reiniciar. É deliberado - o que estiver errado a essa altura não se conserta com
-mais uma JVM -, e é o único estado em que o produto fica sem Worker sem que nada na tela diga isso. O
-sintoma que o usuário percebe é execução parada em `PENDING`.
+mais uma JVM. A ausência de Worker é um fato consultável: cada Worker grava um heartbeat, e
+`WorkerAvailability` (exposto em `/api/worker`) responde se há algum vivo. Quem decide o que dizer
+com isso é cada tela - os comandos da tela de arquivos avisam que o pedido aguarda um Worker; nas
+demais, o sintoma é execução parada em `PENDING`.
 
 Existe ainda o profile `app-worker-combined`, que ativa os dois papéis numa JVM só. É para
 desenvolvimento: o Eclipse tem uma launch configuration versionada com ele.
@@ -77,23 +81,22 @@ execução**, porque tomá-la escreveria `RUNNING` uma segunda vez para a mesma 
 Um `dedup_key` nulo opta por não ser deduplicado: é como uma conversão, um undo ou uma exclusão de
 duplicados aceitam pedidos repetidos.
 
-**`enqueueOrExisting` pergunta antes de inserir, e a recusa do banco continua sendo a autoridade.**
-São dois casos diferentes:
-
-- **o que não é corrida** - a linha já está na fila, commitada muito antes de alguém pedir de novo.
-  É assim que todo boot se parece depois de a recuperação devolver o pedido anterior. Ela é
-  encontrada e devolvida, e nenhum INSERT é tentado;
-- **a corrida de verdade** - dois pedintes não encontram nada e ambos inserem. O índice recusa um
-  deles, `enqueueOrExisting` devolve o que ficou, e se aquela linha terminar entre a recusa e a busca
-  ele **pede uma vez mais** em vez de falhar por um motivo que deixou de existir.
+**A admissão pergunta antes de inserir, e a recusa do banco continua sendo a autoridade.**
+`ExecutionEnqueueService` toma, na transação de quem pede, um advisory lock por identidade
+(`execution_type`, `dedup_key`), e só então procura um equivalente e insere. Dois pedidos idênticos
+simultâneos não correm: o segundo espera o primeiro commitar e o encontra. É também o caso comum,
+que nem é corrida - no boot a App pede os backlogs de impressão digital e a recuperação costuma ter
+acabado de devolver o pedido anterior à fila; ele é encontrado, e nenhum INSERT é tentado.
 
 A pergunta é só sobre o que está **esperando**: uma execução em andamento não proíbe sucessora, e
 respondê-la com a que roda transformaria 1 + 1 em 1 + 0 sem nada falhar.
 
-Na corrida, a camada de persistência registra a violação em nível de erro antes de qualquer código
-classificá-la - **esse ERROR é ruído conhecido**, e o porquê de não ser eliminado está em
-`ExecutionEnqueueService`. Uma violação de **outra** constraint não é tratada como duplicata: o nome
-da constraint é conferido, e o que não for índice de deduplicação sobe.
+Os índices únicos seguem sendo quem define a equivalência, e a recusa deles continua tratada para
+qualquer caminho que os alcance sem ter tomado o lock. Quando isso acontece, a camada de
+persistência registra a violação em nível de erro antes de qualquer código classificá-la - o porquê
+de não ser eliminado está em `ExecutionEnqueueService`. Uma violação de **outra** constraint não é
+tratada como duplicata: o nome da constraint é conferido, e o que não for índice de deduplicação
+sobe.
 
 **Payload versionado.** Um handler que encontra um `schemaVersion` que não é o seu **falha alto** em
 vez de ler o payload pela metade.
@@ -121,10 +124,25 @@ não tem requisição atrás de si e, portanto, não tem idioma.
      │                                │◄───────────────────────────┤  status final + mensagem
 ```
 
-Quem escreve o pedido são os *launchers*, por `ExecutionEnqueueService` - `enqueueOrExisting` quando
-o tipo tem `dedup_key` e um segundo pedido idêntico deve receber o primeiro, `enqueue` quando não tem
-e cada pedido é um trabalho próprio. Quem executa são os *handlers* (`ExecutionJobHandler`), um por
-tipo. Um agendador ou o watcher de pasta também apenas enfileiram.
+Quem escreve o pedido são os *launchers*, por `ExecutionEnqueueService`. As políticas de admissão
+diferem só em quais status já representam o pedido:
+
+- `enqueueOrExisting` - quem tem alguém olhando a tela: um segundo pedido idêntico recebe o que já
+  espera, e se aquela linha terminar entre a recusa e a busca o pedido é feito **uma vez mais** em
+  vez de falhar por um motivo que deixou de existir;
+- `enqueue` / `enqueueAll` - cede a um equivalente que espera (vazio como resposta); `enqueueAll`
+  admite numa chamada só todos os pedidos de uma transação, com os locks tomados em ordem, para que
+  duas transações não se travem;
+- `enqueueUnlessAlreadyActive` - para quem se repete sozinho, o timer de reconciliação: um
+  equivalente **em execução** também já representa o pedido, porque o próximo tique vem de qualquer
+  jeito e uma sucessora sempre esperando impediria a fila de esvaziar.
+
+Quem executa são os *handlers* (`ExecutionJobHandler`), um por tipo. Agendadores e o watcher de
+pasta também apenas enfileiram trabalho.
+
+O INSERT emite, na mesma transação, um `pg_notify` (`ExecutionQueueNotifier`) que acorda os loops de
+claim do Worker. O sinal só acelera: perdido, os loops consultam a fila de qualquer forma ao fim da
+espera.
 
 **Um pedido que não pode nomear o recurso de que precisa é recusado no launcher**, com a mensagem
 localizada, em vez de virar uma linha que o Worker teria de reprovar: é o que acontece quando se pede
@@ -144,8 +162,9 @@ não enfileira nada - ninguém está olhando um timer.
 | `QUARANTINE_RESTORE`, `QUARANTINE_PURGE`, `QUARANTINE_CLEANUP` | `Quarantine*JobHandler` |
 | `CATALOG_PURGE` | `CatalogPurgeJobHandler` |
 | `SIMILARITY_PHOTO`, `SIMILARITY_VIDEO` | `PhotoSimilarityJobHandler`, `VideoSimilarityJobHandler` |
-| `FINGERPRINT_PHOTO`, `FINGERPRINT_VIDEO` | `PhotoFingerprintJobHandler`, `VideoFingerprintJobHandler` |
+| `FINGERPRINT_PHOTO`, `FINGERPRINT_VIDEO` | `PhotoFingerprintJobHandler`, `VideoFingerprintJobHandler` (base comum `FingerprintBacklogJobHandler`) |
 | `METADATA_REBUILD` | `MetadataRebuildJobHandler` |
+| `CONTENT_VERIFICATION` | `ContentVerificationJobHandler` |
 | `LOCATION_REBUILD`, `GEO_DATASET_UPDATE` | `LocationRebuildJobHandler`, `GeoDatasetJobHandler` |
 | `LIBRARY_SWITCH` | `LibrarySwitchJobHandler` |
 
@@ -156,6 +175,11 @@ não enfileira nada - ninguém está olhando um timer.
 **`RUNNING` nasce só do claim.** O `UPDATE ... FOR UPDATE SKIP LOCKED` que muda o status escreve
 `claimed_by`, `claimed_at` e `lease_until` na mesma instrução. Não há outro caminho para `RUNNING`.
 
+O claim também decide admissão entre tipos: as duas impressões digitais (`FINGERPRINT_PHOTO`,
+`FINGERPRINT_VIDEO`) não rodam lado a lado, porque disputam a máquina inteira, e a de fotos tem
+precedência - um `FINGERPRINT_VIDEO` não é tomado enquanto houver um de fotos admissível. Nada é
+cancelado por isso; o que já roda termina.
+
 **O lease é a autoridade de posse e de vivacidade, entre processos.** Uma execução está viva porque
 seu lease está no futuro; está abandonada porque o dono parou de renovar. Nenhum processo precisa
 conhecer nada que outro guarde em memória - e nada em memória decide ciclo de vida.
@@ -164,14 +188,19 @@ conhecer nada que outro guarde em memória - e nada em memória decide ciclo de 
 processamento: um job renovado corretamente dura horas. O `UPDATE` de renovação é condicionado ao
 dono, então um segundo Worker não estende um lease que não tem.
 
-**Uma política de recuperação**, executada por qualquer processo ao subir (`ExecutionReclaim`). Para
-cada lease vencido:
+**Uma política de recuperação** (`ExecutionReclaim`), executada pelos dois papéis ao subir (a App em
+`StartupExecutionRecoveryListener`, o Worker em `WorkerConfig`) e, pelo Worker, também
+periodicamente enquanto ele roda (`ExecutionReclaimScheduler`, numa thread própria, no intervalo de
+renovação do lease). Só na partida não bastaria: um Worker que morre com lease ainda válido é
+substituído antes de o lease vencer, o substituto não encontra nada vencido, e ninguém olharia de
+novo. Rodar a política mais de uma vez é seguro, porque cada escrita é condicional ao estado lido.
+Para cada lease vencido:
 
 | Situação | O que acontece |
 | --- | --- |
-| Handler declara `resumable()` | volta para a fila |
-| Não retomável | fechada como interrompida, e um `RECONCILE` é enfileirado para as pastas que ela tocava |
-| Tentativas esgotadas | encerrada em erro, definitivamente |
+| Tentativas esgotadas | encerrada em `ERROR`, definitivamente |
+| Handler declara `resumable()` | volta para a fila - ou, se um pedido idêntico já espera, é encerrada como `REJECTED` (substituída) |
+| Não retomável | fechada como `INTERRUPTED`, e um `RECONCILE` é enfileirado para as pastas que ela tocava |
 
 **A ordem dos passos é a arquitetura, não um detalhe:**
 
@@ -204,9 +233,13 @@ Um `PENDING` não é trabalho abandonado - nunca foi reivindicado, não tem leas
 
 ## 4. Concorrência sobre arquivos
 
-**Fronteira de mutação.** Mudar arquivos do usuário ou o catálogo da coleção passa por ports
-(`LibraryFileMutations`, `CatalogMutations`). Quem os detém é trabalho do Worker alcançável a partir
-de um handler - nada mais, sem exceções.
+**Fronteira de mutação.** Mudar arquivos do usuário ou o catálogo da coleção como um todo passa por
+ports (`LibraryFileMutations`, `CatalogCollectionMutations`). Quem os detém é trabalho do Worker
+alcançável a partir de um handler - nada mais, sem exceções.
+
+Convergir o catálogo para o que o sistema operacional já fez (uma pasta renomeada fora do Nimbus) é
+outra autoridade e tem port próprio, `CatalogConvergenceMutations`: é ele que o watcher da App pode
+deter, sem alcançar os dois anteriores.
 
 **Exclusão por caminho.** Uma execução cujo trabalho é uma pasta declara onde trabalha, e o
 dispatcher toma advisory locks do PostgreSQL sobre a cadeia de prefixos canônicos desses caminhos.
@@ -216,8 +249,8 @@ Ancestrais são tomados em modo compartilhado:
 - árvores irmãs independentes **não** se bloqueiam por compartilharem um ancestral.
 
 **Nem toda execução tem caminho.** Trabalho definido por uma *consulta*, e não por uma pasta, declara
-isso em `ExecutionJobHandler.requiresPathLock()`. Hoje são cinco tipos, e cada um pelo mesmo motivo -
-o que eles percorrem é o resultado de uma pergunta ao banco, não uma árvore:
+isso em `ExecutionJobHandler.requiresPathLock()`. São os tipos abaixo, todos pelo mesmo motivo - o
+que eles percorrem é o resultado de uma pergunta ao banco, não uma árvore:
 
 | Tipo | O que ele percorre |
 | --- | --- |
@@ -242,8 +275,8 @@ intacto e roda quando a primeira soltar. Só contenção de caminho é isenta de
 qualquer outra falha entre o claim e a contagem consome uma, para que nada possa ser retomado sem
 limite (§3).
 
-**Não existe janela de manutenção global.** Dois workloads passam a se excluir simplesmente
-declarando o mesmo caminho - é assim que o rebuild de localização e a atualização da base geográfica
+**Não existe janela de manutenção global.** Dois workloads se excluem simplesmente declarando o
+mesmo caminho - é assim que o rebuild de localização e a atualização da base geográfica
 se excluem, sem que nenhum saiba que o outro existe.
 
 Todo movimento de arquivo do usuário passa por `SecureFileMove`: baseline SHA-256, verificação byte a
@@ -282,7 +315,8 @@ não existe, isso é dito em vez de contornado.
 | --- | --- |
 | `SIMILARITY_PHOTO`, `SIMILARITY_VIDEO` | cooperativo: na entrada, uma vez por candidato durante a clusterização, e imediatamente antes de escrever o agrupamento |
 | `GEO_DATASET_UPDATE` | apenas antes de a aquisição começar |
-| Demais tipos que percorrem itens | nos pontos que cada um já usa para reportar progresso |
+| Demais tipos que percorrem itens | nos pontos que cada um já usa para reportar progresso, antes de tocar o próximo item (`ExecutionStopReason`) |
+| `EXPLORER_DELETE`, `EXPLORER_QUARANTINE` | não canceláveis - o motivo está em `ExplorerDeletionService` |
 
 **Semelhança** para em qualquer momento até a publicação porque tudo antes dela é cálculo: o
 agrupamento só é escrito depois de a análise retornar, e a resposta vigente só é aposentada pela
@@ -296,8 +330,9 @@ seguro ali, e inventar um trocaria um cancelamento por uma base inconsistente. M
 meio continua coberta pelo mesmo protocolo, que é por que o tipo é retomável (§3).
 
 **Cancelar termina em `CANCELLED`, nunca em `ERROR`.** Quem apertou um botão não causou uma falha, e
-o histórico precisa distinguir as duas coisas - inclusive de `INTERRUPTED`, que é interrupção
-administrativa.
+o histórico precisa distinguir as duas coisas - inclusive de `INTERRUPTED`, que é a parada sem pedido
+de ninguém: posse perdida no meio do trabalho, ou execução não retomável recuperada de um Worker que
+morreu (§3).
 
 > **ADR:** [0007 - Resultados derivados duráveis](../adr/0007-resultados-derivados-duraveis.md)
 
@@ -329,9 +364,9 @@ Estas propriedades não são convenção: são teste, e quebram o build.
 | `HeavyWorkloadArchitectureTest` | um `@Async` fora dos três; uma tela alcançar um serviço pesado; um agendador executar em vez de enfileirar |
 | `ExecutionLivenessIntegrationTest` | vivacidade deixar de ser respondida pelo lease entre conexões distintas |
 | `ExecutionQueueIntegrationTest` | o claim concorrente, a deduplicação e os `UPDATE` condicionais regredirem |
-| `ExecutionQueueDedupIntegrationTest` | o claim voltar a tomar um pedido que espera enquanto o idêntico roda - o que o índice recusa e o loop repetiria |
-| `ExecutionEnqueueRaceIntegrationTest` | dois pedidos idênticos simultâneos, em transações reais, deixarem de virar uma execução só que ambos recebem |
-| `FingerprintBacklogEndToEndIntegrationTest` | um tipo voltar a ter teste, histórico e build verde sem nunca ter atravessado o dispatcher |
+| `ExecutionQueueDedupIntegrationTest` | o claim tomar um pedido que espera enquanto o idêntico roda - o que o índice recusa e o loop repetiria |
+| `ExecutionEnqueueRaceIntegrationTest` | dois pedidos idênticos simultâneos, em transações reais, deixarem de virar uma execução só que ambos recebem; as políticas de admissão (1 + 1, pedido periódico) divergirem |
+| `FingerprintBacklogEndToEndIntegrationTest` | um tipo ter teste, histórico e build verde sem nunca ter atravessado o dispatcher |
 | `SimilarityCancellationIntegrationTest` | um cancelamento publicar resultado parcial, aposentar a resposta vigente ou terminar como erro |
 | `EligibilityAnnouncementArchitectureTest` | uma terceira classe construir `EligibilityChanged`; um segundo consumidor do evento; uma classe chamada uma vez por arquivo deter o anunciador e pedir um reagrupamento por item |
 | `OperationLockServiceIntegrationTest`, `OwnershipLossIntegrationTest` | os advisory locks e a reconfirmação de posse regredirem |
@@ -365,8 +400,8 @@ migrations e o próprio heap.
 O supervisor descobre esse launcher por **existência de arquivo**: a raiz da imagem é o pai de
 `java.home`, e o Worker está lá ou não está. Fora de uma instalação - IDE, suíte - não está, e
 o caminho de desenvolvimento continua sendo `java -cp`. Não se pergunta de onde a classe foi
-carregada: dentro do jar empacotado essa pergunta devolve uma URI de arquivo aninhado, e a
-tentativa de tratá-la como caminho derrubava a aplicação instalada antes de qualquer tela.
+carregada: dentro do jar empacotado essa pergunta devolve uma URI de arquivo aninhado, e tratá-la
+como caminho derruba a aplicação instalada antes de qualquer tela.
 
 Duas coisas atravessam por argumento, e só duas. O **workspace efetivo** vai da App para o
 Worker em todo start e todo restart, porque nem environment nem system property sobrevivem à
@@ -386,8 +421,8 @@ elevação apaga nem arquivo paralelo.
 O limite está abaixo dessa camada. O launcher do Java no Windows decodifica a linha
 de comando que recebeu usando a codificação nativa da máquina (`sun.jnu.encoding`,
 Cp1252 numa instalação pt-BR), e o que não couber ali vira `?` **antes de `main`
-existir**. Foi medido chamando `java.exe` diretamente, sem PowerShell, sem
-`Start-Process` e sem elevação: o mesmo argumento se perde igual.
+existir**. Chamando `java.exe` diretamente, sem PowerShell, sem `Start-Process` e
+sem elevação, o mesmo argumento se perde igual.
 
 Na prática: acentuação do português, espaços, `&`, parênteses, apóstrofo, aspas e
 barra invertida final atravessam intactos - isso é exercitado de ponta a ponta em
@@ -398,5 +433,6 @@ Não é limitação do catálogo nem do filesystem do Nimbus: o produto lê e gr
 arquivos normalmente. É limitação do transporte por linha de comando entre processos.
 **O produto não pede que ninguém mude a code page do Windows** (a opção "Beta: Use
 Unicode UTF-8") para contornar isso - seria alterar o locale da máquina inteira por
-causa de um caminho. Se um JDK futuro deixar de perder esses caracteres, o teste que
-hoje registra o limite passa a falhar, e a restrição sai com prova.
+causa de um caminho. O limite é registrado em `WindowsCommandLineTest`: se um JDK
+futuro deixar de perder esses caracteres, esse teste falha, e a restrição sai com
+prova.

@@ -434,8 +434,8 @@ class QuarantineService extends LocalizedComponent {
 			}
 
 			// The exec-<id> folder the file came out of goes once its last file is back:
-			// left behind, the quarantine filled up with empty folders of runs nothing
-			// remained of.
+			// left behind, the quarantine would fill up with empty folders of runs
+			// nothing remains of.
 			libraryFileMutations.deleteFolderIfLeftEmpty(quarantine.getParent(), execution.getId());
 
 			return result(movementId, RestoreOutcome.RESTORED, message("backend.quarantine.restored"),

@@ -75,10 +75,9 @@ public class SecureFileMove {
 
 		reportIfTheMoveLeftSomethingBehind(source, target);
 
-		// Returned rather than discarded, which is the whole of this change. The bytes
-		// were read twice to prove this value; a caller that needs the digest and does
-		// not get it here reads them a third time, and until now every one of them
-		// either did or went without.
+		// Returned rather than discarded: the bytes were read twice to prove this
+		// value, and a caller that needs the digest and does not get it here reads them
+		// a third time.
 		return baseline;
 	}
 
@@ -124,11 +123,11 @@ public class SecureFileMove {
 
 	/**
 	 * A move that returned without throwing must leave the file at the target and
-	 * nothing at the source. Twice now a conversion ended with the encoded video
-	 * back under its temporary name and the catalogued path empty, and there was
-	 * nothing in the logs to say when or how - the move itself had reported
-	 * success. Two {@code exists} calls turn the next occurrence into evidence of
-	 * which end survived, which is the fact both investigations lacked.
+	 * nothing at the source. Without this check, a conversion that ends with the
+	 * encoded video back under its temporary name and the catalogued path empty
+	 * leaves nothing in the logs to say when or how - the move itself reported
+	 * success. Two {@code exists} calls turn an occurrence into evidence of which
+	 * end survived.
 	 */
 	private void reportIfTheMoveLeftSomethingBehind(Path source, Path target) {
 		boolean sourceSurvived = Files.exists(source);

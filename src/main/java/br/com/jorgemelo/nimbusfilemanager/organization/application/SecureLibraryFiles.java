@@ -33,8 +33,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * Every method announces before it acts. The folder watcher polls within
  * milliseconds, so announcing afterwards loses the race and the application
- * inventories a change it made itself. That ordering used to be each caller's
- * job to remember; here there is one place to get it right.
+ * inventories a change it made itself. Rather than each caller having to
+ * remember that ordering, there is one place to get it right.
  */
 @Slf4j
 @Component

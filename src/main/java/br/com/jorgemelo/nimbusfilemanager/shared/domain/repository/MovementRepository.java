@@ -62,11 +62,11 @@ public interface MovementRepository extends JpaRepository<Movement, Long> {
 	 * question that decides whether the catalog row may go.
 	 *
 	 * <p>
-	 * Counting <em>every</em> movement was the same question asked wrongly, and it
-	 * only looked right while a quarantined file had exactly one movement to its
-	 * name. Once a folder relocation writes one operation per file, an ordinary
-	 * rename would hold a purge back forever - and silently, since a purge that
-	 * removes nothing reports success.
+	 * Counting <em>every</em> movement would ask the same question wrongly: it only
+	 * looks right while a quarantined file has exactly one movement to its name. A
+	 * folder relocation writes one operation per file, so an ordinary rename would
+	 * hold a purge back forever - and silently, since a purge that removes nothing
+	 * reports success.
 	 */
 	long countByCatalogFileIdAndStatusAndReasonIn(Long catalogFileId, MovementStatus status,
 			Collection<MovementReason> reasons);

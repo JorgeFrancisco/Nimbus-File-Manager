@@ -20,10 +20,10 @@ import br.com.jorgemelo.nimbusfilemanager.update.application.dto.AvailableUpdate
 import br.com.jorgemelo.nimbusfilemanager.update.application.dto.PublishedRelease;
 
 /**
- * The screen has to answer immediately and let the download run behind it. It
- * used to wait for the whole installer - about a minute of blank page - and the
- * answer then arrived seconds before the application closed, which is when it
- * was least useful.
+ * The screen has to answer immediately and let the download run behind it.
+ * Waiting for the whole installer would mean about a minute of blank page, and
+ * the answer would arrive seconds before the application closed, which is when
+ * it is least useful.
  */
 class SettingsUpdateWebControllerTest {
 

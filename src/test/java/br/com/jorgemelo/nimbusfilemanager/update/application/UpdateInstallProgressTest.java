@@ -7,10 +7,10 @@ import br.com.jorgemelo.nimbusfilemanager.update.application.dto.UpdateInstallSn
 import br.com.jorgemelo.nimbusfilemanager.update.domain.enums.UpdatePhase;
 
 /**
- * What the screen shows while an update installs. It exists because the first
- * real update spent about a minute downloading inside the request that asked
- * for it, so the page sat blank and came back only when it was already over -
- * which reads as a hang.
+ * What the screen shows while an update installs. It exists because a download
+ * inside the request that asked for it takes about a minute, so the page would
+ * sit blank and come back only when it was already over - which reads as a
+ * hang.
  */
 class UpdateInstallProgressTest {
 

@@ -23,11 +23,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * Catalogued files for tests, said the way the catalog says them.
  *
  * <p>
- * Where a file is stopped being a column on the file and became a row of its
- * own, so a test that wants "a catalogued photograph at this path" now has two
- * objects to build and to point at each other. Dozens of tests were doing that
- * by hand, and the ones written before the change were doing something else
- * entirely - naming a path in a field the entity no longer has.
+ * Where a file is lives in a row of its own rather than in a column on the
+ * file, so a test that wants "a catalogued photograph at this path" has two
+ * objects to build and to point at each other.
  *
  * <p>
  * These build the pair. Nothing here is a shortcut around the model: the
@@ -129,7 +127,7 @@ public final class CatalogFiles {
 		// The file goes in on its own and the placement follows it, which is the order
 		// the catalogue pass uses and the only one that works without an ambient
 		// transaction: a save that flushes while the aggregate still names a placement
-		// nobody has written is the one thing the mapping no longer does for anybody.
+		// nobody has written is the one thing the mapping does not do for anybody.
 		file.setLocation(null);
 
 		CatalogFile saved = files.save(file);

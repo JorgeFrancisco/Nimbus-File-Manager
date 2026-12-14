@@ -16,14 +16,14 @@ import org.junit.jupiter.api.Test;
 import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.persistence.ExecutionQueue;
 
 /**
- * Cancellation, now that the request outlives the process that made it.
+ * Cancellation, a request that outlives the process that made it.
  *
  * <p>
- * The flag used to be an {@code AtomicBoolean} in a map, so a cancel could only
- * reach work running in the same JVM. These tests are about the two things that
- * changed: the request goes to the row, and the answer is read back through a
- * cache short enough that nobody notices it, yet real enough that a per-file
- * check does not become a per-file query.
+ * A flag in a map in memory could only reach work running in the same JVM.
+ * These tests are about the two things that make it reach further: the request
+ * goes to the row, and the answer is read back through a cache short enough
+ * that nobody notices it, yet real enough that a per-file check does not become
+ * a per-file query.
  */
 class ExecutionCancellationServiceTest {
 

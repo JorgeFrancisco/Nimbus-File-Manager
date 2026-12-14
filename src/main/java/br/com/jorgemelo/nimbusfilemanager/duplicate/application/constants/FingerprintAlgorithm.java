@@ -11,10 +11,11 @@ package br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants;
 public final class FingerprintAlgorithm {
 
 	/**
-	 * Superseded photo fingerprint: the photo was decoded at full size before
-	 * being scaled down to the sample. Nothing produces these any more -
-	 * {@link #FFMPEG_LANCZOS_PHASH_256_V2} replaced it - and the rows stay a family
-	 * of their own, never compared against V2, until the backlog replaces them.
+	 * Superseded photo fingerprint: the photo was decoded at full size before being
+	 * scaled down to the sample. Nothing produces these -
+	 * {@link #FFMPEG_LANCZOS_PHASH_256_V2} is the current one - and the rows stay a
+	 * family of their own, never compared against V2, until the backlog replaces
+	 * them.
 	 */
 	public static final String FFMPEG_LANCZOS_PHASH_256_V1 = "FFMPEG_LANCZOS_PHASH_256_V1";
 
@@ -23,10 +24,10 @@ public final class FingerprintAlgorithm {
 	 * from a photo the decoder reads at a quarter of its size where it can.
 	 *
 	 * <p>
-	 * Decoding a JPEG at full size was nearly all of what a fingerprint cost, only
+	 * Decoding a JPEG at full size is nearly all of what a fingerprint costs, only
 	 * to throw all but 1024 pixels away. Over 400 photos of a real library the
-	 * reduced decode was about twice as fast and moved the hash by a median of
-	 * four bits in 256; the photos that moved most were screenshots and scanned
+	 * reduced decode was about twice as fast and moved the hash by a median of four
+	 * bits in 256; the photos that moved most were screenshots and scanned
 	 * documents, whose low contrast leaves most coefficients near the median, so
 	 * that any change of the sample flips many of them. Small, but not nothing,
 	 * which is what makes it a new identifier.
@@ -36,9 +37,9 @@ public final class FingerprintAlgorithm {
 	/**
 	 * Superseded video fingerprint: the frames were reached by decoding the file
 	 * sequentially and selecting the ones crossing each timestamp. Nothing produces
-	 * these any more - {@link #FFMPEG_LANCZOS_PHASH_256_FRAMES_V2} replaced it -
-	 * and the identifier stays because the rows do: they remain a family of their
-	 * own, never compared against V2, until a rebuild replaces them.
+	 * these - {@link #FFMPEG_LANCZOS_PHASH_256_FRAMES_V2} is the current one - and
+	 * the identifier stays because the rows do: they remain a family of their own,
+	 * never compared against V2, until a rebuild replaces them.
 	 */
 	public static final String FFMPEG_LANCZOS_PHASH_256_FRAMES_V1 = "FFMPEG_LANCZOS_PHASH_256_FRAMES_V1";
 

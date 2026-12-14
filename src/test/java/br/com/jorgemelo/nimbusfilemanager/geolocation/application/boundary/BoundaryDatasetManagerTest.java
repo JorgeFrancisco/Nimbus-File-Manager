@@ -23,19 +23,18 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.Workspace
  * When an update does the work, and when it has nothing to do.
  *
  * <p>
- * The dataset used to be rebuilt on every pass whether or not anything had
- * changed: the source knew the server had answered "not modified", the manager
- * received a list of paths, and the two facts never met. That cost a full delete
- * and reinsert of every boundary in the library, the write-ahead log that comes
- * with it, and checkpoints heavy enough to stall unrelated work for a minute at
- * a time.
+ * Rebuilding the dataset on every pass, whether or not anything changed, costs
+ * a full delete and reinsert of every boundary in the library, the write-ahead
+ * log that comes with it, and checkpoints heavy enough to stall unrelated work
+ * for a minute at a time. The source knows when the server answered "not
+ * modified", and that fact has to reach the manager.
  *
  * <p>
- * These hold both halves of the condition that replaced it. Unchanged bytes are
- * not enough on their own - a reset database, a removed dataset and a run that
- * died mid-installation all leave files whose ETags still match - so every test
- * that expects the short path also has an installation behind it, and every test
- * that takes one of those away expects the work to happen.
+ * These hold both halves of the condition that skips the rebuild. Unchanged
+ * bytes are not enough on their own - a reset database, a removed dataset and a
+ * run that died mid-installation all leave files whose ETags still match - so
+ * every test that expects the short path also has an installation behind it,
+ * and every test that takes one of those away expects the work to happen.
  */
 class BoundaryDatasetManagerTest {
 

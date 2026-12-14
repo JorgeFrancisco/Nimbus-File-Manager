@@ -120,7 +120,7 @@ class QuarantineWebControllerTest {
 	}
 
 	/**
-	 * The screen no longer waits on the answer: the request queues the batch and
+	 * The screen does not wait on the answer: the request queues the batch and
 	 * comes back with what the poller will keep asking for.
 	 */
 	@Test

@@ -4,12 +4,12 @@ package br.com.jorgemelo.nimbusfilemanager.shared.application.constants;
  * What proof stands behind a fact in the catalog's history.
  *
  * <p>
- * The third question a fact answers, and the one it could not answer before.
- * The other two are {@code event_type}, which says what happened, and
- * {@link CatalogEventSources}, which says who observed or produced it. This one
- * says how it is known - and it is a separate question because the same
- * observer will reach the same conclusion by different proofs, and different
- * observers will reach conclusions on the same proof.
+ * The third question a fact answers. The other two are {@code event_type},
+ * which says what happened, and {@link CatalogEventSources}, which says who
+ * observed or produced it. This one says how it is known - and it is a separate
+ * question because the same observer will reach the same conclusion by
+ * different proofs, and different observers will reach conclusions on the same
+ * proof.
  *
  * <p>
  * Strings and not an enum, for the reason {@link CatalogEventSources} gives:
@@ -17,12 +17,9 @@ package br.com.jorgemelo.nimbusfilemanager.shared.application.constants;
  * proof nothing offers any more has to stay readable.
  *
  * <p>
- * Only what something actually produces is named here. The proofs the operating
- * system offers - a rename it paired itself, a file id that proves one object
- * is the same object - are carried by every change the sources report since the
- * watcher stopped reducing them to paths, but nothing writes a fact from one
- * yet. They are named when the recognition that writes those facts exists, so
- * that a value in this class always means a fact somewhere can carry it.
+ * Only what something actually produces is named here. A proof is named when
+ * the recognition that writes facts from it exists, so that a value in this
+ * class always means a fact somewhere can carry it.
  */
 public final class CatalogEventEvidence {
 

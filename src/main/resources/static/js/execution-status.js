@@ -4,12 +4,12 @@
  * and the progress model the workload declares - and this module only puts them into the reader's
  * language.
  *
- * This used to estimate the remaining time itself, from a rolling window of its own over
- * the discovery counter. It could not: that field means the discovery count in an inventory, the
- * concluded count in a fingerprint, the *total* in a similarity analysis and a constant zero in a
- * metadata rebuild, so one reading of it was wrong for three workloads at once - and the number it
- * produced disagreed with the one the duplicates panel showed for the same run. Rate is measured in
- * exactly one place now, and it is not here.
+ * The remaining time is not estimated here, from a rolling window over the discovery counter, because
+ * it cannot be: that field means the discovery count in an inventory, the concluded count in a
+ * fingerprint, the *total* in a similarity analysis and a constant zero in a metadata rebuild, so one
+ * reading of it would be wrong for three workloads at once - and the number would disagree with the
+ * one the duplicates panel shows for the same run. Rate is measured in exactly one place, and it is
+ * not here.
  */
 window.NimbusFileManagerExecutionStatus = (function () {
 	var t = window.NimbusFileManagerI18n.t;

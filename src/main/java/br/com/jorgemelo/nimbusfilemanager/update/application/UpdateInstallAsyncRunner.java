@@ -19,11 +19,11 @@ import lombok.extern.slf4j.Slf4j;
  * work does.
  *
  * <p>
- * It used to be synchronous, and the installer is over a hundred megabytes: the
- * browser waited about a minute on a POST with nothing on screen, and the page
- * only came back when the download was already over - by which point the answer
- * was pointless, because the application was three seconds from closing. Lives
- * in its own bean so the {@code @Async} proxy is honored.
+ * The installer is a large download: run synchronously, the browser would wait
+ * about a minute on a POST with nothing on screen, and the page would only come
+ * back when the download was already over - by which point the answer is
+ * pointless, because the application is seconds from closing. Lives in its own
+ * bean so the {@code @Async} proxy is honored.
  *
  * <p>
  * One install at a time. A second click while the first is downloading would

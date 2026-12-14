@@ -29,24 +29,21 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * <p>
  * The queue allows one waiting and one running of the same request, and those
  * are two partial unique indexes rather than one so that the pair is legal.
- * What follows from that, and did not use to be stated anywhere, is that the
- * waiting one cannot be <em>claimed</em> while the running one runs: claiming
- * writes RUNNING for a key that already has a RUNNING row, and the index
- * refuses it.
+ * What follows from that, and is stated here, is that the waiting one cannot be
+ * <em>claimed</em> while the running one runs: claiming writes RUNNING for a
+ * key that already has a RUNNING row, and the index refuses it.
  *
  * <p>
- * Nothing in one worker ever reached that, because its own per-type limit
- * happened to hide it - the running row occupies the only slot, so the type is
- * left out of the question entirely. It stops hiding it the moment the running
- * row belongs to a worker that is gone: a fresh worker's limits are empty, the
- * pair is exactly what a crash leaves behind, and the claim then fails with an
- * integrity violation on every round for as long as the abandoned row stays
- * RUNNING.
+ * Nothing in one worker reaches that, because its own per-type limit hides it -
+ * the running row occupies the only slot, so the type is left out of the
+ * question entirely. It stops hiding it the moment the running row belongs to a
+ * worker that is gone: a fresh worker's limits are empty, the pair is exactly
+ * what a crash leaves behind, and the claim then fails with an integrity
+ * violation on every round for as long as the abandoned row stays RUNNING.
  *
  * <p>
  * Only PostgreSQL can show any of this, which is why it is here and not in a
- * unit test: the rule being broken is an index, and the query being fixed is
- * SQL.
+ * unit test: the rule at stake is an index, and the query honouring it is SQL.
  */
 @SpringBootTest
 @Transactional
@@ -69,9 +66,9 @@ class ExecutionQueueDedupIntegrationTest {
 	private ExecutionRepository executionRepository;
 
 	/**
-	 * The case that used to raise. Without the exclusion in the claim this is an
-	 * integrity violation rather than an empty answer - and an empty answer is
-	 * what "there is nothing I may take" has to look like.
+	 * The case at risk. Without the exclusion in the claim this is an integrity
+	 * violation rather than an empty answer - and an empty answer is what "there is
+	 * nothing I may take" has to look like.
 	 */
 	@Test
 	void leavesAWaitingRequestAloneWhileAnIdenticalOneIsStillRunning() {

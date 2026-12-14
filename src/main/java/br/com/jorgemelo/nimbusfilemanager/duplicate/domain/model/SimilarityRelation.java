@@ -82,8 +82,8 @@ public class SimilarityRelation {
 	/**
 	 * The SSIM the pair scored, stored because it is read again: a group's floor is
 	 * the worst pair in it, and that percentage reaches the screen. It can change
-	 * for an unchanged key only when a file is fingerprinted again - an edited
-	 * file keeps its catalog id and gets a new fingerprint - which is why writing is an
+	 * for an unchanged key only when a file is fingerprinted again - an edited file
+	 * keeps its catalog id and gets a new fingerprint - which is why writing is an
 	 * upsert rather than an insert.
 	 */
 	@Column(name = "similarity_percent", nullable = false)

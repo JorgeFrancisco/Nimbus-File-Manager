@@ -19,16 +19,16 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
  * What a similarity tab is told about the other medium's fingerprint.
  *
  * <p>
- * The photo and video fingerprints no longer compete for the machine: one runs
- * while the other waits. That fixed the contention and left a screen that looks
- * broken - a video backlog frozen at the same number for hours, with nothing on
- * the tab explaining that the machine is busy with photographs.
+ * The photo and video fingerprints do not compete for the machine: one runs
+ * while the other waits. Without a word about it, the screen looks broken - a
+ * video backlog frozen at the same number for hours, with nothing on the tab
+ * explaining that the machine is busy with photographs.
  *
  * <p>
- * So the panel gained one line, and these fix what it may say. The rule is
- * symmetrical and is about what is <em>running</em>, never about who yields to
- * whom: the order between the two is the queue's, it can change, and a screen
- * asserting it would keep asserting it afterwards.
+ * So the panel carries one line about the other medium, and these fix what it
+ * may say. The rule is symmetrical and is about what is <em>running</em>, never
+ * about who yields to whom: the order between the two is the queue's, it can
+ * change, and a screen asserting it would keep asserting it afterwards.
  */
 class FingerprintBacklogProgressReaderTest {
 

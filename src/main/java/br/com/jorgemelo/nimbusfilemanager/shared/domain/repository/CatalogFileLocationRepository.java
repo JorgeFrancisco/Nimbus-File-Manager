@@ -215,11 +215,11 @@ public interface CatalogFileLocationRepository extends JpaRepository<CatalogFile
 	 * id it read and gets what comes after it.
 	 *
 	 * <p>
-	 * Paging by page number made the database skip every row of every earlier
+	 * Paging by page number would make the database skip every row of every earlier
 	 * page to serve the next one, so the last page of a library with a hundred
-	 * thousand files cost a full scan while the first cost nothing - and the
-	 * reconcile runs beside an inventory over the same tables. Keyed this way
-	 * every page costs the same.
+	 * thousand files would cost a full scan while the first cost nothing - and the
+	 * reconcile runs beside an inventory over the same tables. Keyed this way every
+	 * page costs the same.
 	 *
 	 * <p>
 	 * Keyed on the file rather than on the placement, because the file is what

@@ -162,8 +162,8 @@ public class DuplicateDeletionService extends LocalizedComponent {
 			case ERROR -> {
 				errors++;
 
-				// Counted and named: the execution screen used to report the failure without
-				// ever saying which file it belonged to.
+				// Counted and named: without the named row, the execution screen would report
+				// the failure without ever saying which file it belonged to.
 				quarantineIntakeService.reportFailure(execution, file);
 			}
 			}

@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  * prepared JTS geometry across the many coordinates that fall in the same
  * region - a {@link PreparedGeometry} is both faster for repeated
  * Point-in-Polygon tests and safe for concurrent reads - and (b) memoizes
- * whether any boundary is installed, so a parallel rebuild no longer issues one
+ * whether any boundary is installed, so a parallel rebuild does not issue one
  * {@code COUNT} per media.
  *
  * <p>

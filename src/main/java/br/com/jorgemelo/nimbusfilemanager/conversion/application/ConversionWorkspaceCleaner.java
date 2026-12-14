@@ -22,22 +22,21 @@ import lombok.extern.slf4j.Slf4j;
  * untouched until the encode is validated and moved into the library.
  *
  * <p>
- * Sweeping it at startup matters more now that the folder lives outside the
- * library: nobody browses it, so a leftover would sit there forever and the
- * disk would fill with encodes of files that were converted again later.
+ * Sweeping it at startup matters because the folder lives outside the library:
+ * nobody browses it, so a leftover would sit there forever and the disk would
+ * fill with encodes of files that were converted again later.
  *
  * <p>
- * It sweeps where the encoding happens, and that is now the worker. It used to
- * be the application, and had to be kept out of the worker for the mirror image
- * of today's reason: a worker starting up would have emptied the folder an
- * application was encoding into.
+ * It sweeps where the encoding happens, which is the worker. Run by the
+ * application instead, an application starting up would empty the folder a
+ * worker is encoding into.
  *
  * <p>
  * A start is still the one moment at which nothing can be in use here, and that
  * is what makes a blanket sweep safe rather than a guess. Runners run before the
  * ready event that starts the worker loop, so no execution has been claimed yet
- * and no encode of this process can exist - and the other process no longer
- * encodes at all.
+ * and no encode of this process can exist - and the application process does
+ * not encode at all.
  */
 @Slf4j
 @Component

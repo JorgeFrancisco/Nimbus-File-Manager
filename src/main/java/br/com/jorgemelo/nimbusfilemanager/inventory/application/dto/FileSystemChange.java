@@ -12,12 +12,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.FilesystemIdentity
  * about it.
  *
  * <p>
- * What the sources return instead of a bare path. They are not equally
- * informed - the USN journal knows the object's identity and pairs both halves
- * of a rename, {@code ReadDirectoryChangesW} pairs the rename but knows no
- * identity, {@code WatchService} does neither - and a contract of paths
- * flattened all three to the least of them at the boundary, which is where the
- * information was being lost. It was not the operating system that was silent.
+ * What the sources return instead of a bare path. They are not equally informed
+ * - the USN journal knows the object's identity and pairs both halves of a
+ * rename, {@code ReadDirectoryChangesW} pairs the rename but knows no identity,
+ * {@code WatchService} does neither - and a contract of paths would flatten all
+ * three to the least of them at the boundary, throwing away what the operating
+ * system did say.
  *
  * <p>
  * What a source does not know is null and stays null. Nothing here is inferred

@@ -106,23 +106,19 @@ class VideoPerceptualHashServiceTest {
 	}
 
 	/**
-	 * Every planned position now costs a process of its own, so one of them coming
-	 * back empty leaves a set that is shorter but perfectly well formed - and
+	 * Every planned position costs a process of its own, so one of them coming back
+	 * empty leaves a set that is shorter but perfectly well formed - and
 	 * indistinguishable, downstream, from the fingerprint of a shorter video. A
 	 * fingerprint missing a frame is a different fingerprint, not a smaller one,
 	 * and refusing it is what keeps a partial set from being stored as whole.
 	 *
 	 * <p>
-	 * This replaces a test that asserted the opposite - keep whatever ffmpeg
-	 * returned - and the reversal is not a change of mind about strictness. Under
-	 * the sequential decode a short clip genuinely produced fewer frames than
-	 * positions asked for, because the selection ran over the frames that existed;
-	 * keeping them was right. A seek asks each position on its own and answers with
-	 * the frame there, so a short clip returns five frames (some of them the same
-	 * one) and never four. Measured over 55 real videos, sampling returned either
-	 * all five or - for a file with no usable duration, which the fallback above
-	 * takes - none. A partial set is therefore no longer a short video; it is a
-	 * failure.
+	 * A short clip does not explain a partial set. A seek asks each position on its
+	 * own and answers with the frame there, so a short clip returns every planned
+	 * frame (some of them the same one) and never fewer. Measured over 55 real
+	 * videos, sampling returned either all of them or - for a file with no usable
+	 * duration, which the fallback above takes - none. A partial set is therefore
+	 * not a short video; it is a failure.
 	 */
 	@Test
 	void refusesASetThatIsMissingAnyOfThePlannedFrames() throws Exception {

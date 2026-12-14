@@ -20,9 +20,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * Brings the boundary dataset up to date, off the queue.
  *
  * <p>
- * Resumable, and safely so, because of a protocol that already existed: the
- * acquisition stages its files beside the published ones, the import runs in its
- * own transaction, and only a successful import publishes what was staged. A run
+ * Resumable, and safely so, because of the staging protocol: the acquisition
+ * stages its files beside the published ones, the import runs in its own
+ * transaction, and only a successful import publishes what was staged. A run
  * that dies anywhere in between leaves the previous dataset exactly as it was -
  * on disk and in the database - so running again from the start is
  * indistinguishable from having run once.
@@ -125,9 +125,10 @@ public class GeoDatasetJobHandler implements ExecutionJobHandler {
 			long records = geoDatasetProgress.recordsImported();
 
 			// Stages completed, never records. The counter and its total are the
-			// first bar, and feeding it a boundary count made a finished update read
-			// "1,234,567 of 9" - which only looked right because the percentage is
-			// clamped at a hundred. What was imported is what the sentence says.
+			// first bar, and feeding it a boundary count would make a finished update
+			// read "1,234,567 of 9" - which would only look right because the
+			// percentage is clamped at a hundred. What was imported is what the
+			// sentence says.
 			executionProgressService.finishCommand(ownership, ExecutionStatus.FINISHED,
 					new ExecutionCounts(geoDatasetProgress.stagesDone(), (int) records, 0, 0),
 					GeoMessages.updated(records));

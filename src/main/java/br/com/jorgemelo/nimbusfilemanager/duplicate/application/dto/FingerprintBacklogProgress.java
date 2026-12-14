@@ -15,16 +15,16 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
  * pay for four counting queries.
  *
  * <p>
- * The panel used to keep itself current by re-fetching the whole Duplicates
- * page every four seconds, which on a large library is seconds of server work
- * per cycle. This is the same information at a fraction of the cost.
+ * The panel keeps itself current by polling this rather than re-fetching the
+ * whole Duplicates page, which on a large library is seconds of server work per
+ * cycle. This is the same information at a fraction of the cost.
  *
  * @param eta the fact: how much longer, or which kind of "no answer" this is.
  * What the polling client reads, and what it formats for itself
  * @param etaLabel the same fact already worded, for the first render - the
  * server draws this panel before any poll has happened, and a template has no
- * formatter of its own. Both come from one place, which is what stopped the page
- * and the poll disagreeing about the same number
+ * formatter of its own. Both come from one place, which is what keeps the page
+ * and the poll from disagreeing about the same number
  * @param other the other medium's fingerprint when it is the one running, and
  * {@code null} otherwise - context for a backlog that is standing still, added
  * here rather than fetched separately so the poll that already keeps this panel

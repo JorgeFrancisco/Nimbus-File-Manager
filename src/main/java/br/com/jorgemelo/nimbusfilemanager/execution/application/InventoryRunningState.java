@@ -14,12 +14,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * into every caller.
  *
  * <p>
- * Asked of every active row, and not of the most recent one. It used to read
- * "the newest active execution" and compare its type, which answers the
- * question only while one execution runs at a time. A worker runs several, so
- * an inventory that started before a conversion simply stopped being seen: the
- * guard failed open, silently, and according to the order in which two
- * unrelated runs happened to start.
+ * Asked of every active row, and not of the most recent one. Reading "the
+ * newest active execution" and comparing its type answers the question only
+ * while one execution runs at a time. A worker runs several, so an inventory
+ * that started before a conversion would stop being seen: the guard would fail
+ * open, silently, and according to the order in which two unrelated runs
+ * happened to start.
  */
 @Component
 public class InventoryRunningState {

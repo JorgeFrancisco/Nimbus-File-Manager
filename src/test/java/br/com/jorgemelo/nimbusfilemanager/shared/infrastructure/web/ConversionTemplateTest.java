@@ -14,11 +14,12 @@ class ConversionTemplateTest {
 
 	/**
 	 * The batch disables every field while it runs, and a disabled field is left
-	 * out of {@code FormData}. Serialising the form therefore sent the options as
-	 * nulls, and the server replaced each one with its default - so pressing
-	 * convert silently rewrote the user's saved quality, audio, disposition and
-	 * name affix back to the recommended combination. Reading the checked control
-	 * survives the disabling, because a disabled radio still reports what it holds.
+	 * out of {@code FormData}. Serialising the form would therefore send the
+	 * options as nulls, and the server would replace each one with its default - so
+	 * pressing convert would silently rewrite the user's saved quality, audio,
+	 * disposition and name affix back to the recommended combination. Reading the
+	 * checked control survives the disabling, because a disabled radio still
+	 * reports what it holds.
 	 */
 	@Test
 	void optionsAreReadFromTheControlsSoDisablingTheFormNeverRewritesThem() throws Exception {
@@ -30,9 +31,9 @@ class ConversionTemplateTest {
 
 	/**
 	 * A converted file stops being a candidate, so the screen has to come back from
-	 * the server when the batch ends - it used to keep listing the files it had
-	 * just converted until the user reloaded by hand. The report is what a reload
-	 * would destroy, so it crosses over in session storage.
+	 * the server when the batch ends - otherwise it would keep listing the files it
+	 * had just converted until the user reloaded by hand. The report is what a
+	 * reload would destroy, so it crosses over in session storage.
 	 */
 	@Test
 	void theListIsRefreshedWhenTheBatchEndsAndTheReportSurvivesIt() throws Exception {

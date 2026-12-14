@@ -58,7 +58,7 @@ public class CatalogFileLocation {
 	 * The identity of the file this places, and no identity of its own - the same
 	 * shape as the other components of a catalogued file. A key that could differ
 	 * from {@code catalog_file_id} is a key something can be paged or joined by
-	 * mistakenly, which is exactly what a reconcile once did.
+	 * mistakenly.
 	 */
 	@Id
 	@Column(name = "catalog_file_id")
@@ -142,8 +142,8 @@ public class CatalogFileLocation {
 	 * <p>
 	 * Derived rather than stored, and here rather than on the file: a name changes
 	 * exactly when the path changes, because it is part of it. Keeping a copy
-	 * beside the path is how the catalog ended up with two places to rename and
-	 * one of them forgotten.
+	 * beside the path would give the catalog two places to rename, and one of them
+	 * forgotten.
 	 *
 	 * <p>
 	 * Which characters separate segments is the row's own flavor to say - a

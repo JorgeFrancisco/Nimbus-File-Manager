@@ -43,8 +43,8 @@ class ConversionJobHandlerTest {
 	}
 
 	/**
-	 * The guarantee an {@code AtomicBoolean} in the old runner used to give: a
-	 * second concurrent H.265 encode makes both slower rather than either faster.
+	 * One batch at a time, whichever process claims it: a second concurrent H.265
+	 * encode makes both slower rather than either faster.
 	 */
 	@Test
 	void allowsOnlyOneBatchAtATime() {

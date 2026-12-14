@@ -14,11 +14,9 @@ import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.persistence.E
  * Whether an execution has been asked to stop.
  *
  * <p>
- * This used to be a map of flags in this JVM, on the reasoning that
- * cancellation only made sense while the thread doing the work was alive here.
- * That stops being true the moment the work runs in another process: the button
- * is pressed in one JVM and has to be seen in another, so the request lives in
- * the {@code execution} row and nowhere else.
+ * The request lives in the {@code execution} row and nowhere else, not in a map
+ * of flags in this JVM: the work may run in another process, so the button is
+ * pressed in one JVM and has to be seen in another.
  *
  * <p>
  * Read through a short-lived cache because the check sits in tight loops - once
@@ -78,12 +76,12 @@ public class ExecutionCancellationService {
 	 * Asks everything in flight to stop, wherever it is running.
 	 *
 	 * <p>
-	 * This used to walk the set of executions started by this process, which was
-	 * true while there was only one. With the work in another JVM it meant an
-	 * administrative operation - changing the monitored library - asking the
-	 * database whether anything was still active, seeing the worker's inventory,
-	 * and cancelling nothing, because the worker's execution was in the worker's
-	 * memory. It waited for something it had not asked to stop, and gave up.
+	 * It asks the database, not the set of executions started by this process. With
+	 * the work in another JVM, a walk of this process's own executions would leave
+	 * an administrative operation - changing the monitored library - seeing the
+	 * worker's inventory still active and cancelling nothing, because the worker's
+	 * execution lives in the worker's memory: it would wait for something it had
+	 * not asked to stop, and give up.
 	 */
 	public int requestAllCancellations() {
 		answers.clear();

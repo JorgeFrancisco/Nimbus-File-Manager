@@ -10,10 +10,9 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.fingerprint.Vide
  * the parameter limit.
  *
  * <p>
- * It used to carry the video similarity service, its background runner and the
- * fingerprint backlog runner. All three are gone: the screen reaches neither the
- * analysis nor the drain any more - it reads what was published and asks the
- * queue for the rest - and what is left here is the backlog's own read side.
+ * It carries only the backlog's own read side: the screen reaches neither the
+ * analysis nor the drain - it reads what was published and asks the queue for
+ * the rest.
  */
 @Component
 public class VideoSimilarityWeb {

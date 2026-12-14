@@ -54,11 +54,11 @@ public final class UsnElevation {
 	 * holds. It is a supplier rather than a {@code boolean} because answering it
 	 * means opening a volume handle through kernel32, and merely loading that
 	 * library away from Windows throws - so the question must not be reachable off
-	 * the platform that has one. As a value it sat in the caller's argument list,
-	 * where Java evaluates it before this method can rule the platform out; the
-	 * {@code ExceptionInInitializerError} that produced is an {@code Error}, so the
-	 * caller's own {@code catch} did not hold it either, and it killed {@code main}
-	 * before Spring on every Linux and macOS start.
+	 * the platform that has one. As a value it would sit in the caller's argument
+	 * list, where Java evaluates it before this method can rule the platform out;
+	 * the {@code ExceptionInInitializerError} that produces is an {@code Error}, so
+	 * the caller's own {@code catch} would not hold it either, and it would kill
+	 * {@code main} before Spring on every Linux and macOS start.
 	 */
 	public static boolean shouldRelaunch(boolean enabled, String operatingSystem, String launcher,
 			boolean alreadyAttempted, BooleanSupplier volumeReadable) {

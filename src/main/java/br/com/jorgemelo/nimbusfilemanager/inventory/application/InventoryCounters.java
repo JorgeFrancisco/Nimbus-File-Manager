@@ -6,10 +6,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  * What one inventory pass has counted so far.
  *
  * <p>
- * These used to be fields of a step-scoped writer bean, which is how Spring
- * Batch gave each run its own copy. With the writer a plain singleton the tally
- * travels as an argument instead, so two passes cannot see each other's numbers
- * and nothing has to be scoped to anything.
+ * The writer is a plain singleton, so the tally travels as an argument: two
+ * passes cannot see each other's numbers and nothing has to be scoped to
+ * anything.
  *
  * <p>
  * Atomic because the extraction inside a batch runs in parallel and reports

@@ -87,17 +87,15 @@ public class ReconcileScheduler {
 			}
 
 			// Queued, never run here. An empty pass is not cheap - it walks the whole
-			// tree and reads every catalogued location under it, measured at roughly
-			// 40 microseconds per file, which is about six seconds over a 145k-file
-			// library, every five minutes. That belongs in the worker.
+			// tree and reads every catalogued location under it, on every tick. That
+			// belongs in the worker.
 			//
 			// Admitted only while nothing equivalent is active, which is stricter than
-			// the queue's ordinary 1 + 1 and has to be. A pass over 146k files was
-			// measured at five to six minutes against this five minute tick, so "one
-			// running and one waiting" was permanently full: every pass was followed
-			// by the successor the previous tick left, and the tick after that left
-			// another - five reconciles in fifteen minutes over one library. A timer
-			// loses nothing by being refused; it asks again by definition.
+			// the queue's ordinary 1 + 1 and has to be. A pass over a large library can
+			// take as long as the tick, and then "one running and one waiting" stays
+			// permanently full: every pass is followed by the successor the previous
+			// tick left, and the tick after that leaves another. A timer loses nothing
+			// by being refused; it asks again by definition.
 			executionEnqueueService.enqueueUnlessAlreadyActive(Execution.builder()
 					.executionType(ExecutionType.RECONCILE)
 					.triggerEvent(ExecutionTrigger.TIMER).sourcePath(folder.toString())

@@ -26,12 +26,12 @@ public class MetadataController {
 	 * Queues the rebuild and answers with the execution to follow.
 	 *
 	 * <p>
-	 * It used to run inside the request and return what it had done. That answer
-	 * was honest only for a small folder, and it came from the application reading
-	 * files with exiftool while a worker existed to do exactly that - and with no
-	 * guard at all against the pass the settings screen might have started a second
-	 * earlier. 202 with the row is the same answer the similarity endpoints give,
-	 * and the row is where the counters and the outcome are.
+	 * It does not run inside the request: an answer of what it had done would be
+	 * honest only for a small folder, would have the application reading files
+	 * while a worker exists to do exactly that, and would have no guard against the
+	 * pass the settings screen might have started a second earlier. 202 with the
+	 * row is the same answer the similarity endpoints give, and the row is where
+	 * the counters and the outcome are.
 	 */
 	@PostMapping("/rebuild")
 	@Operation(summary = "Queues a rebuild of selected metadata fields for files already registered in the inventory",

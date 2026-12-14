@@ -303,10 +303,10 @@ class AppSettingServiceTest {
 	}
 
 	/**
-	 * A setting dropped from the code used to survive in the table forever, and the
-	 * screen kept listing it with no bundle entry behind it - the label rendered as
-	 * the raw {@code ??setting.<key>??} marker and editing it changed nothing.
-	 * Startup now discards those rows.
+	 * Without this, a setting dropped from the code would survive in the table
+	 * forever, and the screen would keep listing it with no bundle entry behind it
+	 * - the label rendering as the raw {@code ??setting.<key>??} marker and editing
+	 * it changing nothing. Startup discards those rows.
 	 */
 	@Test
 	void runShouldDiscardStoredSettingsThatNoDefinitionClaims() {

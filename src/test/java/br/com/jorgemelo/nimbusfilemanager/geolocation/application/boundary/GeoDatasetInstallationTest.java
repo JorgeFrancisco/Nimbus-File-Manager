@@ -117,8 +117,8 @@ class GeoDatasetInstallationTest {
 	}
 
 	/**
-	 * And so does a failure to publish the files - the case that used to leave new
-	 * ETags on disk over a dataset nobody had finished installing.
+	 * And so does a failure to publish the files, which must not leave new ETags on
+	 * disk over a dataset nobody finished installing.
 	 */
 	@Test
 	void leavesTheDatasetUnmarkedWhenPublishingTheFilesFails() {

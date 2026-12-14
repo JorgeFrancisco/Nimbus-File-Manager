@@ -50,9 +50,11 @@ public class CatalogFile {
 	/**
 	 * Optimistic-lock version. CatalogFile is updated by concurrent, non-serialized
 	 * flows (inventory watcher, metadata rebuild, organization, rename detection) -
-	 * none share a global lock - so a lost update is a real risk. Bulk updates
-	 * (e.g. mark_catalog_files_missing) bump this column explicitly so already-loaded
-	 * entities become stale instead of clobbering the change.
+	 * none share a global lock - so a lost update is a real risk. The lifecycle
+	 * doors in the database (e.g. {@code mark_catalog_files_missing}) leave this
+	 * column alone: the entity never writes the lifecycle, so a copy read before
+	 * the change cannot save the old one back, and bumping the version would only
+	 * fail an unrelated save of the same row.
 	 */
 	@Version
 	@Column(name = "version", nullable = false)
@@ -108,8 +110,7 @@ public class CatalogFile {
 	private FileType fileType;
 
 	/**
-	 * Lifecycle state, replacing the former {@code exists_flag} + {@code deleted}
-	 * booleans. See {@link LifecycleStatus} for the invariants.
+	 * Lifecycle state. See {@link LifecycleStatus} for the invariants.
 	 *
 	 * <p>
 	 * Inserted as {@code ACTIVE} and never updated from here: every change of

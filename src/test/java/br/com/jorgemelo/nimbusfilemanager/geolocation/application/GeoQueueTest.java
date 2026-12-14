@@ -206,10 +206,6 @@ class GeoQueueTest {
 	}
 
 	/**
-	 * Progress and the stop signal both cross the process boundary through the row:
-	 * the pass reports into it, and asks it whether to carry on.
-	 */
-	/**
 	 * A medium the pass could not resolve is counted on the row and named in its
 	 * error list, so the screen that says the run had errors can say which files.
 	 */
@@ -232,6 +228,10 @@ class GeoQueueTest {
 		verify(executionErrorService).save(file, failure, execution);
 	}
 
+	/**
+	 * Progress and the stop signal both cross the process boundary through the row:
+	 * the pass reports into it, and asks it whether to carry on.
+	 */
 	@Test
 	void progressIsWrittenToTheRowAndTheStopSignalIsReadFromIt() {
 		when(locationRebuildService.rebuild(any(), any(), any(), any())).thenAnswer(call -> {
@@ -251,8 +251,8 @@ class GeoQueueTest {
 
 		rebuildHandler.handle(execution(ExecutionType.LOCATION_REBUILD), claimed(rebuildPayload(1)), null);
 
-		// Seven candidates resolved is seven, not nought: the counter used to be a
-		// constant zero, so the bar stayed empty for the whole rebuild.
+		// Seven candidates resolved is seven, not nought: a constant zero would leave
+		// the bar empty for the whole rebuild.
 		verify(executionProgressService).updateLiveProgress(any(), eq(7), eq(7), eq(0), eq(0), any());
 	}
 
@@ -273,10 +273,10 @@ class GeoQueueTest {
 		verify(geoDatasetProgress).attach(any());
 		verify(geoDatasetProgress).detach();
 		// Nine of nine, not one thousand two hundred and thirty-four of nine. The
-		// counter and its total are the first bar; feeding it the boundary count made
-		// a finished update read as a ratio nobody could mean, and it only looked
-		// right because the percentage is clamped at a hundred. What was imported is
-		// what the sentence carries.
+		// counter and its total are the first bar; feeding it the boundary count would
+		// make a finished update read as a ratio nobody could mean, which would only
+		// look right because the percentage is clamped at a hundred. What was
+		// imported is what the sentence carries.
 		verify(executionProgressService).finishCommand(any(), eq(ExecutionStatus.FINISHED),
 				eq(new ExecutionCounts(9, 1234, 0, 0)), any());
 	}

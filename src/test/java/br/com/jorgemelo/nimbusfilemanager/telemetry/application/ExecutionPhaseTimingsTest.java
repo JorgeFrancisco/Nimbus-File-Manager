@@ -28,8 +28,8 @@ class ExecutionPhaseTimingsTest {
 	}
 
 	/**
-	 * What replaced the clearing: a run gets timings of its own, so what one
-	 * measured is not visible to the next.
+	 * No clearing needed: a run gets timings of its own, so what one measured is
+	 * not visible to the next.
 	 */
 	@Test
 	void aFreshSetOfTimingsStartsEmptyAndCannotSeeAnother() {

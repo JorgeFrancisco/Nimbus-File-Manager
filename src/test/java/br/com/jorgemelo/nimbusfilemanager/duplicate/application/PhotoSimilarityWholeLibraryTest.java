@@ -18,15 +18,15 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.AnalyzedMemb
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.SimilarityAnalysisResult;
 
 /**
- * The library is analysed whole - there is no candidate cap left in the photo
- * path - and the route a run takes is decided by which one is cheaper.
+ * The library is analysed whole - there is no candidate cap in the photo path -
+ * and the route a run takes is decided by which one is cheaper.
  *
  * <p>
- * The first tests here are deliberately built with <b>8.001 photos</b>, which is
- * one more than the cap that used to exist. Anything smaller could not tell a
- * removed limit from a limit that simply was not reached, and that is the whole
- * claim: the file at position 8.001 is analysed, and a pair that lives entirely
- * past the old boundary forms a group.
+ * The first tests here are deliberately built with <b>8.001 photos</b>, one
+ * more than a cap of 8.000 files would let through. Anything smaller could not
+ * tell an absent limit from a limit that simply was not reached, and that is
+ * the whole claim: the file at position 8.001 is analysed, and a pair that
+ * lives entirely past that boundary forms a group.
  *
  * <p>
  * It stays fast because the fixture aims the two filters separately. Photos are
@@ -39,7 +39,7 @@ class PhotoSimilarityWholeLibraryTest {
 
 	private static final int MINIMUM = 70;
 
-	/** One more than the cap that used to truncate the analysis. */
+	/** One more than a cap of 8.000, so a truncation there would show. */
 	private static final int PAST_THE_OLD_CAP = 8001;
 
 	private static final long NEARBY = 7;
@@ -52,13 +52,13 @@ class PhotoSimilarityWholeLibraryTest {
 	private final PhotoSimilarityLibrary library = new PhotoSimilarityLibrary();
 
 	/**
-	 * A library larger than the old cap is analysed entirely, and the two photos
+	 * A library larger than a cap of 8.000 is analysed entirely, and the two photos
 	 * that look alike at the very end of it are grouped.
 	 *
 	 * <p>
-	 * Under the cap this was the defect: the run took the first 8.000 catalog ids
-	 * and everything after them was never compared with anything, so this pair
-	 * could not be found however many times the analysis was run.
+	 * Under such a cap the run would take the first 8.000 catalog ids and never
+	 * compare anything after them, so this pair could not be found however many
+	 * times the analysis ran.
 	 */
 	@Test
 	void aLibraryLargerThanTheOldCapIsAnalysedEntirelyAndGroupsThePairBeyondIt() {
@@ -94,7 +94,7 @@ class PhotoSimilarityWholeLibraryTest {
 	/**
 	 * The coverage a rebuild leaves names every file it analysed - which is what
 	 * lets the next arrival compare itself against the whole library instead of
-	 * against the first 8.000 of it.
+	 * against part of it.
 	 */
 	@Test
 	void theCoverageAfterARebuildNamesEveryFileAnalysed() {
@@ -107,7 +107,7 @@ class PhotoSimilarityWholeLibraryTest {
 	}
 
 	/**
-	 * <b>The upgrade.</b> A family that had covered a truncated slice meets a
+	 * <b>A truncated coverage.</b> A family that covered only a slice meets a
 	 * library where almost nothing is covered: the newcomers outnumber the covered
 	 * files, so the run takes the rebuild rather than comparing each newcomer
 	 * against a handful of old ones and then against each other.
@@ -188,7 +188,8 @@ class PhotoSimilarityWholeLibraryTest {
 
 		clearInvocations(library.writer());
 
-		// A hundred against eight is the shape of the upgrade, and it rebuilds.
+		// A hundred against eight is the shape of a truncated coverage, and it
+		// rebuilds.
 		unrelated(9, 108);
 
 		library.service().add(MINIMUM, SILENT);

@@ -40,8 +40,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * two different things that look identical from the disk: an entry the catalog
  * <em>lost</em> may be met again and is the same file, while an entry the user
  * <em>removed</em> is a decision, and a scan of a folder is not the place to
- * undo it. Quarantining a photograph and saving a new one under the same name
- * used to hand the new bytes to the old entry and bring it back, silently.
+ * undo it. Without the rule, quarantining a photograph and saving a new one
+ * under the same name would hand the new bytes to the old entry and bring it
+ * back, silently.
  *
  * <p>
  * Driven through a real inventory pass against a real PostgreSQL rather than

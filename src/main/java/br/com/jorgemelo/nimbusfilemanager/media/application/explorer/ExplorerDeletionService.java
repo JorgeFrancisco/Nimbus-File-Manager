@@ -289,8 +289,8 @@ public class ExplorerDeletionService {
 
 	/**
 	 * Whether the emptied folder is gone. Returning the outcome instead of
-	 * swallowing it: the dialog used to announce "empty folder removed" while the
-	 * folder was still on screen, because a failure here only reached the log.
+	 * swallowing it: if a failure here only reached the log, the dialog would
+	 * announce "empty folder removed" while the folder was still on screen.
 	 */
 	private boolean removeEmptyTree(Path target, Long executionId) {
 		if (!fileSystem.isDirectory(target)) {

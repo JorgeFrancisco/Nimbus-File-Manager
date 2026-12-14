@@ -325,7 +325,10 @@ class VideoSimilarityAddEquivalenceTest {
 		assertRemeasureInvalidates(30.0, DEFAULT_HEIGHT, DEFAULT_WIDTH);
 	}
 
-	/** Asking twice adds nothing: the second run finds no newcomer and only regroups. */
+	/**
+	 * Asking twice adds nothing: the second run finds no newcomer and only
+	 * regroups.
+	 */
 	@Test
 	void aRepeatedAddIsIdempotent() {
 		VideoSimilarityLibrary library = library(seed -> {

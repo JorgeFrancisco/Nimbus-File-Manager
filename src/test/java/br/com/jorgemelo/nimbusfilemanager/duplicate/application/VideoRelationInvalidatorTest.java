@@ -47,8 +47,8 @@ class VideoRelationInvalidatorTest {
 	/**
 	 * The real algorithm bean rather than a stub, because what is asserted is that
 	 * the identifier forgotten by is the one actually in use. A test naming the
-	 * string itself would have gone on passing while production forgot relations of
-	 * an algorithm nothing produces any more - which is exactly what happened.
+	 * string itself would go on passing while production forgot relations of an
+	 * algorithm nothing produces.
 	 */
 	private final VideoSimilarityAlgorithm videoAlgorithm = new FfmpegLanczosFramesPhashAlgorithm(
 			mock(VideoPerceptualHashService.class), mock(LuminanceSsimService.class),

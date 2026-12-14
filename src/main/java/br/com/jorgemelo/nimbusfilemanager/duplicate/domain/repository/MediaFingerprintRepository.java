@@ -105,13 +105,12 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 	 *
 	 * <p>
 	 * <b>The exclusions are applied here, by the database, and that is the whole
-	 * reason this exists rather than a filter over a wider read.</b> They used to
-	 * be subtracted in memory from rows the query had already chosen, and a library
-	 * whose oldest files sat in excluded folders lost them from the selection
-	 * without anything saying so - 4.936 files analysed where 8.000 were announced,
-	 * in the case that exposed it. Selecting the eligible set in one place is what
-	 * keeps the number the product promises equal to the number it delivers, and
-	 * equal to what the count reports on.
+	 * reason this exists rather than a filter over a wider read.</b> Subtracted in
+	 * memory from rows a query had already chosen, they would drop a library's
+	 * files in excluded folders from the selection without anything saying so, and
+	 * fewer files would be analysed than were announced. Selecting the eligible set
+	 * in one place is what keeps the number the product promises equal to the
+	 * number it delivers, and equal to what the count reports on.
 	 *
 	 * <p>
 	 * Ids and not rows, so the callers that need the heavy columns and the one that
@@ -126,12 +125,12 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 	 * get the escaping wrong.
 	 *
 	 * <p>
-	 * <b>There is no limit any more.</b> Neither medium caps: an analysis is about
-	 * the whole eligible library, and a partial answer presented as a complete one
-	 * was the defect removing the cap closed. What used to be a {@code LIMIT} is
-	 * gone rather than parameterised - a truncation nobody asks for is a truncation
-	 * nobody can trip over, and a parameter kept alive only so a test can reproduce
-	 * retired behaviour is a parameter that will be passed again one day.
+	 * <b>There is no limit.</b> Neither medium caps: an analysis is about the whole
+	 * eligible library, and a cap turns it into a partial answer presented as a
+	 * complete one. Nor is a {@code LIMIT} offered as a parameter - a truncation
+	 * nobody asks for is a truncation nobody can trip over, and a parameter kept
+	 * alive only so a test can reproduce a truncation is a parameter that will be
+	 * passed again one day.
 	 */
 	@Query(value = """
 			SELECT DISTINCT m.id
@@ -164,9 +163,9 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 	 * {@code SimilarityCompositionContractIntegrationTest} rather than by reading.
 	 *
 	 * <p>
-	 * The cap is no longer here: both sides take the ids from
-	 * {@link #findEligibleForSimilarity}, which is what makes them select the same
-	 * files by construction instead of by two filters kept identical by hand.
+	 * Both sides take the ids from {@link #findEligibleForSimilarity}, which is
+	 * what makes them select the same files by construction instead of by two
+	 * filters kept identical by hand.
 	 *
 	 * <p>
 	 * The ids arrive as one array parameter rather than as an {@code IN} list -
@@ -193,10 +192,10 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 	 * query returns.
 	 *
 	 * <p>
-	 * One row per frame and not one per video, because the candidate cap counts
-	 * frame rows: a video sitting on the cut enters the analysis with the frames
-	 * that fit. Collapsing here would select a different set than the worker does,
-	 * and precisely at the boundary nobody looks at.
+	 * One row per frame and not one per video, the same shape the heavy query
+	 * returns, so the composition goes through the same collapsing the analysis
+	 * does: {@code SimilarityGroupSupport.canonicalComposition} turns the
+	 * consecutive frames of a file into one entry.
 	 */
 	@Query("""
 			SELECT new br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.CompositionRow(
@@ -251,11 +250,11 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 	 *
 	 * <p>
 	 * A statement rather than a derived delete, and that is the whole of it
-	 * working. A derived delete queues the removals in the persistence context,
-	 * and Hibernate orders inserts before deletes at flush - so the replacement
-	 * reached the unique key while the rows it was replacing were still there.
-	 * This one is executed when it is called, which is what "the old set goes
-	 * before the new set arrives" has to mean.
+	 * working. A derived delete queues the removals in the persistence context, and
+	 * Hibernate orders inserts before deletes at flush - so the replacement would
+	 * reach the unique key while the rows it replaces were still there. This one is
+	 * executed when it is called, which is what "the old set goes before the new
+	 * set arrives" has to mean.
 	 *
 	 * @return how many rows the file had
 	 */
@@ -373,12 +372,10 @@ public interface MediaFingerprintRepository extends JpaRepository<MediaFingerpri
 			@Param("maxAttempts") int maxAttempts);
 
 	/**
-	 * All sampled frames of every {@code ACTIVE} fingerprinted video (of the given
-	 * kind/algorithm), ordered so a video's frames are contiguous and in
+	 * All sampled frames of the given {@code ACTIVE} fingerprinted videos (of the
+	 * given kind/algorithm), ordered so a video's frames are contiguous and in
 	 * {@code sampleIndex} order - the grouping reassembles them per video. The
 	 * duration and display dimensions feed the cheap candidate bucketing.
-	 * {@code pageable} is a safety cap on how many frame rows are loaded, not real
-	 * pagination.
 	 */
 	@Query("""
 			SELECT new br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.VideoFrameRawResponse(

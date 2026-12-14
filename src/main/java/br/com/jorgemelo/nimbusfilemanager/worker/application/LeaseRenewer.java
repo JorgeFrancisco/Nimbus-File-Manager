@@ -87,10 +87,10 @@ public class LeaseRenewer {
 	}
 
 	/**
-	 * Takes the ownership rather than the id, and that is the whole of the fix.
-	 * Renewing by id says "this row is still mine" on the strength of a different
-	 * connection to the one the locks live in - so a session that died went on
-	 * being reported as a healthy owner while it held nothing.
+	 * Takes the ownership rather than the id. Renewing by id would say "this row is
+	 * still mine" on the strength of a different connection to the one the locks
+	 * live in - so a session that died would go on being reported as a healthy
+	 * owner while it held nothing.
 	 */
 	public void hold(ExecutionOwnership ownership) {
 		held.put(ownership.executionId(), ownership);

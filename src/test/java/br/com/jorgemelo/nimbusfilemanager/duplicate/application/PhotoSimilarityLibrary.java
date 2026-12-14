@@ -59,7 +59,10 @@ final class PhotoSimilarityLibrary {
 	private final Map<Long, PhotoHashRawResponse> photos = new TreeMap<>();
 	private final Set<Long> eligible = new TreeSet<>();
 
-	/** The two relation tables, shared with the video harness - see {@link RelationStore}. */
+	/**
+	 * The two relation tables, shared with the video harness - see
+	 * {@link RelationStore}.
+	 */
 	private final RelationStore store = new RelationStore();
 
 	private final MediaFingerprintRepository fingerprints = mock(MediaFingerprintRepository.class);

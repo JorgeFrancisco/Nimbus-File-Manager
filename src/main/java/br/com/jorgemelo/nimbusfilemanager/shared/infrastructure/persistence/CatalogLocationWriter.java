@@ -33,10 +33,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * both the fact and the placement are the database's, in one transaction, and
  * that is deliberate rather than a preference for stored procedures: the checks
  * and the write have to happen with nothing able to slip between them, and no
- * arrangement of Java statements over two tables can promise that. What used to
- * be here instead - read, decide, write, in each of the features that moved a
- * file - is exactly how two of them could agree a name was free and both take
- * it.
+ * arrangement of Java statements over two tables can promise that. Read,
+ * decide, write, in each of the features that moves a file, would let two of
+ * them agree a name was free and both take it.
  *
  * <p>
  * Callers get a value object and an exception carrying a
@@ -176,19 +175,18 @@ public class CatalogLocationWriter {
 	 * Every catalogued file under one folder goes to another, in one statement.
 	 *
 	 * <p>
-	 * Two round trips whatever the size of the folder: one to learn which files
-	 * are under it, one to move them. Calling the single-file door once per file
-	 * would be fifty thousand round trips on a library that size, which is not a
-	 * slower version of this - it is a different outage.
+	 * Two round trips whatever the size of the folder: the caller's, to learn which
+	 * files are under it, and this one, to move them. Calling the single-file door
+	 * once per file would be fifty thousand round trips on a library that size,
+	 * which is not a slower version of this - it is a different outage.
 	 *
 	 * <p>
-	 * The identities are minted here, one per file, because that is where the list
-	 * of files first exists. A retry that reaches this method again mints new ones
-	 * and finds nothing under the old folder, so it writes nothing and reports
-	 * zero - safe, but safe by precondition rather than by identity. The function
-	 * itself accepts a replayed batch by its identities; using that needs an
-	 * operation identity persisted before the work, which the capability that has
-	 * one will bring.
+	 * The identities arrive with the list, one per file: minted by a caller that
+	 * observed the move, or reserved with its movements by a capability that made
+	 * it. The function accepts a replayed batch by its identities, so a retry
+	 * carrying reserved ones is recognised as the same work. A retry carrying
+	 * freshly minted ones finds nothing under the old folder, so it writes nothing
+	 * and reports zero - safe, but safe by precondition rather than by identity.
 	 *
 	 * @return how many files moved with the folder
 	 */

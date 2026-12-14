@@ -31,8 +31,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 /**
  * Forgetting catalog rows off the queue. What the row it closes is for: this
  * removes years of extracted metadata, perceptual hashes and resolved locations
- * that nobody can get back, and until now it happened on a timer with nothing
- * on any screen to show for it.
+ * that nobody can get back, and a purge on a bare timer would leave nothing on
+ * any screen to show for it.
  */
 class CatalogPurgeJobHandlerTest {
 

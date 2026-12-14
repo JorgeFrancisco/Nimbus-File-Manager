@@ -35,10 +35,9 @@ class ProcessingCoordinatorTest {
 	 * different order from the one they were handed over in.
 	 *
 	 * <p>
-	 * The disorder is arranged rather than hoped for. It used to be a sleep whose
-	 * length varied with the item, which made the completion order a matter of how
-	 * loaded the machine was - and the comment claimed a reversal the arithmetic
-	 * did not actually produce. Here the order is imposed:
+	 * The disorder is arranged rather than hoped for. A sleep whose length varied
+	 * with the item would make the completion order a matter of how loaded the
+	 * machine is. Here the order is imposed:
 	 * <ul>
 	 * <li>the pool has {@code WORKERS} threads, so the first {@code WORKERS} items
 	 * are the ones running, and a barrier holds them until all of them have

@@ -5,6 +5,20 @@
 **Escopo:** documentação, código, migrations, testes, PostgreSQL real, filesystem e planos de execução  
 **Estado nesta etapa:** nenhuma implementação recomendada neste documento foi realizada
 
+> **Situação dos findings (revisão de 2026-12-14).** O texto abaixo é o registro da auditoria e não é
+> reescrito; esta nota diz o que dele já foi resolvido, para que não volte como pendência.
+>
+> | Finding (seção K) | Situação |
+> | --- | --- |
+> | P0 - Inventory sobrescreve conteúdo sem revision/event | **Resolvido** - [ADR 0011](adr/0011-journal-do-catalogo.md), V59: o digest diferente vai para a verificação de conteúdo, que grava `CONTENT_CHANGED` |
+> | P1 - Journal não registra discovery e é apagado por purge | **Resolvido** - ADR 0011: todo arquivo nasce com `CATALOGUED`, e `catalog_event` não tem FK para o arquivo |
+> | P1 - Reaparecimento unitário fora da transação | **Resolvido** - ADR 0011: `reappear_catalog_files` decide e grava o fato na mesma porta |
+> | P1 - Quarantine/restore com lifecycle direto | **Resolvido** - ADR 0011: quarentena, restauração e purge são verbos da porta única |
+> | P2 - Imutabilidade de evento não protegida no DB | **Resolvido para eventos** - triggers da V59 recusam `UPDATE`/`DELETE`/`TRUNCATE`; as restrições de `execution` ficaram fora do ADR 0011 |
+> | P2 - Fingerprint vigente sem content revision | **Resolvido** - derivados presos a `content_revision` (ADR 0011) |
+> | P4 - Contadores de `execution` sobrecarregados | **Resolvido** - [ADR 0010](adr/0010-uma-authority-de-progresso-e-estimativa.md) |
+> | P2 - Hard purge destrói movement/audit; P3 - ausência do Worker; P3 - fallback do FFmpeg agrupado; P3 - query de pending fingerprint; P3 - mídias com GPS sem geolocalização | Não reavaliados nesta revisão |
+
 ## A. Resumo executivo
 
 O Nimbus é hoje um catálogo local inteligente de arquivos, com PostgreSQL como núcleo durável e o

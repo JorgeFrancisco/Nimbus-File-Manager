@@ -68,7 +68,7 @@ class VideoSimilarityServiceTest {
 
 	/**
 	 * Common stubs, set up before each test so a test can override the exclusion
-	 * stubs and have that override survive (building the service no longer resets
+	 * stubs and have that override survive (building the service does not reset
 	 * them).
 	 */
 	@BeforeEach

@@ -39,13 +39,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.Workspace
  * has to keep them together.
  *
  * <p>
- * These facts used to live in a JSON file written after the import committed,
- * and the gap between the two media was not theoretical: a run that imported the
- * boundaries and then failed left a database holding one dataset and a file
- * describing the one before it, with nothing anywhere able to say when the
- * installed rows had arrived. Reconstructing that afterwards turned out to be
- * impossible rather than laborious, which is why the fact moved into the
- * transaction that writes the rows.
+ * Kept in a file written after the import commits, these facts would leave a
+ * real gap between the two media: a run that imported the boundaries and then
+ * failed would leave a database holding one dataset and a file describing the
+ * one before it, with nothing anywhere able to say when the installed rows
+ * arrived - and no way to reconstruct it afterwards. That is why the fact lives
+ * in the transaction that writes the rows.
  *
  * <p>
  * What is proved here is that it really is one write. The import is asked to run
@@ -142,16 +141,16 @@ class GeoDatasetStateIntegrationTest extends SharedPostgresIntegrationTest {
 	 *
 	 * <p>
 	 * Every other test here inherits one from the base class, and that inherited
-	 * transaction is exactly what hid the defect: a modifying query has none of its
-	 * own, so the last write of a successful installation threw
-	 * {@code TransactionRequiredException} in production while passing here. The
-	 * suspension below is what makes the two agree.
+	 * transaction is exactly what would hide the defect: a modifying query has none
+	 * of its own, so without one the last write of a successful installation would
+	 * throw {@code TransactionRequiredException} in production while passing here.
+	 * The suspension below is what makes the two agree.
 	 *
 	 * <p>
 	 * It marks an installation that does not exist, so nothing is committed and the
 	 * shared container keeps the isolation its base class promises - and it still
-	 * proves the point, because the flush that used to fail happens before the
-	 * update looks for a row.
+	 * proves the point, because the flush that would fail happens before the update
+	 * looks for a row.
 	 */
 	@Test
 	@Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -185,15 +184,15 @@ class GeoDatasetStateIntegrationTest extends SharedPostgresIntegrationTest {
 	}
 
 	/**
-	 * The defect this whole change exists to remove, proved against the database
-	 * rather than against a mock.
+	 * The defect this guards against, proved against the database rather than
+	 * against a mock.
 	 *
 	 * <p>
 	 * A complete installation is on record, the source reports every level
-	 * unchanged, and the update runs. What used to happen here was a delete of every
-	 * boundary followed by a reinsert of every boundary - roughly a gigabyte of
-	 * GeoJSON parsed to arrive at the rows already present, and the write-ahead log
-	 * paying for all of it. The rows and the moment they were imported are read
+	 * unchanged, and the update runs. What must not happen here is a delete of
+	 * every boundary followed by a reinsert of every boundary - roughly a gigabyte
+	 * of GeoJSON parsed to arrive at the rows already present, and the write-ahead
+	 * log paying for all of it. The rows and the moment they were imported are read
 	 * before and after: identical means nothing was rewritten.
 	 */
 	@Test

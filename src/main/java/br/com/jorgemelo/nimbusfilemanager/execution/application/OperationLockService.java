@@ -18,18 +18,17 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
  * Stops two operations from working on the same files at the same time.
  *
  * <p>
- * The rule has not changed - an operation owns the paths it was given, plus
- * everything under them - but where it is enforced has. It used to be a map
- * guarded by {@code synchronized}, which is exactly as wide as one JVM. With
- * the work moving to a process of its own, a lock only one of the two processes
- * can see is no lock at all: the Explorer would rename a file an organization
- * was in the middle of moving, and neither side would ever know.
+ * An operation owns the paths it was given, plus everything under them, and the
+ * rule is enforced in the database rather than in memory. A map guarded by
+ * {@code synchronized} is exactly as wide as one JVM, and with the work running
+ * in a process of its own, a lock only one of the two processes can see is no
+ * lock at all: the Explorer would rename a file an organization was in the
+ * middle of moving, and neither side would ever know.
  *
  * <p>
- * So exclusion lives in PostgreSQL now, as session advisory locks over the
- * hashed path chain from {@link OperationPathKey}. What callers see is
- * unchanged: acquire, optionally wait a while, ask whether a tree is busy, and
- * close.
+ * So exclusion lives in PostgreSQL, as session advisory locks over the hashed
+ * path chain from {@link OperationPathKey}. What callers see is simple:
+ * acquire, optionally wait a while, ask whether a tree is busy, and close.
  */
 @Service
 public class OperationLockService {
@@ -40,13 +39,12 @@ public class OperationLockService {
 	 * The session this thread is already holding locks in, if any.
 	 *
 	 * <p>
-	 * Nesting is real and predates this change: {@code OrganizationService} takes
-	 * the lock and then calls {@code OrganizationExecutor}, which takes the same
-	 * paths again. The old in-memory lock allowed it by ignoring conflicts from
-	 * the owning thread. Reusing the session restores exactly that, and gets it
-	 * from PostgreSQL rather than from a special case - advisory locks are
-	 * reentrant within a session, so the inner acquire simply succeeds. The
-	 * connection is handed back when the outermost lock closes.
+	 * Nesting is real: the worker's dispatcher takes the paths for an execution and
+	 * then hands it to {@code OrganizationExecutor}, which takes the same paths
+	 * again. Reusing the session lets the owning thread through, and gets that from
+	 * PostgreSQL rather than from a special case - advisory locks are reentrant
+	 * within a session, so the inner acquire simply succeeds. The connection is
+	 * handed back when the outermost lock closes.
 	 */
 	private final ThreadLocal<NestedLockSession> currentSession = new ThreadLocal<>();
 
@@ -145,8 +143,8 @@ public class OperationLockService {
 
 	/**
 	 * Non-throwing check used by background coordination (the folder watcher) to
-	 * decide whether to even start a reconcile/inventory this cycle. It answers
-	 * for every process now, rather than only for this one.
+	 * decide whether to even start a reconcile/inventory this cycle. It answers for
+	 * every process, not only for this one.
 	 */
 	public boolean isBusy(Path... paths) {
 		try {
@@ -174,9 +172,10 @@ public class OperationLockService {
 
 	/**
 	 * The type in the message is the one that <em>waited</em>, never the one that
-	 * is holding: an advisory lock says a key is taken, not by whom. It used to
-	 * read "another RECONCILE is already running", which was a guess presented as a
-	 * fact - the holder was as likely to be the inventory over the same drive.
+	 * is holding: an advisory lock says a key is taken, not by whom. Naming the
+	 * holder - "another RECONCILE is already running" - would be a guess presented
+	 * as a fact, since the holder is as likely to be the inventory over the same
+	 * drive.
 	 */
 	private void awaitRelease(long remainingNanos, ExecutionType executionType, List<Path> requested) {
 		if (remainingNanos <= 0) {

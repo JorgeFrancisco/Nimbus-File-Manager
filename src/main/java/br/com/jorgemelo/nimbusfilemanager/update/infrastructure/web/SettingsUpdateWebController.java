@@ -61,10 +61,10 @@ public class SettingsUpdateWebController extends LocalizedComponent {
 	}
 
 	/**
-	 * Answers immediately and lets the download run behind it. The installer is
-	 * over a hundred megabytes: holding the request until it lands left the
-	 * browser on a blank minute, and the answer arrived seconds before the
-	 * application closed, which is when it was least useful.
+	 * Answers immediately and lets the download run behind it. The installer is a
+	 * large download: holding the request until it lands would leave the browser on
+	 * a blank minute, and the answer would arrive seconds before the application
+	 * closed, which is when it is least useful.
 	 */
 	@PostMapping("/app/settings/update/install")
 	public String installUpdate(RedirectAttributes redirectAttributes) {

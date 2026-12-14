@@ -42,11 +42,11 @@ class SharedTemplatesI18nTest {
 	}
 
 	/**
-	 * The banner carries no server-rendered state at all. It used to be filled from
-	 * the model at render time, which is precisely why it could not see work that
-	 * started after the page was drawn - and why it once had to decide between
-	 * "inventory" and "organization" in the template, announcing a conversion as an
-	 * organization. Everything visible in it now arrives from one poll.
+	 * The banner carries no server-rendered state at all. Filled from the model at
+	 * render time, it could not see work that started after the page was drawn -
+	 * and the template would have to decide what kind of execution it is
+	 * announcing, which is the backend's to say. Everything visible in it arrives
+	 * from one poll.
 	 */
 	@Test
 	void theActivityBannerIsAnEmptyShellFilledByPolling() throws Exception {

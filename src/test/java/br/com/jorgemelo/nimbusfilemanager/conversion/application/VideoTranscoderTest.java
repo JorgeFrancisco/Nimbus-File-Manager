@@ -222,8 +222,8 @@ class VideoTranscoderTest {
 	/**
 	 * The telemetry and timecode tracks of an action camera cannot travel into MP4,
 	 * and the muxer refuses them before a frame is encoded. Dropping them converts
-	 * the video that used to fail outright - and the report has to say so, exactly
-	 * as it does for a subtitle track left behind.
+	 * a video that would otherwise fail outright - and the report has to say so,
+	 * exactly as it does for a subtitle track left behind.
 	 */
 	@Test
 	void dropsTheCameraDataTracksWhenMp4CannotHoldThemAndSaysSo() {

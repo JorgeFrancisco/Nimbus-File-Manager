@@ -9,10 +9,9 @@ package br.com.jorgemelo.nimbusfilemanager.metadata.application;
  * nothing about the file. Without it the two are one
  * {@code IllegalStateException} with the same wording, and the code that
  * explains a failure has to fall back to reading the file's bytes - which,
- * faced with a perfectly good JPEG the decoder never opened, concluded the
- * stream was refused and wrote the photo off permanently. A whole run's worth
- * of files was written off that way, for a saved ffmpeg path that pointed at a
- * folder from an older layout.
+ * faced with a perfectly good JPEG the decoder never opened, concludes the
+ * stream was refused and writes the photo off permanently. A single stale tool
+ * path would write off a whole run's worth of files that way.
  */
 public class ExternalToolNotRunnableException extends IllegalStateException {
 

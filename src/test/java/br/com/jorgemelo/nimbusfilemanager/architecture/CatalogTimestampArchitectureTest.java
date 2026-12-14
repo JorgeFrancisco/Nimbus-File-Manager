@@ -20,9 +20,9 @@ import com.tngtech.archunit.core.importer.ImportOption;
  * <p>
  * NTFS counts in hundreds of nanoseconds and the column keeps microseconds, so a
  * value handed straight to the database is written as one number and read back
- * as another - and every later comparison of the two reports a change that never
- * happened. That is not hypothetical: an inventory over an already catalogued
- * library asked for thousands of content verifications of files nobody had
+ * as another - and every later comparison of the two reports a change that
+ * never happened. Left unguarded, an inventory over an already catalogued
+ * library asks for thousands of content verifications of files nobody has
  * touched. {@code CatalogTimestamp} is where the value is made storable, and it
  * is applied at the edge, once.
  *
@@ -34,8 +34,8 @@ import com.tngtech.archunit.core.importer.ImportOption;
  * fences the places that write the field, the other the places that turn a
  * {@code FileTime} into an {@code Instant}. Both fail on a new entry rather than
  * on a wrong one, which puts the decision in front of a person at the moment it
- * is made. That is the whole intent - the defect was never a bad line, it was a
- * line added somewhere nobody thought to look.
+ * is made. That is the whole intent - the defect to fear is not a bad line, it
+ * is a line added somewhere nobody thought to look.
  *
  * <p>
  * One writer is deliberately out of reach of both: {@code ContentChangeWriter}

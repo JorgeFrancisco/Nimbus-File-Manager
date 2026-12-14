@@ -23,11 +23,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRe
  * it - which one it is, and what it should say.
  *
  * <p>
- * Both halves of that used to sit inside the persistence service, next to
- * transactions, geo resolution and metrics, and the class had grown to hold all
- * of them at once. Deciding <em>which file this is</em> is a question about
- * identity; writing it is a question about storage; they change for different
- * reasons and are now answered in different places.
+ * Deciding <em>which file this is</em> is a question about identity; writing it
+ * is a question about storage; they change for different reasons, so they are
+ * answered here and in the persistence service, which keeps the transactions,
+ * geo resolution and metrics.
  *
  * <p>
  * Nothing here persists anything. It reads what the catalog already knows and

@@ -172,10 +172,10 @@ class ReplacedTakingIntegrationTest {
 	}
 
 	/**
-	 * The finalisers that used to close the row themselves, now that they go
-	 * through the same door as everything else. They are the ones the door was
-	 * built for: each one loaded the row, changed it and saved it, so nothing but
-	 * the taking they carry stands between a late finish and the run underneath it.
+	 * The finalisers that close the row, through the same door as everything else.
+	 * They are the ones the door was built for: each one loads the row, changes it
+	 * and saves it, so nothing but the taking they carry stands between a late
+	 * finish and the run underneath it.
 	 */
 	@Test
 	void noEndingFromTheReplacedTakingReachesTheRowThroughADirectFinaliser() {

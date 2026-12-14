@@ -24,8 +24,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * <b>Only when the value really moved.</b> A metadata rebuild rewrites every
  * candidate it visits, and almost all of them come back identical. Forgetting
- * unconditionally would drop the coverage of a whole library on every pass, which
- * turns the incremental product back into a full one - the exact cost the
+ * unconditionally would drop the coverage of a whole library on every pass,
+ * which turns the incremental product back into a full one - the exact cost the
  * relations exist to avoid. So the caller hands over what the file held before
  * and what it holds now, and nothing happens unless they differ.
  *
@@ -37,12 +37,12 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * And it is the algorithm <em>in use</em>, asked of the bean rather than named
- * here. Naming it cost exactly what naming it always costs: when the video
- * fingerprint moved to reaching its frames by seeking - a new identifier, as any
- * change of pipeline must be - this went on forgetting relations of the previous
- * one, which nothing produces any more, and left the current ones in place. A
- * video whose duration or shape had changed would have kept being compared using
- * what was measured before it changed.
+ * here. A named algorithm goes stale the day the video fingerprint pipeline
+ * changes - a new identifier, as any change of pipeline must be - and this
+ * would then go on forgetting relations of the previous one, which nothing
+ * produces, and leave the current ones in place. A video whose duration or
+ * shape changed would keep being compared using what was measured before it
+ * changed.
  */
 @Slf4j
 @Service

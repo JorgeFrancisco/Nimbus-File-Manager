@@ -18,13 +18,12 @@ import lombok.extern.slf4j.Slf4j;
  * over, for as long as the worker runs.
  *
  * <p>
- * Recovery used to happen only at startup, and that left a hole with a witness:
- * a worker died holding a RECONCILE whose lease still had minutes left, the
- * replacement started before those minutes were up and correctly found nothing
- * expired, and after that nobody looked again. The row stayed RUNNING, which is
- * what {@code active()} reads as "the system is busy", and the watcher held an
- * inventory it could not launch for six minutes and two restarts. Nothing was
- * corrupted; the system simply had no way back on its own.
+ * Recovery only at startup would leave a hole: a worker that dies holding a
+ * RECONCILE whose lease still has minutes left is replaced before those minutes
+ * are up, the replacement correctly finds nothing expired, and after that
+ * nobody looks again. The row stays RUNNING, which is what {@code active()}
+ * reads as "the system is busy", and the watcher holds an inventory it cannot
+ * launch. Nothing is corrupted; the system simply has no way back on its own.
  *
  * <p>
  * A thread of its own rather than the renewer's. The renewer is what keeps this

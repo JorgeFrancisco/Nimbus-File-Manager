@@ -29,10 +29,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * <p>
  * A quarantined file lives on disk under a name nobody chose, and the movement
  * that put it there is the only record of where it came from. The execution
- * owns that movement by foreign key with {@code ON DELETE CASCADE}, so deleting
- * old executions used to empty the quarantine screen and leave the files
- * orphaned in the folder - the one action a user takes to tidy history quietly
- * destroying files they could still have restored.
+ * owns that movement by foreign key with {@code ON DELETE CASCADE}, so without
+ * the guard deleting old executions would empty the quarantine screen and leave
+ * the files orphaned in the folder - the one action a user takes to tidy
+ * history quietly destroying files they could still have restored.
  *
  * <p>
  * The guard is the same predicate the quarantine is listed and restored by, so

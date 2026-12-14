@@ -182,12 +182,12 @@ class ExecutionDispatcherTest {
 	}
 
 	/**
-	 * The other half of that rule, and the bug that taught it. A failure before
-	 * the count which is <em>not</em> contention used to escape the dispatcher
-	 * altogether: the row stayed RUNNING with a counter of zero, its lease lapsed,
-	 * recovery put it back and it threw again - forever, because the brake reads
-	 * exactly the counter that never moved. So the attempt is charged first, and
-	 * the failure is then treated like any other.
+	 * The other half of that rule. A failure before the count which is <em>not</em>
+	 * contention must not escape the dispatcher: the row would stay RUNNING with a
+	 * counter of zero, its lease would lapse, recovery would put it back and it
+	 * would throw again - forever, because the brake reads exactly the counter that
+	 * never moved. So the attempt is charged first, and the failure is then treated
+	 * like any other.
 	 */
 	@Test
 	void chargesTheAttemptWhenSomethingOtherThanContentionFailsBeforeItRuns(@TempDir Path folder) {
@@ -364,10 +364,10 @@ class ExecutionDispatcherTest {
 	 *
 	 * <p>
 	 * A passing failure is the case that matters, so the row refuses to be read
-	 * once and answers the second time - which is what makes this the write that
-	 * used to land under an authority carrying no number at all. Charging the
-	 * attempt a second time would be the tell that it went the old way, so the
-	 * count is asserted as well as the ownership.
+	 * once and answers the second time - which is what makes this the write at risk
+	 * of landing under an authority carrying no number at all. Charging the attempt
+	 * a second time would be the tell that it went that way, so the count is
+	 * asserted as well as the ownership.
 	 */
 	@Test
 	void reportsUnderTheTakingWhenTheFailureLandsAfterTheAttemptWasCounted(@TempDir Path folder) {

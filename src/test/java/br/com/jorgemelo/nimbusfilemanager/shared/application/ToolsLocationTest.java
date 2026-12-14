@@ -11,10 +11,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.parallel.Isolated;
 
 /**
- * Finding the external tools, which used to be answered in three places with
- * two different answers - and the packaged copy, resolving against the working
- * directory, looked for its own {@code pg_dump} in a folder that only ever
- * existed in a build.
+ * Finding the external tools, answered in one place for every mode. A packaged
+ * copy resolving against the working directory would look for its own
+ * {@code pg_dump} in a folder that only ever exists in a build.
  *
  * <p>
  * Isolated because the override is a system property, and the suite otherwise

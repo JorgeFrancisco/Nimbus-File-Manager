@@ -35,12 +35,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
 
 /**
- * What is left of this class after the preview stopped running here.
+ * What this class does, with the preview running in a worker.
  *
  * <p>
- * It validates folders, queues, and reads. It no longer computes a plan, holds
- * one, writes an execution row of its own or reaches - through anything - the
- * class that can move the user's files, which is what took its name off the
+ * It validates folders, queues, and reads. It does not compute a plan, hold
+ * one, write an execution row of its own or reach - through anything - the
+ * class that can move the user's files, which is what keeps its name off the
  * mutation-port exception list.
  */
 @ExtendWith(MockitoExtension.class)

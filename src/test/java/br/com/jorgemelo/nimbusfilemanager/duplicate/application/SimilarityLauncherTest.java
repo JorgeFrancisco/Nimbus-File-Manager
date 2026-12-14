@@ -206,9 +206,9 @@ class SimilarityLauncherTest {
 	}
 
 	/**
-	 * The same for videos, now that they keep relations and coverage too: a drone
-	 * card draining into the backlog brings every published answer up to date, and
-	 * a library being filled for the first time queues nothing.
+	 * The same for videos, which keep relations and coverage too: a drone card
+	 * draining into the backlog brings every published answer up to date, and a
+	 * library being filled for the first time queues nothing.
 	 */
 	@Test
 	void anArrivingVideoRefreshesEveryThresholdSomebodyHasAnalysed() {

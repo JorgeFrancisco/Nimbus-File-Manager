@@ -11,11 +11,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * write.
  *
  * <p>
- * Every case here failed before the progress model existed, and failed the same
- * way: the reader took {@code filesFound} to be the concluded count for
- * everybody, and that field means something different in almost every workload.
- * These are the three it was wrong about, plus the ones it was right about -
- * because a fix that moves the error somewhere else is not a fix.
+ * Every case here guards the same risk: a reader that takes {@code filesFound}
+ * to be the concluded count for everybody, when that field means something
+ * different in almost every workload. These are the three workloads such a
+ * reader gets wrong, plus the ones it gets right - because a fix that moves the
+ * error somewhere else is not a fix.
  */
 class ExecutionProgressReaderTest {
 
@@ -26,9 +26,9 @@ class ExecutionProgressReaderTest {
 	 * leaves the first at a constant zero.
 	 *
 	 * <p>
-	 * Reading the first gave 0% for the entire run on the executions screen, while
-	 * the settings screen - which reads the second - showed the truth. One run, two
-	 * screens, irreconcilable numbers.
+	 * Reading the first would give 0% for the entire run on the executions screen,
+	 * while the settings screen - which reads the second - shows the truth. One
+	 * run, two screens, irreconcilable numbers.
 	 */
 	@Test
 	void aMetadataRebuildIsNotStuckAtZero() {
@@ -42,7 +42,7 @@ class ExecutionProgressReaderTest {
 
 	/**
 	 * A similarity analysis reports the <em>total</em> in the first counter, so
-	 * reading it drew a full bar before a single pair had been compared.
+	 * reading it would draw a full bar before a single pair had been compared.
 	 */
 	@Test
 	void aSimilarityAnalysisDoesNotStartAtAHundredPerCent() {

@@ -474,10 +474,10 @@ class CatalogBackupServiceTest {
 				.withMessageContaining("could not be loaded");
 	}
 	/**
-	 * pg_restore brings rows and indexes, never statistics. The first restore of a
-	 * real backup left the perceptual hash backlog on a plan chosen for a table
-	 * the planner believed was empty; it ran for seven minutes and finished
-	 * nothing. Asking for statistics costs seconds and closes that window.
+	 * pg_restore brings rows and indexes, never statistics. Without them, the
+	 * perceptual hash backlog after a restore runs on a plan chosen for a table the
+	 * planner believes is empty, and can spend minutes finishing nothing. Asking
+	 * for statistics costs seconds and closes that window.
 	 */
 	@Test
 	void givesThePlannerStatisticsBeforeAnnouncingTheRestoredCatalog(@TempDir Path folder) throws IOException {

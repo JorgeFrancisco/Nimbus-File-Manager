@@ -41,8 +41,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * long before anybody asked again. What it cannot remove is the case where both
  * callers look, both find nothing, and both insert: the second is refused by the
  * deduplication index, and that refusal marks <em>its caller's</em> transaction
- * rollback-only. Measured before it was fixed, and it cost an inventory batch
- * every write it had made.
+ * rollback-only. Unguarded, that costs an inventory batch every write it made.
  *
  * <p>
  * So admission takes an advisory lock on the identity first, and the second
@@ -88,7 +87,7 @@ class ConcurrentAdmissionIntegrationTest {
 		callers.shutdownNow();
 	}
 
-	/** The race that was measured: both look, both find nothing, both insert. */
+	/** The race at stake: both look, both find nothing, both insert. */
 	@Test
 	void twoCallersPassingTheCheckTogetherNeitherPoisonsItsOwnTransaction() throws Exception {
 		CountDownLatch admitted = new CountDownLatch(1);
@@ -223,7 +222,9 @@ class ConcurrentAdmissionIntegrationTest {
 				.as("one running and one waiting - never more").hasSize(2);
 	}
 
-	/** Takes the row the way a worker does, so it is running rather than waiting. */
+	/**
+	 * Takes the row the way a worker does, so it is running rather than waiting.
+	 */
 	private void claim(Long executionId) {
 		jdbcTemplate.update("UPDATE execution SET status = 'RUNNING', started_at = now() WHERE id = ?", executionId);
 	}

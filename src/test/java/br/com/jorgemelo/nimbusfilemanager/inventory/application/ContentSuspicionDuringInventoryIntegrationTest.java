@@ -27,17 +27,17 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * A walk that meets a catalogued file whose bytes may have moved.
  *
  * <p>
- * This is the case that broke in production and that four thousand green tests
- * did not reach, because reaching it takes two passes over the same folder:
- * the first has an empty catalog, so every file is new and the branch is never
- * entered. The second finds the entry, sees the size or timestamp disagree with
- * what was recorded, and asks for the content to be verified.
+ * Reaching this case takes two passes over the same folder, which is why tests
+ * that walk a folder once never get there: the first has an empty catalog, so
+ * every file is new and the branch is never entered. The second finds the
+ * entry, sees the size or timestamp disagree with what was recorded, and asks
+ * for the content to be verified.
  *
  * <p>
- * Asking used to happen inside the cache check, which runs in a read-only
- * transaction because it is a lookup the whole walk repeats. PostgreSQL refused
- * the insert - {@code cannot execute INSERT in a read-only transaction},
- * SQLState 25006 - and took the inventory down with it thirty seconds in.
+ * The cache check runs in a read-only transaction because it is a lookup the
+ * whole walk repeats. Asked from inside it, PostgreSQL would refuse the insert
+ * - {@code cannot execute INSERT in a read-only transaction}, SQLState 25006 -
+ * and take the inventory down with it.
  *
  * <p>
  * Against a real PostgreSQL and through the real inventory pass, because
@@ -65,8 +65,9 @@ class ContentSuspicionDuringInventoryIntegrationTest {
 	private JdbcTemplate jdbcTemplate;
 
 	/**
-	 * The reproduction. Before the fix this fails with SQLState 25006 raised from
-	 * the cache check; after it, the walk completes and the verification exists.
+	 * The reproduction. Were the verification asked for inside the cache check,
+	 * this would fail with SQLState 25006; asked for outside it, the walk completes
+	 * and the verification exists.
 	 */
 	@Test
 	void aCataloguedFileWhoseFactsMovedIsAskedAboutWithoutWritingInsideTheRead() throws IOException {

@@ -13,8 +13,8 @@ package br.com.jorgemelo.nimbusfilemanager.inventory.domain.enums;
  * Losing events is deliberately not one of these. It is not something that
  * happened to an entry; it is a source admitting it cannot account for its
  * window, and it travels as {@link WatchRecoveryReason}, which says which of
- * three very different situations it was - a distinction one more kind here
- * would collapse back into the boolean it used to be.
+ * several very different situations it was - a distinction one more kind here
+ * would collapse into a single boolean.
  */
 public enum FileChangeKind {
 

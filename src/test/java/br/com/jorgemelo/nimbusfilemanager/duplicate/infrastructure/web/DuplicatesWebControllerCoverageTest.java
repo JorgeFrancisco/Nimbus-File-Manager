@@ -114,9 +114,8 @@ class DuplicatesWebControllerCoverageTest {
 
 	@Test
 	void duplicatesDefaultsToTheFirstPageWhenThePageParamIsAbsent() throws Exception {
-		// Regression: the initial screen load carries no ?page=, so record binding sees
-		// null for the (formerly primitive int) page component. It must default to 0,
-		// not fail (500).
+		// The initial screen load carries no ?page=, so record binding sees null for
+		// the page component. It must default to 0, not fail (500).
 		Fixture fixture = new Fixture();
 		MockMvc mockMvc = MockMvcBuilders.standaloneSetup(fixture.controller())
 				.setViewResolvers(new InternalResourceViewResolver()).build();
@@ -628,9 +627,8 @@ class DuplicatesWebControllerCoverageTest {
 	}
 
 	/**
-	 * There is no executor to refuse it any more: the request becomes a row, and
-	 * whether a worker is free to take it is the queue's business rather than this
-	 * screen's.
+	 * There is no executor to refuse it: the request becomes a row, and whether a
+	 * worker is free to take it is the queue's business rather than this screen's.
 	 */
 	@Test
 	void aDeletionIsQueuedRatherThanSubmittedToAnExecutor() {

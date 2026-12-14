@@ -55,10 +55,9 @@ class QuarantineIntakeServiceTest {
 	private final Execution execution = Execution.builder().id(1L).build();
 
 	/**
-	 * Where the quarantine is comes from the folder policy now - a question about
-	 * configuration, answered by the class that already validates that folder. This
-	 * kept its own test because callers still ask the intake, and what they get has
-	 * to be what the policy says.
+	 * Where the quarantine is comes from the folder policy - a question about
+	 * configuration, answered by the class that validates that folder. Callers
+	 * still ask the intake, and what they get has to be what the policy says.
 	 */
 	@Test
 	void reportsTheConfiguredQuarantineRoot(@TempDir Path trash) {
@@ -293,8 +292,8 @@ class QuarantineIntakeServiceTest {
 
 	/**
 	 * The movement the door prepared before anything moved, which is what the
-	 * intake is handed now: the identity of the fact it will produce already
-	 * exists, and the operation cannot mint a different one afterwards.
+	 * intake is handed: the identity of the fact it will produce already exists,
+	 * and the operation cannot mint a different one afterwards.
 	 */
 	private PreparedMovement prepared(CatalogFile file, Path source, Path quarantineRoot) {
 		return PreparedMovements.pending(1L, file.getId(), source,

@@ -21,9 +21,9 @@ import org.junit.jupiter.params.provider.ValueSource;
  * <p>
  * It is read for the ways it goes wrong <em>silently</em>, which is the only
  * kind worth a test here: every line printed twice, a line labelled with a role
- * that is not its own, and - the one that actually happened - a file in the test
- * resources whose name Logback picks up by itself, taking the application's
- * configuration away from it wherever both land on one classpath.
+ * that is not its own, and a file in the test resources whose name Logback
+ * picks up by itself, taking the application's configuration away from it
+ * wherever both land on one classpath.
  */
 class LogbackConfigurationTest {
 
@@ -96,13 +96,13 @@ class LogbackConfigurationTest {
 	 * Nothing in the test resources carries a name Logback picks up by itself.
 	 *
 	 * <p>
-	 * This one cost an afternoon. Logback loads {@code logback-test.xml} from
-	 * anywhere on the classpath, before Spring Boot gets to choose - so the file
-	 * that keeps the suite from writing to the installation's log also shadowed the
-	 * application's own configuration whenever {@code target/test-classes} was on
-	 * the classpath of a running application. Which is what an IDE does when it
-	 * launches one: the application started with the test configuration, wrote no
-	 * log file at all, and said nothing about why.
+	 * Logback loads {@code logback-test.xml} from anywhere on the classpath, before
+	 * Spring Boot gets to choose - so a file by that name, keeping the suite from
+	 * writing to the installation's log, would also shadow the application's own
+	 * configuration whenever {@code target/test-classes} is on the classpath of a
+	 * running application. Which is what an IDE does when it launches one: the
+	 * application starts with the test configuration, writes no log file at all,
+	 * and says nothing about why.
 	 *
 	 * <p>
 	 * The test configuration therefore has a name nobody looks for on their own,

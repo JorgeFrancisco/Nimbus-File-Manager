@@ -20,13 +20,13 @@ import lombok.Setter;
  *
  * <p>
  * <b>It is written by the transaction that writes the boundaries.</b> That is
- * the whole reason it exists. These facts used to live in a JSON file beside the
- * downloads, written after the import committed, and the gap between the two
- * media was not a small window: a run that imported the rows and then failed
- * left a database holding one dataset and a file describing the one before it,
- * with no authority anywhere able to say when the installed rows had arrived.
- * Here the row and the boundaries share a transaction, so they are true together
- * or neither is written.
+ * the whole reason it exists. Kept in a file beside the downloads, written after
+ * the import commits, these facts would leave a real gap between the two media:
+ * a run that imported the rows and then failed would leave a database holding
+ * one dataset and a file describing the one before it, with no authority
+ * anywhere able to say when the installed rows arrived. Here the row and the
+ * boundaries share a transaction, so they are true together or neither is
+ * written.
  *
  * <p>
  * <b>Only what nothing else owns.</b> There is no record count, because
@@ -40,9 +40,9 @@ import lombok.Setter;
  * it.</b> Importing the three levels, completing the dissolved territories and
  * publishing the downloaded files are separate transactions on purpose - a
  * territory that fails must not roll back a worldwide import - so the presence
- * of rows never meant the installation had finished. This says so explicitly:
- * it turns true after everything else succeeded, and a crash at any point before
- * that leaves a dataset the next run rebuilds rather than trusts.
+ * of rows does not mean the installation has finished. This says so explicitly:
+ * it turns true after everything else succeeded, and a crash at any point
+ * before that leaves a dataset the next run rebuilds rather than trusts.
  */
 @Getter
 @Setter

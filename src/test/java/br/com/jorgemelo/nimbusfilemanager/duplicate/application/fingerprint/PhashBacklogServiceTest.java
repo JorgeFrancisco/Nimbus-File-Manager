@@ -565,9 +565,9 @@ class PhashBacklogServiceTest {
 	}
 
 	/**
-	 * Every non-terminal reason goes, not one named by hand. The button used to
-	 * clear {@code UNKNOWN} alone, which left a run whose ffmpeg never started with
-	 * files no button could return to the queue.
+	 * Every non-terminal reason goes, not one named by hand. A button that cleared
+	 * {@code UNKNOWN} alone would leave a run whose ffmpeg never started with files
+	 * no button could return to the queue.
 	 */
 	@Test
 	void resetFailuresClearsEveryReasonARetryCanChange() {

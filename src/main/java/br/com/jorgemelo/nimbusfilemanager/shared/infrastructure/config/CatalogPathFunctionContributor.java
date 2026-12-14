@@ -16,8 +16,8 @@ import org.hibernate.type.StandardBasicTypes;
  * the divergence the generated column exists to make impossible.
  *
  * <p>
- * The same argument covers the file's name. It is no longer a column, and three
- * screens order by it while the database is paginating - which Java cannot do
+ * The same argument covers the file's name. It is not a column, and screens
+ * order by it while the database is paginating - which Java cannot do
  * afterwards, since it never sees the rows the sort left out.
  */
 public class CatalogPathFunctionContributor implements FunctionContributor {

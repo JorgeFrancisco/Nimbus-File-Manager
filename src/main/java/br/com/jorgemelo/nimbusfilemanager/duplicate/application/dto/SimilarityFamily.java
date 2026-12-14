@@ -24,8 +24,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
  * @param groupingVersion the version of the grouping logic itself, which can
  * change while fingerprints and parameters stay identical
  * @param parametersDigest every effective parameter that can change a group -
- * the threshold, the candidate cap, the pHash radius, the video quorum, and the
- * signature of the user's duplicate exclusions
+ * the threshold, the selection policy, the pHash radius, the video quorum, and
+ * the signature of the user's duplicate exclusions
  */
 public record SimilarityFamily(FileType mediaType, String algorithmId, int groupingVersion, String parametersDigest) {
 }

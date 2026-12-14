@@ -106,11 +106,11 @@ class PhotoHashGroupFfmpegIntegrationTest {
 	}
 
 	/**
-	 * The case a real library is made of, and the one that used to come back short.
-	 * Fed to a single decoder, a photo whose size or pixel format differs from the
-	 * one before it forces a reconfiguration that costs it its frame; the group
-	 * then has one sample too few, and since position is all that names them, the
-	 * whole group has to be thrown away and read again photo by photo.
+	 * The case a real library is made of. Fed to a single decoder, a photo whose
+	 * size or pixel format differs from the one before it forces a reconfiguration
+	 * that costs it its frame; the group then has one sample too few, and since
+	 * position is all that names them, the whole group has to be thrown away and
+	 * read again photo by photo.
 	 */
 	@Test
 	void aGroupOfPhotosOfDifferentSizesAndFormatsAnswersForEveryOne() throws Exception {

@@ -15,13 +15,11 @@ import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.persistence.E
  * Whether a write about an execution is still coming from whoever holds it.
  *
  * <p>
- * Ownership used to be checked once, when an attempt started, and never again.
- * Everything after that - progress, phase, the sentence at the end - was written
- * without asking. That was survivable while recovery only ran at startup,
- * because a worker that had lost its row was almost always a worker that had
- * died. Recovery now runs on a timer, so the ordinary case is different: a
- * worker that paused long enough for its lease to lapse is alive, and it comes
- * back to finish writing about a row that belongs to somebody else.
+ * Ownership is checked on every write, not only when an attempt starts.
+ * Recovery runs on a timer, so a worker that lost its row is not necessarily a
+ * worker that died: one that paused long enough for its lease to lapse is
+ * alive, and without this check it comes back to finish writing - progress,
+ * phase, the sentence at the end - about a row that belongs to somebody else.
  *
  * <p>
  * What is registered here is the taking, not the worker: a name that lost a row

@@ -35,10 +35,9 @@ class SettingsTemplateTest {
 	 *
 	 * <p>
 	 * The half the assertion above cannot see. An accessor named in a template is
-	 * text: the compiler never reads it, and the projection was renamed underneath
-	 * this one - leaving a fallback that would have thrown the first time a file
-	 * exclusion had no path to show, on a screen that shows every other setting
-	 * there is.
+	 * text: the compiler never reads it, so a projection renamed underneath this
+	 * one leaves a fallback that throws the first time a file exclusion has no path
+	 * to show, on a screen that shows every other setting there is.
 	 */
 	@Test
 	void theExclusionRowOnlyNamesAccessorsTheProjectionHas() throws Exception {
@@ -55,9 +54,8 @@ class SettingsTemplateTest {
 
 	/**
 	 * The inventory lock disables the whole Sistema tab, so the screen has to
-	 * notice on its own when the inventory ends: before this it stayed blocked
-	 * until the user reloaded by hand. The flag on the tab is what the poll
-	 * watches.
+	 * notice on its own when the inventory ends - otherwise it stays blocked until
+	 * the user reloads by hand. The flag on the tab is what the poll watches.
 	 */
 	@Test
 	void systemTabPublishesTheInventoryLockSoTheScreenUnblocksItself() throws Exception {
@@ -97,7 +95,7 @@ class SettingsTemplateTest {
 
 	/**
 	 * Panels opt into the shared refresh loop by identity, so a new one never needs
-	 * its own script - and the geographic one is no longer hardcoded in it.
+	 * its own script - and none of them is hardcoded in it.
 	 */
 	@Test
 	void operationPanelsShareOneRefreshLoop() throws Exception {

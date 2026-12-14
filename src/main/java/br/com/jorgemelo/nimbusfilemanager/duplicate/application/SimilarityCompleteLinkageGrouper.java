@@ -16,14 +16,14 @@ import java.util.function.ToIntBiFunction;
  * <b>Two members with different fates, and neither is dead code.</b>
  * {@link #worstScore} is production: both similarity services read a published
  * group's floor with it, over the relations rather than over a scorer.
- * {@link #cluster} is no longer called by production - the analyses group from
- * stored relations through {@link SimilarityRelationGrouper} - and it stays
- * because it is the <em>specification</em> that grouping was proved equivalent
- * to. {@code SimilarityRelationGrouperTest} and
+ * {@link #cluster} is not called by production - the analyses group from stored
+ * relations through {@link SimilarityRelationGrouper} - and it stays because it
+ * is the <em>specification</em> that grouping is proved equivalent to.
+ * {@code SimilarityRelationGrouperTest} and
  * {@code VideoRelationGroupingEquivalenceTest} both compare against it, and a
- * greedy order-dependent placement is exactly the kind of behaviour that needs a
- * reference implementation rather than a written-down expectation. Deleting it
- * as unused would delete the oracle.
+ * greedy order-dependent placement is exactly the kind of behaviour that needs
+ * a reference implementation rather than a written-down expectation. Deleting
+ * it as unused would delete the oracle.
  */
 final class SimilarityCompleteLinkageGrouper {
 

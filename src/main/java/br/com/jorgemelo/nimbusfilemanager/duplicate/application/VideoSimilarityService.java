@@ -111,13 +111,10 @@ class VideoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 				.with("durationToleranceSeconds", videoSimilarityProperties.durationToleranceSecondsOrDefault())
 				.with("aspectRatioTolerance", videoSimilarityProperties.aspectRatioToleranceOrDefault())
 				.with("framesPerFingerprint", algorithm.framesPerFingerprint())
-				// The candidate cap is gone from both media, so it is no longer an effective
-				// parameter of anything and no longer belongs in the identity. Its removal is
-				// what makes every previously published video analysis stop being read: the
-				// digest is the family's identity, so a result computed over the first 8.000
-				// videos lives on as its own family rather than being served as an answer about
-				// the whole library. That is the honest outcome, and it costs one full
-				// analysis.
+				// Neither medium has a candidate cap, so no cap is an effective parameter of
+				// anything or belongs in the identity. The digest is the family's identity, so
+				// a result computed over a capped subset of the videos lives on as its own
+				// family rather than being served as an answer about the whole library.
 				.with("selectionPolicy", SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST)
 				.with("exclusions", duplicateExclusionService.signature()).digest();
 	}
@@ -183,12 +180,11 @@ class VideoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * Every eligible video, in catalog order, with nothing cut off the end.
 	 *
 	 * <p>
-	 * There used to be a cap of 8.000 here, and what it did was truncate: the
-	 * analysis ran over the first 8.000 eligible videos and published the answer as
-	 * though it were about the library. The number was never derived from a
-	 * resource - the measurements retired that reason. A hundred thousand videos
-	 * hold 619 MB of frames against the worker's 4 GB, and the frames are read once
-	 * rather than kept per pair, so memory was never what the cap protected.
+	 * No cap applies, because a cap truncates: the analysis would run over the
+	 * first eligible videos and publish the answer as though it were about the
+	 * library. Memory does not call for one - a hundred thousand videos hold 619 MB
+	 * of frames, well within the worker's heap, and the frames are read once rather
+	 * than kept per pair.
 	 *
 	 * <p>
 	 * What scale really costs is time, and it costs it once: a first full analysis
@@ -201,8 +197,8 @@ class VideoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * truncation for a one-off long execution is the trade the product wants.
 	 *
 	 * <p>
-	 * The query takes no limit at all any more - neither medium caps, so there is
-	 * nothing to pass and nothing that could be passed by mistake.
+	 * The query takes no limit at all - neither medium caps, so there is nothing to
+	 * pass and nothing that could be passed by mistake.
 	 */
 	private Long[] eligibleIds() {
 		return mediaFingerprintRepository.findEligibleForSimilarity(algorithm.kind().name(), algorithm.algorithm())
@@ -420,9 +416,9 @@ class VideoSimilarityService implements SimilarityAnalyzer, SimilarityRegrouper,
 	 * Comparison first, grouping second - and each pair compared once.
 	 *
 	 * <p>
-	 * The two steps used to be one: the grouping called the scorer from inside its
-	 * own loop, and because every candidate is offered to every cluster it asked
-	 * about most pairs many times over. Splitting them changes no verdict -
+	 * Kept as two steps because a grouping that calls the scorer from inside its
+	 * own loop asks about most pairs many times over, since every candidate is
+	 * offered to every cluster. Splitting them changes no verdict -
 	 * {@code VideoRelationGroupingEquivalenceTest} holds the two groupings to
 	 * identical output over directed cases and hundreds of random populations - it
 	 * only stops the work being repeated, and leaves the approvals in a form worth

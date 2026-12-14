@@ -377,9 +377,9 @@ class ExplorerDeletionServiceTest {
 
 	/**
 	 * Quarantining a folder has to take the folder with it, subfolders included.
-	 * Removing only the top folder when it happened to be flat left the whole
-	 * skeleton on screen, and the user who asked to delete an album still saw it
-	 * listed - empty, but there.
+	 * Removing only the top folder when it happens to be flat would leave the whole
+	 * skeleton on screen, and the user who asked to delete an album would still see
+	 * it listed - empty, but there.
 	 */
 	@Test
 	void quarantiningAFolderTakesItsSubfoldersWithIt(@TempDir Path parent, @TempDir Path quarantine)
@@ -447,8 +447,8 @@ class ExplorerDeletionServiceTest {
 	/**
 	 * The folder could not be removed, so the row must not claim it was. Saying
 	 * "empty folder removed" while it sits on screen sends the user back to try the
-	 * same thing again, which is exactly what happened with a read-only folder
-	 * synced from a phone.
+	 * same thing again - a read-only folder synced from a phone is the typical
+	 * case.
 	 */
 	@Test
 	void rejectsWhenTheEmptyFolderCannotBeRemoved(@TempDir Path parent, @TempDir Path quarantine) throws IOException {

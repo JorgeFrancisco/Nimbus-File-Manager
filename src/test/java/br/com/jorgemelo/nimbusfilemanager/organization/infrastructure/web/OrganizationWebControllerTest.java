@@ -175,9 +175,8 @@ class OrganizationWebControllerTest {
 		String view = controller.previewResult(executionId, 0, 50, false, null, model);
 
 		Assertions.assertThat(view).isEqualTo("app/organization");
-		// The progress path is no longer baked into the message text; the template
-		// turns the id into a
-		// real link instead.
+		// The progress path is not baked into the message text; the template turns the
+		// id into a real link instead.
 		Assertions.assertThat(model.get("error").toString()).contains(executionId.toString());
 		Assertions.assertThat(model.get("error").toString()).doesNotContain("/app/progress/");
 		Assertions.assertThat(model).containsEntry("errorProgressId", executionId);
@@ -384,7 +383,7 @@ class OrganizationWebControllerTest {
 	}
 
 	/**
-	 * "Only conflicts" is a different query now rather than a filter over rows this
+	 * "Only conflicts" is a different query rather than a filter over rows this
 	 * process holds - so what the screen has to get right is passing the flag on
 	 * and rendering the totals that come back.
 	 */

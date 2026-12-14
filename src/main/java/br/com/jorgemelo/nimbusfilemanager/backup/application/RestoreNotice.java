@@ -16,10 +16,10 @@ import br.com.jorgemelo.nimbusfilemanager.backup.application.dto.CatalogRestored
  * <p>
  * A restore re-points the watcher at the restored folder, and the first file
  * event on that drive starts a full re-inventory. Nothing is wrong with that -
- * it is the only way a catalog taken elsewhere becomes true here. What was
- * wrong is that it happened unannounced: a hundred thousand rows had just
- * landed, the fingerprint backlog had just started, and the disk went busy for
- * minutes with nothing on screen to say why.
+ * it is the only way a catalog taken elsewhere becomes true here. What would be
+ * wrong is for it to happen unannounced: the restored rows have just landed,
+ * the fingerprint backlog has just started, and without this notice the disk
+ * goes busy for minutes with nothing on screen to say why.
  *
  * <p>
  * Shown once and then forgotten, deliberately. It is news about a moment, not a

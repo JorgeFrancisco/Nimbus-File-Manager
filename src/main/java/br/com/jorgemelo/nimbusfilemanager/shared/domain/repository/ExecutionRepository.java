@@ -150,15 +150,15 @@ public interface ExecutionRepository extends JpaRepository<Execution, Long> {
 	 * recovery happens after the watcher and the pages have already asked - so this
 	 * asks what the queue itself asks, {@code lease_until < now}, and a claimed row
 	 * counts only while its lease still holds. A row nobody has claimed has no
-	 * lease and counts as it always did: work already asked for is work that will
-	 * run.
+	 * lease and always counts: work already asked for is work that will run.
 	 *
 	 * <p>
-	 * Answering with the dead row was not cosmetic. It told the watcher something
-	 * was running, so adopting the monitored folder queued a full pass instead of
-	 * launching one; the pass could only fire once the queue went quiet, and by then
-	 * an inventory had walked the same tree - so it walked 146k files to catalogue
-	 * nothing, and took the fingerprint backlog down with it on the way in.
+	 * Answering with the dead row would not be cosmetic. It tells the watcher
+	 * something is running, so adopting the monitored folder queues a full pass
+	 * instead of launching one; the pass can only fire once the queue goes quiet,
+	 * by which time an inventory may have walked the same tree - so it walks the
+	 * whole library to catalogue nothing, and takes the fingerprint backlog down
+	 * with it on the way in.
 	 *
 	 * @param claimed the status a row reaches by being claimed, which is the only
 	 * one a lease speaks for

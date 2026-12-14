@@ -148,8 +148,8 @@ class DefaultUserInitializerTest {
 
 	/**
 	 * With no configured password there is nothing to compare an existing hash
-	 * against, so the legacy check has to stay away from the account instead of
-	 * guessing.
+	 * against, so the check for a configured password still in use has to stay away
+	 * from the account instead of guessing.
 	 */
 	@Test
 	void leavesAnExistingAdminAloneWhenNoPasswordIsConfigured() {
@@ -200,8 +200,8 @@ class DefaultUserInitializerTest {
 	/**
 	 * The way back in after a restore. The backup carries the users of the
 	 * installation it came from, so whoever restores their catalog onto a new
-	 * machine is locked out by a password they may never have known - and the only
-	 * way out used to be editing rows by hand.
+	 * machine is locked out by a password they may never have known - and without
+	 * the reset, the only way out is editing rows by hand.
 	 */
 	@Test
 	void resetsTheAdministratorWhenAResetPasswordIsConfigured() {

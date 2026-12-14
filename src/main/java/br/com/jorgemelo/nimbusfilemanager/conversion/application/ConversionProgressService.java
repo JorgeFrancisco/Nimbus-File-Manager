@@ -26,13 +26,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
  * What the conversion screen asks while a batch runs, and afterwards.
  *
  * <p>
- * Every number here comes from the row and from the lines the batch wrote as it
- * went. It used to come from counters in the object doing the encoding, which
- * answered only for the process holding them - and the process holding them
- * stopped being the one serving the screen.
+ * Every number here comes from the row and from the lines the batch writes as
+ * it goes, never from counters in the object doing the encoding: those answer
+ * only for the process holding them, and that process is not the one serving
+ * the screen.
  *
  * <p>
- * The two-level bar survives that move: how many videos are done is the
+ * The two-level bar comes from the same place: how many videos are done is the
  * execution's own counter, and how far into the one running is the column the
  * worker updates as ffmpeg reports.
  */

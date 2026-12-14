@@ -21,16 +21,16 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * Where the screen's "is it running, and for how much longer" comes from now.
+ * Where the screen's "is it running, and for how much longer" comes from.
  *
  * <p>
- * Both answers used to be fields of a runner, which worked only while the drain
- * happened in the process being asked. It does not, so both are read from the
- * row - and that is what makes them survive a restart of either side and agree
- * between two open tabs.
+ * Both answers are read from the row rather than kept as fields of a runner,
+ * which would work only while the drain happened in the process being asked. It
+ * does not - and reading the row is what makes them survive a restart of either
+ * side and agree between two open tabs.
  *
  * <p>
- * The arithmetic itself is no longer here: it belongs to the one estimator the
+ * The arithmetic itself is not here: it belongs to the one estimator the
  * application has, and is proved against it. What is proved here is that this
  * reader asks about the right run and hands the answer through unchanged.
  */
@@ -136,9 +136,9 @@ class FingerprintRunReaderTest {
 	 * done yet.
 	 *
 	 * <p>
-	 * The previous fixture gave {@code filesFound} a total of its own, which no
-	 * drain ever writes - and an estimate that divided by it passed here while
-	 * being blind in production.
+	 * A fixture that gave {@code filesFound} a total of its own, which no drain
+	 * ever writes, would let an estimate that divides by it pass here while being
+	 * blind in production.
 	 */
 	private Execution run(Integer totalExpected, Integer done) {
 		return Execution.builder().id(1L).executionType(ExecutionType.FINGERPRINT_PHOTO).startedAt(NOW.minusMinutes(10))

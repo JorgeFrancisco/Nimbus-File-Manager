@@ -301,7 +301,9 @@ class VideoSimilarityCancellationTest {
 		return library;
 	}
 
-	/** More videos than the builder reports per row, so a stop can land mid-walk. */
+	/**
+	 * More videos than the builder reports per row, so a stop can land mid-walk.
+	 */
 	private VideoSimilarityLibrary crowded(int size) {
 		VideoSimilarityLibrary library = new VideoSimilarityLibrary();
 

@@ -112,13 +112,13 @@ public class VideoPerceptualHashService {
 					+ file + " (got " + frames.length + " bytes)");
 		}
 
-		// All of the planned frames or none of them. Each position is now sampled by
-		// a process of its own, so one of them coming back empty - a seek past a
-		// broken tail, a position the container cannot answer for - leaves a set that
-		// is shorter but perfectly well formed, and nothing downstream could tell it
-		// from a fingerprint of a shorter video. A fingerprint missing a frame is not
-		// a smaller fingerprint; it is a different one, and it must not be stored as
-		// if it were whole.
+		// All of the planned frames or none of them. Each position is sampled by a
+		// process of its own, so one of them coming back empty - a seek past a broken
+		// tail, a position the container cannot answer for - leaves a set that is
+		// shorter but perfectly well formed, and nothing downstream could tell it from
+		// a fingerprint of a shorter video. A fingerprint missing a frame is not a
+		// smaller fingerprint; it is a different one, and it must not be stored as if
+		// it were whole.
 		if (frames.length / MetadataConstants.SAMPLE_BYTES != plan.frameCount()) {
 			// Every frame the file has came back, and there are fewer than the plan asks
 			// for: not a sampling that failed, but a clip too short to compare. Told

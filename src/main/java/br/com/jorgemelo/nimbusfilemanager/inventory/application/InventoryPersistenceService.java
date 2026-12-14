@@ -165,11 +165,10 @@ public class InventoryPersistenceService {
 
 			CatalogFile entity = inventoryCatalogResolver.catalogue(null, file, metadata).entity();
 
-			// The file and where it was found are one write: a placement takes its
-			// identity from the file it places, so the two cannot be in separate
-			// transactions - the second would be asked to name a file it can no longer
-			// reach. The batch path below has said this all along; this one had nothing
-			// to say it with while the aggregate carried the placement for it.
+			// The file and where it was found are one write: a placement takes its identity
+			// from the file it places, so the two cannot be in separate transactions - the
+			// second would be asked to name a file it can no longer reach. The batch path
+			// below writes both in one transaction for the same reason.
 			writeTransaction.executeWithoutResult(_ -> {
 				catalogFileRepository.save(entity);
 
@@ -238,8 +237,9 @@ public class InventoryPersistenceService {
 
 		long cacheCheckStart = System.nanoTime();
 
-		// The template declares a nullable return; this callback never returns null, and
-		// saying so here is what keeps the reader below from being a possible dereference.
+		// The template declares a nullable return; this callback never returns null,
+		// and saying so here is what keeps the reader below from being a possible
+		// dereference.
 		CacheCheck cacheCheck = Objects
 				.requireNonNull(readTransaction.execute(_ -> existingKeys(scanned, files, options)));
 
@@ -374,19 +374,17 @@ public class InventoryPersistenceService {
 	 * files it has already catalogued.
 	 *
 	 * <p>
-	 * It used to be: a path the catalog knew was skipped, and nothing compared what
-	 * was on disk against what had been recorded. A file edited in place was
-	 * therefore invisible to every scan for as long as it kept its name - the walk
-	 * was handed its size and its timestamp by the operating system and threw them
-	 * away before anyone could ask.
+	 * Skipping every path the catalog knows, without comparing what is on disk
+	 * against what was recorded, would make a file edited in place invisible to
+	 * every scan for as long as it kept its name - even though the walk is handed
+	 * its size and its timestamp by the operating system.
 	 *
 	 * <p>
-	 * Now they are asked. A catalogued file whose size and modification time still
-	 * match is a cache hit exactly as before, at the cost of one query per batch
-	 * and no reading at all. One whose stat has moved is not: it does not get
-	 * opened here either - that is a durable verification's job - but it stops
-	 * counting as settled, which is what makes a walk the net under a watcher that
-	 * missed something.
+	 * So they are asked. A catalogued file whose size and modification time still
+	 * match is a cache hit, at the cost of one query per batch and no reading at
+	 * all. One whose stat has moved is not: it does not get opened here either -
+	 * that is a durable verification's job - but it stops counting as settled,
+	 * which is what makes a walk the net under a watcher that missed something.
 	 */
 	private CacheCheck existingKeys(List<ScannedFile> scanned, List<Path> files, MetadataOptions options) {
 		if (options.forceAnalysis()) {

@@ -9,14 +9,14 @@ import java.time.LocalDateTime;
  * never names a concrete source.
  *
  * <p>
- * Two things it deliberately no longer carries. There is no "downloaded at",
- * because the field never held one: it was stamped when the run started, before
- * anything was fetched, and a run that transferred no bytes stamped it anyway -
- * so the screen labelled a moment of verification as a moment of download. What
- * the screen wants there is when the dataset was last checked against its
- * source, and the execution that did the checking is what knows it. And there is
- * no last error, because a failure belongs to the run that failed; the settings
- * page reads it from there already.
+ * Two things it deliberately does not carry. There is no "downloaded at": a
+ * timestamp stamped when a run starts, before anything is fetched, would be
+ * stamped by a run that transfers no bytes too, and the screen would label a
+ * moment of verification as a moment of download. What the screen wants there
+ * is when the dataset was last checked against its source, and the execution
+ * that did the checking is what knows it. And there is no last error, because a
+ * failure belongs to the run that failed; the settings page reads it from
+ * there.
  *
  * @param importedAt when the boundaries now installed were imported - written by
  * the transaction that wrote them, so it always describes the rows that are

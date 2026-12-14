@@ -44,8 +44,8 @@ class HeavyWorkloadArchitectureTest {
 			ROOT + ".backup.application.CatalogBackupAsyncRunner");
 
 	/**
-	 * What a worker exists to do. Each one used to be reachable from a screen or a
-	 * timer, and each one now is not.
+	 * What a worker exists to do. None of them is reachable from a screen or a
+	 * timer.
 	 */
 	private static final List<String> HEAVY_SERVICES = List.of(
 			ROOT + ".geolocation.application.LocationRebuildService",
@@ -57,9 +57,9 @@ class HeavyWorkloadArchitectureTest {
 			.withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS).importPackages(ROOT);
 
 	/**
-	 * Every {@code @Async} left in the codebase belongs to one of the three the
-	 * phase decided to keep. A new one is either a workload that skipped the queue
-	 * or a decision that was never written down.
+	 * Every {@code @Async} in the codebase belongs to one of the runners kept by
+	 * decision. A new one is either a workload that skipped the queue or a decision
+	 * that was never written down.
 	 */
 	@Test
 	void theOnlyAsyncRunnersLeftAreTheOnesThatStayByDecision() {
@@ -74,7 +74,7 @@ class HeavyWorkloadArchitectureTest {
 	/**
 	 * No screen calls the work. A controller or a view model that depends on one of
 	 * these is a request holding an hour of processing open - which is what queuing
-	 * them removed.
+	 * them prevents.
 	 */
 	@Test
 	void noScreenReachesAHeavyService() {

@@ -158,8 +158,8 @@ class DatabaseMigrationTest {
 	void shouldUseASingleUniqueConstraintPrefix() throws Exception {
 		String migration = Files.readString(MIGRATION);
 
-		// unique constraints all use uk_ (the majority prefix); the
-		// former uq_ on the fingerprint tables was aligned.
+		// unique constraints all use uk_ (the majority prefix), the fingerprint
+		// tables included.
 		Assertions.assertThat(migration).doesNotContain("CONSTRAINT uq_", " uq_").contains("uk_media_fingerprint",
 				"uk_fingerprint_failure");
 	}

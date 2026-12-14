@@ -28,15 +28,15 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.CatalogFileRe
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.CatalogLifecycleWriter;
 
 /**
- * The table that will hold what a rebuild still owes, before anything asks it.
+ * The table that holds what a rebuild still owes, on its own.
  *
  * <p>
- * Nothing is wired to it yet on purpose: what is proved here is the shape the
- * rest of the slice depends on. Two of those properties are the reason the key
- * is what it is - a target cannot end up with two lists, and a file can owe more
- * than one target at a time - and the third is the whole of the cleanup story:
- * a file that leaves the catalog takes its debt with it, so no sweeper has to
- * decide whether an open list is rubbish or work.
+ * What is proved here is the shape the rest of the rebuild depends on,
+ * independent of the code that uses it. Two of those properties are the reason
+ * the key is what it is - a target cannot end up with two lists, and a file can
+ * owe more than one target at a time - and the third is the whole of the
+ * cleanup story: a file that leaves the catalog takes its debt with it, so no
+ * sweeper has to decide whether an open list is rubbish or work.
  *
  * <p>
  * The last two tests are about what this migration did <em>not</em> do. The

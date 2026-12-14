@@ -16,11 +16,11 @@ import java.nio.file.Path;
  * same reason the catalog lives there.
  *
  * <p>
- * One rule for every mode. The path used to be relative to the working
- * directory, which is the project root in a build and, in an installation,
- * whatever folder the shortcut was started from - so a packaged copy looked for
- * its own {@code pg_dump} where nothing had ever been written, and downloaded
- * ffmpeg next to whoever launched it.
+ * One rule for every mode. A path relative to the working directory would be
+ * the project root in a build and, in an installation, whatever folder the
+ * shortcut was started from - so a packaged copy would look for its own
+ * {@code pg_dump} where nothing had ever been written, and download ffmpeg next
+ * to whoever launched it.
  */
 public final class ToolsLocation {
 

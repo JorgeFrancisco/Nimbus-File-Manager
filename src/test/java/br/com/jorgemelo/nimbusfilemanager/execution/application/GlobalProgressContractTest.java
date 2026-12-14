@@ -14,20 +14,20 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * producers actually write.
  *
  * <p>
- * The bar is {@code filesFound / totalExpected}, computed once in
- * {@link ExecutionMapper} and drawn by a component that knows nothing about any
- * domain. That makes the contract a producer has to honour very small - the
- * counter means items concluded, the total means items expected - and makes
- * every way of breaking it look the same from here: a percentage that is full
- * before the work is, or one that goes backwards.
+ * The bar is the concluded count over {@code totalExpected}, computed once in
+ * {@link ExecutionProgressReader}, handed out by {@link ExecutionMapper} and
+ * drawn by a component that knows nothing about any domain. That makes the
+ * contract a producer has to honour very small - the counter means items
+ * concluded, the total means items expected - and makes every way of breaking
+ * it look the same from here: a percentage that is full before the work is, or
+ * one that goes backwards.
  *
  * <p>
- * Five producers were breaking it in three different ways. Four wrote the
- * <em>total</em> into the counter, so the bar was full from the first item;
- * one wrote a constant zero, so it never moved at all; and the conversion did
- * both in turn, which made it regress between one file and the next. These
- * sequences are the readings those producers now write, replayed through the
- * real formula.
+ * A producer can break it in three ways: writing the <em>total</em> into the
+ * counter, so the bar is full from the first item; writing a constant zero, so
+ * it never moves at all; or doing both in turn, which makes it regress between
+ * one file and the next. These sequences are the readings the producers write,
+ * replayed through the real formula.
  */
 class GlobalProgressContractTest {
 
@@ -53,7 +53,7 @@ class GlobalProgressContractTest {
 	}
 
 	/**
-	 * The regression the two disagreeing call sites produced, stated as the
+	 * The regression two disagreeing call sites would produce, stated as the
 	 * property that forbids it: nothing a producer writes may be lower than what it
 	 * wrote before.
 	 */
@@ -95,7 +95,9 @@ class GlobalProgressContractTest {
 				percent(pending, pending)));
 	}
 
-	/** A rebuild that resolved half its candidates has to say so, not say nothing. */
+	/**
+	 * A rebuild that resolved half its candidates has to say so, not say nothing.
+	 */
 	@Test
 	void aLocationRebuildMovesWhileItResolves() {
 		Assertions.assertThat(percent(0, 200)).isZero();

@@ -372,7 +372,7 @@ class QuarantinePurgeServiceTest {
 
 	/**
 	 * Deleting a user's file for good is the most destructive thing the application
-	 * does; until now it left nothing but a log line.
+	 * does, so it must leave more than a log line.
 	 */
 	@Test
 	void aPurgeRunsAsAnExecutionOfItsOwn(@TempDir Path tmp) throws Exception {
@@ -663,9 +663,9 @@ class QuarantinePurgeServiceTest {
 	}
 
 	/**
-	 * A crash halfway through the cleanup used to leave the execution open for
-	 * good, showing as running on the screen forever: it now ends as a failure
-	 * carrying the reason, and the caller still sees the error.
+	 * A crash halfway through the cleanup must not leave the execution open for
+	 * good, showing as running on the screen forever: it ends as a failure carrying
+	 * the reason, and the caller still sees the error.
 	 */
 	@Test
 	void aCleanupThatCrashesEndsTheExecutionAsAFailure(@TempDir Path tmp) {

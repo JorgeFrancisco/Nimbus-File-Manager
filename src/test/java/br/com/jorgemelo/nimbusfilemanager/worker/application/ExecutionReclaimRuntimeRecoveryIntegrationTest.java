@@ -53,12 +53,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * because it does.
  *
  * <p>
- * The incident this closes: a worker was killed holding a RECONCILE whose lease
- * still had minutes on it, the replacement started before those minutes were up
- * and correctly recovered nothing, the lease then lapsed with nobody left to
- * notice, and the row stayed RUNNING. Six minutes and two restarts later a
- * start finally happened to fall on the far side of the deadline. Recovery ran
- * only at startup, so the system had no way back on its own.
+ * The risk this closes: a worker killed holding a RECONCILE whose lease still
+ * has minutes on it is replaced before those minutes are up, the replacement
+ * correctly recovers nothing, the lease then lapses with nobody left to notice,
+ * and the row stays RUNNING until some later start happens to fall on the far
+ * side of the deadline. With recovery only at startup, the system would have no
+ * way back on its own.
  *
  * <p>
  * Against a real PostgreSQL, because every invariant here is a conditional
@@ -128,9 +128,9 @@ class ExecutionReclaimRuntimeRecoveryIntegrationTest {
 	}
 
 	/**
-	 * The incident itself. One process, no restart between the two passes: the
-	 * first is the one the start of a worker runs and it must find nothing, and
-	 * the second is the one that now happens on a timer.
+	 * The scenario itself. One process, no restart between the two passes: the
+	 * first is the one the start of a worker runs and it must find nothing, and the
+	 * second is the one that happens on a timer.
 	 */
 	@Test
 	void theLeaseThatOutlivesTheStartupPassIsRecoveredByALaterOneWithoutARestart() {
@@ -199,18 +199,17 @@ class ExecutionReclaimRuntimeRecoveryIntegrationTest {
 	}
 
 	/**
-	 * Race A, which used to be the reason this slice was more than a scheduler and
-	 * is now impossible to construct.
+	 * Race A, which cannot be constructed.
 	 *
 	 * <p>
-	 * The race was: recovery reads the abandoned rows, and before it acts on one
-	 * of them the owner - paused rather than dead - renews and carries on. That
-	 * needed a lapsed taking to be able to renew, and it cannot: recovery selects
-	 * on {@code lease_until < now} and renewal requires {@code lease_until >= now},
-	 * so a row read as abandoned stays abandoned however late its owner speaks.
-	 * The requeue still carries the lease condition, for the case this one no
-	 * longer covers - another reclaimer putting the row back and somebody claiming
-	 * it afresh between the reading and the write.
+	 * The race would be: recovery reads the abandoned rows, and before it acts on
+	 * one of them the owner - paused rather than dead - renews and carries on. That
+	 * needs a lapsed taking to be able to renew, and it cannot: recovery selects on
+	 * {@code lease_until < now} and renewal requires {@code lease_until >= now}, so
+	 * a row read as abandoned stays abandoned however late its owner speaks. The
+	 * requeue still carries the lease condition, for the case this one does not
+	 * cover - another reclaimer putting the row back and somebody claiming it
+	 * afresh between the reading and the write.
 	 */
 	@Test
 	void aTakingReadAsAbandonedCannotRenewItselfBackFromUnderRecovery() {
@@ -234,9 +233,9 @@ class ExecutionReclaimRuntimeRecoveryIntegrationTest {
 	/**
 	 * Race C, and the one that touches the supersession rule. The owner finishes
 	 * after its lease lapsed and before recovery got to the row. A successor is
-	 * waiting, so the successor check says yes - and that used to be enough to
-	 * write a refusal over a completed execution. Two conditions now, and the
-	 * completion stands.
+	 * waiting, so the successor check says yes - and that alone would be enough to
+	 * write a refusal over a completed execution. Two conditions are required, and
+	 * the completion stands.
 	 */
 	@Test
 	void aCompletionThatLandsFirstIsNotRewrittenAsSuperseded() {
@@ -310,11 +309,11 @@ class ExecutionReclaimRuntimeRecoveryIntegrationTest {
 	}
 
 	/**
-	 * What the incident looked like from the outside, and why it was noticed at
-	 * all: an orphan counts as an active execution, which is what tells the rest
-	 * of the product the system is busy. Recovery does not make it stop counting -
-	 * a recovered row is waiting, and waiting is still active - it makes it able
-	 * to finish, which is the difference between busy and stuck.
+	 * What the scenario looks like from the outside: an orphan counts as an active
+	 * execution, which is what tells the rest of the product the system is busy.
+	 * Recovery does not make it stop counting - a recovered row is waiting, and
+	 * waiting is still active - it makes it able to finish, which is the difference
+	 * between busy and stuck.
 	 */
 	@Test
 	void anOrphanKeepsTheSystemLookingBusyUntilRecoveryLetsItFinish() {

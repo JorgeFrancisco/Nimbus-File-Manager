@@ -12,8 +12,8 @@ import br.com.jorgemelo.nimbusfilemanager.inventory.domain.enums.WatchRecoveryRe
  *
  * <p>
  * A reason rather than a flag, because the two cases that produce one are
- * different facts about the journal and used to be indistinguishable once they
- * reached the watcher.
+ * different facts about the journal, and a flag would make them
+ * indistinguishable once they reached the watcher.
  *
  * @param offlineChanges what changed while the app was down.
  * @param recoveryReason why the catalog must be reconciled anyway, or

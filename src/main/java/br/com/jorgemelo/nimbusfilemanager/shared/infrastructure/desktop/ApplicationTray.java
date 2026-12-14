@@ -26,14 +26,15 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.TrayText;
  * own.
  *
  * <p>
- * It exists for the two things a console was doing. The first is being visible
- * at all: a first start spends minutes fetching a database server before
- * anything is listening, and without a sign of life that reads as a program
- * that failed to open - so the icon is installed from {@code main}, before
- * Spring, and says what the bootstrap is doing. The second is stopping
+ * It exists for the two things a console would otherwise do. The first is being
+ * visible at all: a first start spends minutes fetching a database server
+ * before anything is listening, and without a sign of life that reads as a
+ * program that failed to open - so the icon is installed from {@code main},
+ * before Spring, and says what the bootstrap is doing. The second is stopping
  * properly: the embedded PostgreSQL is shut down by the application's own
- * shutdown, and until now the only way to reach it was Ctrl+C in a window the
- * user had to keep open. Ending from the task manager left the server running.
+ * shutdown, and without the tray the only way to reach it is Ctrl+C in a window
+ * the user has to keep open. Ending from the task manager leaves the server
+ * running.
  *
  * <p>
  * Static because it has to be reachable from {@code main}, from the bootstrap

@@ -6,12 +6,11 @@ import java.time.Duration;
  * When to start another worker, and when to stop trying.
  *
  * <p>
- * Restarting at once is right for the case it was written for - a worker that
- * ran for hours and then died - and wrong for the one that turned up later: a
- * worker that cannot start at all. An incompatible schema, a database that
- * never answers, a jar that will not load: each of those ends the process in a
- * second, and an immediate restart makes the application spawn JVMs as fast as
- * they can fail.
+ * Restarting at once is right for a worker that ran for hours and then died,
+ * and wrong for a worker that cannot start at all. An incompatible schema, a
+ * database that never answers, a jar that will not load: each of those ends the
+ * process in a second, and an immediate restart would make the application
+ * spawn JVMs as fast as they can fail.
  *
  * <p>
  * What separates the two is not the exit code, which a JVM killed by the system

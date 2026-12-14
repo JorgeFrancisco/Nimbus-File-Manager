@@ -24,8 +24,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.StatusMessage;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * What the quarantine screen polls now that the batches happen elsewhere. Every
- * answer comes from the row, because there is no longer a response to wait on.
+ * What the quarantine screen polls while the batches happen elsewhere. Every
+ * answer comes from the row, because there is no response to wait on.
  */
 class QuarantineProgressServiceTest {
 
@@ -76,9 +76,9 @@ class QuarantineProgressServiceTest {
 	}
 
 	/**
-	 * Clearing absent records became a request like the others, so the screen has
-	 * to be able to follow it: it polls one status line, and a cleanup left out of
-	 * the question would show the previous batch as if it were the answer.
+	 * Clearing absent records is a request like the others, so the screen has to be
+	 * able to follow it: it polls one status line, and a cleanup left out of the
+	 * question would show the previous batch as if it were the answer.
 	 */
 	@Test
 	void followsTheAbsentRecordCleanupToo() {

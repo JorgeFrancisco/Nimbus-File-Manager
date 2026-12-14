@@ -23,11 +23,11 @@ import lombok.extern.slf4j.Slf4j;
  * retention window, off the queue.
  *
  * <p>
- * The row it closes is the whole point of the migration. This deletes rows the
- * user can never get back - years of extracted metadata, perceptual hashes,
- * resolved locations - and until now it happened on a timer inside the
- * application, leaving nothing on any screen. Now it is an operation like the
- * others: it says when it ran and how much it removed.
+ * It runs as an operation like the others, closing an execution row of its own,
+ * because of what it deletes: rows the user can never get back - years of
+ * extracted metadata, perceptual hashes, resolved locations. A purge that left
+ * nothing on any screen would remove them silently; the row says when it ran
+ * and how much it removed.
  *
  * <p>
  * Resumable. It removes rows that match a condition; running it again removes

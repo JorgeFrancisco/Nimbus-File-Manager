@@ -4,8 +4,7 @@
 	/**
 	 * Infinite scroll for the Dashboard's "Execucoes" table: as the user scrolls near the bottom,
 	 * the next page is fetched as an HTML fragment (see DashboardWebController#executionItems) and
-	 * appended to the existing tbody, instead of the fixed top-20 snapshot the old standalone
-	 * Execucoes screen used to show. Mirrors files.js's bindInfiniteScroll, simplified since this
+	 * appended to the existing tbody. Mirrors files.js's bindInfiniteScroll, simplified since this
 	 * table has no view/size/sort - just a page cursor.
 	 */
 	var currentObserver = null;

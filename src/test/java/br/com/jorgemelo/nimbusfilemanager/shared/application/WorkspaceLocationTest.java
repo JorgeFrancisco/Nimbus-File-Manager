@@ -10,10 +10,10 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Where the workspace lands, which is the one decision three different readers
- * depend on. It is the same place in every mode on purpose: while a build wrote
- * beside the project instead, the installed layout was exercised only by the
- * packaged copy, and its bugs were found by running that copy rather than by
- * any test.
+ * depend on. It is the same place in every mode on purpose: were a build to
+ * write beside the project instead, the installed layout would be exercised
+ * only by the packaged copy, and its bugs would be found by running that copy
+ * rather than by any test.
  */
 class WorkspaceLocationTest {
 
@@ -84,7 +84,9 @@ class WorkspaceLocationTest {
 		Assertions.assertThat(WorkspaceLocation.argumentIn(new String[0])).isEmpty();
 	}
 
-	/** A blank value is unset here too, rather than a request to write at the root. */
+	/**
+	 * A blank value is unset here too, rather than a request to write at the root.
+	 */
 	@Test
 	void ignoresAnArgumentWithNothingInIt() {
 		Assertions.assertThat(WorkspaceLocation.argumentIn(new String[] { WorkspaceLocation.argumentFor("  ") }))

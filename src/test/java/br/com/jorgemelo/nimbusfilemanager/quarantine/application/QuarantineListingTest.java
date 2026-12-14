@@ -31,7 +31,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
 /**
  * What the Quarentena screen is shown. Reading only: this holds no capability
- * to move anything, which is the whole reason it was split from the restoring.
+ * to move anything, which is the whole reason it is apart from the restoring.
  */
 class QuarantineListingTest {
 

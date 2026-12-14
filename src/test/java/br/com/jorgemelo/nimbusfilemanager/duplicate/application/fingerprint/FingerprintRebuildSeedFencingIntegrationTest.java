@@ -47,13 +47,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Cata
  * Opening a rebuild without emptying the library.
  *
  * <p>
- * A rebuild used to begin by deleting every fingerprint of its kind, because
- * "still to do" meant "has no row" and there was no other way to make the work
- * exist again. A run interrupted after that delete left the whole algorithm
- * missing - for as long as recomputing it took - and every consumer went on
- * reading the remains as the truth. What begins a rebuild now is writing down
- * what it owes, and the fingerprints stay published until each is replaced by
- * its own.
+ * What begins a rebuild is writing down what it owes, and the fingerprints stay
+ * published until each is replaced by its own. Beginning by deleting every
+ * fingerprint of its kind - making "still to do" mean "has no row" - would
+ * leave the whole algorithm missing after an interrupted run, for as long as
+ * recomputing it took, and every consumer would go on reading the remains as
+ * the truth.
  *
  * <p>
  * Against a real database and without a test transaction, because the seed
@@ -111,8 +110,8 @@ class FingerprintRebuildSeedFencingIntegrationTest {
 	}
 
 	/**
-	 * The whole point of the slice, in one assertion pair: after opening a
-	 * rebuild, the library still answers exactly as it did.
+	 * The whole point of seeding, in one assertion pair: after opening a rebuild,
+	 * the library still answers exactly as it did.
 	 */
 	@Test
 	void seedingOwesEveryEligiblePhotoAndDiscardsNothing() {

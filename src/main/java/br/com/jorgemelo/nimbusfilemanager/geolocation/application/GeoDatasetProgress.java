@@ -35,11 +35,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
  *
  * <p>
  * <b>The exception is not an installation.</b> A run that finds every level
- * unchanged over a dataset already installed does three conditional requests and
- * stops - see {@link #alreadyUpToDate()}. That is a shorter operation rather than
- * a shorter pipeline, and it reports its own count, because marking an import and
- * a publication done when neither happened would be the exact dishonesty the
- * fixed denominator is here to prevent.
+ * unchanged over a dataset already installed does three conditional requests
+ * and stops - see {@link #alreadyUpToDate()}. That is a shorter operation
+ * rather than a shorter pipeline, and it reports its own count, because marking
+ * an import and a publication done when neither happened would be the exact
+ * dishonesty the fixed denominator is here to prevent.
  *
  * <p>
  * <b>The second bar is not part of the first.</b> It measures the item being
@@ -49,7 +49,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
  * because zero draws a bar that reads as stuck.
  *
  * <p>
- * The counters that remain are scratch of the run in flight, never the authority
+ * The counters held here are scratch of the run in flight, never the authority
  * on whether one is happening: that is the row's status. One holder is enough
  * because one update runs at a time, which the type's concurrency limit and the
  * geodata path lock both guarantee - and a run nobody attached simply reports

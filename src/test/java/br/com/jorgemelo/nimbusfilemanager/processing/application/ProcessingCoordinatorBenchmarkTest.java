@@ -59,11 +59,11 @@ class ProcessingCoordinatorBenchmarkTest {
 
 			// What the coordinator actually promises, and what a bug would break: it
 			// runs items at the same time, and never more of them than its pool allows.
-			// The numbers printed above are the benchmark; asserting on them would be a
-			// bet on how busy the machine is, which is what this used to do - the whole
-			// suite runs in parallel, and a 4-worker run starved by the other classes
-			// once took longer than the sequential baseline and failed a green build.
-			// Concurrency survives that, because the items sleep rather than compute.
+			// numbers printed above are the benchmark; asserting on them would be a bet on
+			// how busy the machine is - the whole suite runs in parallel, and a 4-worker
+			// run starved by the other classes can take longer than the sequential baseline
+			// and fail a green build. Concurrency survives that, because the items sleep
+			// rather than compute.
 			assertThat(result.maxConcurrency()).isBetween(1, workers);
 
 			if (workers > 1) {

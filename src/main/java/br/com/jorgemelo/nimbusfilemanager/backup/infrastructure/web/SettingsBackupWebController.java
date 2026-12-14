@@ -16,9 +16,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 
 /**
  * Backup and restore actions of the settings screen. Restoring replaces the
- * whole catalog, so it waits for an idle inventory: a job writing rows into a
- * database being emptied under it would end with neither the old catalog nor
- * the restored one.
+ * whole catalog, so it is refused while any execution is active: a job writing
+ * rows into a database being emptied under it would end with neither the old
+ * catalog nor the restored one.
  */
 @Controller
 @Profile(NimbusProfiles.APP)
@@ -55,8 +55,7 @@ public class SettingsBackupWebController extends LocalizedComponent {
 
 	/**
 	 * Refused while <em>any</em> execution is active, and not only while an
-	 * inventory is - which is what it asked before, and was both too narrow and
-	 * aimed at the wrong thing.
+	 * inventory is.
 	 *
 	 * <p>
 	 * A restore runs {@code pg_restore} over the catalog, which drops and recreates

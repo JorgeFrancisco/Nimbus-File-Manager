@@ -7,9 +7,9 @@ package br.com.jorgemelo.nimbusfilemanager.backup.application.dto;
  * A restore rewrites the database under a process that is still running, so
  * anything this run had already read from it is now describing an installation
  * that no longer exists - the configured folders, the caches built from them.
- * The screens showed it plainly: after restoring, the welcome wizard opened
- * again because the watched folder had been read into memory while the table
- * was still empty.
+ * Left stale, the screens show it plainly: after restoring, the welcome wizard
+ * opens again if the watched folder was read into memory while the table was
+ * still empty.
  *
  * <p>
  * An event rather than direct calls, so the domain that restores does not have

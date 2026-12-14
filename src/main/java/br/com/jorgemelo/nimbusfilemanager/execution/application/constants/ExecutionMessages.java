@@ -91,11 +91,11 @@ public final class ExecutionMessages {
 	 * dispatcher's, which runs every type there is.
 	 *
 	 * <p>
-	 * It used to report {@link #inventoryFailed}, so a geographic dataset, a
-	 * fingerprint, a conversion and an organization all announced themselves on
-	 * the executions screen as a failed inventory. The type is already on the row
-	 * and already rendered beside the message; what the message owes is the
-	 * reason, not a guess at the operation.
+	 * It does not report {@link #inventoryFailed}: that would announce a geographic
+	 * dataset, a fingerprint, a conversion and an organization on the executions
+	 * screen as a failed inventory. The type is already on the row and already
+	 * rendered beside the message; what the message owes is the reason, not a guess
+	 * at the operation.
 	 */
 	public static ExecutionMessage executionFailed(String detail) {
 		return of(FAILED, detail);

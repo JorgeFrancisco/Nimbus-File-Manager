@@ -36,14 +36,11 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * The marker of "already ran today" is in memory, and it is a cache rather than
- * the answer. A restart empties it, and for a while that was taken to mean the
- * pass should simply run again - which was defended as costing three conditional
- * requests and no bytes. It did not: the update reimported every boundary
- * whether or not anything had changed, so a restart bought a second full rebuild
- * of the dataset minutes after the first. The durable answer to "has today's
- * check happened?" is the execution history, and it is asked whenever the cache
- * cannot answer - see {@link #dueToday()}. Nothing new is persisted for this: a
- * finished run already records that it finished, and when.
+ * the answer. A restart empties it, and an empty cache taken to mean "not yet"
+ * would repeat the day's update after every restart. The durable answer to "has
+ * today's check happened?" is the execution history, and it is asked whenever
+ * the cache cannot answer - see {@link #dueToday()}. Nothing new is persisted
+ * for this: a finished run already records that it finished, and when.
  */
 @Slf4j
 @Service

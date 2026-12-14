@@ -22,7 +22,9 @@ class WindowsUsnCatchUpTest {
 	private static final int BUFFER = 65_536;
 	private static final long JOURNAL = 7L;
 	private static final long SUB = 10L;
-	/** What a file reference number is unique within; the next volume reuses them. */
+	/**
+	 * What a file reference number is unique within; the next volume reuses them.
+	 */
 	private static final String VOLUME = "volume-under-test";
 
 	private final UsnCursorStore cursorStore = mock(UsnCursorStore.class);

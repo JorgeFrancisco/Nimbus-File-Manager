@@ -41,11 +41,11 @@ import lombok.extern.slf4j.Slf4j;
  * to open at all.
  *
  * <p>
- * <b>It acts on everything it found.</b> Its predecessor read the samples - the
- * hundred rows a screen shows - so a pass could report five thousand files gone
- * and mark a hundred of them, stating the difference truthfully in one number
- * and repairing a fiftieth of it. Counts, samples and work are three separate
- * things now, and only the last of them decides anything.
+ * <b>It acts on everything it found.</b> Acting on the samples - the rows a
+ * screen shows - would let a pass report five thousand files gone and mark only
+ * as many as the sample holds, stating the difference truthfully in one number
+ * and repairing a fraction of it. Counts, samples and work are three separate
+ * things, and only the last of them decides anything.
  *
  * <p>
  * <b>What it does not do.</b> It never creates a catalogued file. Cataloguing is
@@ -155,10 +155,10 @@ public class ReconcileConvergence {
 	 * catalogues them.
 	 *
 	 * <p>
-	 * This is what turns the periodic pass from a report into a safety net. A file
-	 * that appears while the watcher misses its notification, in a library where
-	 * nothing else happens for days, used to stay invisible until somebody
-	 * restarted the application: the walk counted it on every round and told nobody
+	 * This is what turns the periodic pass from a report into a safety net. Without
+	 * it, a file that appears while the watcher misses its notification, in a
+	 * library where nothing else happens for days, stays invisible until somebody
+	 * restarts the application: the walk counts it on every round and tells nobody
 	 * who could act on it. The request is one row, deduplicated on the folder, so a
 	 * library that keeps finding the same unknown files does not accumulate work.
 	 *

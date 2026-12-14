@@ -51,11 +51,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetricsContext;
 
 /**
- * The inventory pass, now that it is a method instead of a Spring Batch job.
+ * The inventory pass, a plain method rather than a batch framework job.
  *
  * <p>
- * Everything the framework used to guarantee has to be asserted here instead:
- * that the walk is written in batches rather than all at once, that the tree is
+ * With no framework to guarantee it, everything has to be asserted here: that
+ * the walk is written in batches rather than all at once, that the tree is
  * locked while it happens, that a cancel is honoured between files, and that
  * every way the pass can end reaches exactly one final status.
  */
@@ -235,9 +235,8 @@ class InventoryScanRunnerTest {
 	}
 
 	/**
-	 * The chunk, which was the framework's job. A batch is written as soon as it
-	 * fills, and the remainder is written at the end - never one giant transaction,
-	 * and never a lost tail.
+	 * The chunk. A batch is written as soon as it fills, and the remainder is
+	 * written at the end - never one giant transaction, and never a lost tail.
 	 */
 	@Test
 	void writesAFullBatchAndThenTheRemainder() {
@@ -351,11 +350,10 @@ class InventoryScanRunnerTest {
 	}
 
 	/**
-	 * What used to be a clearing of shared accumulators before the pass began.
-	 * There is nothing to clear now because there is nothing shared: the run makes
-	 * its own context, and the proof of that is identity - the count, every batch
-	 * and the persistence all receive the very same object, and no other run can
-	 * name it.
+	 * There is nothing to clear before the pass begins because there is nothing
+	 * shared: the run makes its own context, and the proof of that is identity -
+	 * the count, every batch and the persistence all receive the very same object,
+	 * and no other run can name it.
 	 */
 	@Test
 	void carriesOneContextOfItsOwnFromTheCountThroughToThePersistence() {

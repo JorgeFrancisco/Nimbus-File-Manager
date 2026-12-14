@@ -1,9 +1,8 @@
 (function () {
 	"use strict";
-	// The local-folder picker is now the shared js/folder-picker.js (loaded on
-	// every page via layout.html). This file keeps only the settings-specific
-	// bits: scroll preservation, the live geo-panel refresh, and the
-	// library-switch confirmation on the watch-folder form.
+	// The local-folder picker is the shared js/folder-picker.js (loaded on every
+	// page via layout.html). This file holds only what is specific to the
+	// settings screen.
 	var scrollKey = "nimbus-file-manager.settings.scroll:" + window.location.pathname;
 	var t = window.NimbusFileManagerI18n.t;
 	// Marks a refresh that the server did answer, just not with the page. It is the one
@@ -41,10 +40,9 @@
 		// Delegated instead of per-form: the operation panels are swapped in place
 		// by refreshOperationPanels(), so listeners attached directly to their forms would
 		// be lost after the first refresh. Applies to every form on the page (the
-		// script only loads on Settings) - earlier it only matched actions under
-		// /app/settings, so buttons that post elsewhere but still reload Settings
-		// (e.g. "Reexibir aviso de localização" -> /app/timeline/geo-notice/restore)
-		// fell through and jumped back to the top.
+		// script only loads on Settings), including buttons that post elsewhere but
+		// still reload Settings (e.g. "Reexibir aviso de localização" ->
+		// /app/timeline/geo-notice/restore), which would otherwise jump back to the top.
 		document.addEventListener("submit", function (event) {
 			var form = event.target;
 			if (!form || !form.matches || !form.matches("form")) return;
@@ -65,7 +63,7 @@
 
 	function monitorOperationPanels() {
 		// The inventory lock is watched alongside the panels: it disables the whole
-		// tab, and before this the screen stayed blocked until the user reloaded by
+		// tab, and unwatched the screen would stay blocked until the user reloaded by
 		// hand, long after the inventory had finished.
 		var running = document.querySelector('[data-operation-panel][data-operation-running="true"]');
 		if (!running && !blockedByInventory()) return;
@@ -74,7 +72,7 @@
 
 	function refreshOperationPanels() {
 		// Refresh only the panels in place instead of window.location.reload():
-		// a full reload every 5s made the whole page flash during long
+		// a full reload every 5s would make the whole page flash during long
 		// download/import/rebuild operations.
 		fetch(window.location.href, { headers: { "Accept": "text/html" } }).then(function (response) {
 			if (!response.ok || response.redirected) throw new Error(ANSWERED);
@@ -168,8 +166,8 @@
 	function bindMetadataRebuildPreferences() {
 		// Delegated from the document instead of bound to the form: the panel holding
 		// it is replaced wholesale by the 5s refresh loop above, and a listener on the
-		// old node dies with it - from the first refresh on, changing a field silently
-		// stopped being stored until the user pressed the button.
+		// old node dies with it - from the first refresh on, changing a field would
+		// silently stop being stored until the user pressed the button.
 		document.addEventListener("change", function (event) {
 			var target = event.target;
 			var form = target && target.closest ? target.closest('form[action$="/app/settings/metadata/rebuild"]') : null;

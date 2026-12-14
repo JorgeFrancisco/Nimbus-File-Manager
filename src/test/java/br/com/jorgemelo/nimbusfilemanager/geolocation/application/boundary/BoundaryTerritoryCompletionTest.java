@@ -64,7 +64,9 @@ class BoundaryTerritoryCompletionTest {
 		verify(importer, never()).importExtra(any(), any(), any());
 	}
 
-	/** Every ISO code already has a polygon of its own, so there is nothing to fill. */
+	/**
+	 * Every ISO code already has a polygon of its own, so there is nothing to fill.
+	 */
 	@Test
 	void nothingMissingNamesTheStageAndCountsItWithoutAskingTheSource() {
 		enabled();

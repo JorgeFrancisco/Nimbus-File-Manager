@@ -4,11 +4,10 @@ package br.com.jorgemelo.nimbusfilemanager.shared.domain.enums;
  * How far an operation got.
  *
  * <p>
- * {@code SIMULATED} is gone: a dry run leaves a plan and never an operation, and
- * no code path ever wrote it. {@code UNDO_ERROR} is gone for a sharper reason -
- * it recorded the outcome of one operation on the row of another. A failed undo
- * is a failed reversing movement; the movement it was trying to reverse never
- * stopped being {@link #MOVED}.
+ * A status records the outcome of its own operation, never of another's. A
+ * failed undo is a failed reversing movement; the movement it was trying to
+ * reverse stays {@link #MOVED}. A dry run leaves a plan and never an operation,
+ * so no status describes one.
  */
 public enum MovementStatus {
 
@@ -23,8 +22,8 @@ public enum MovementStatus {
 
 	/**
 	 * The operation failed without an effect. The detail belongs to
-	 * {@code execution_error}, which has been the authority on why since the
-	 * movement stopped carrying its own message.
+	 * {@code execution_error}, which is the authority on why; the movement carries
+	 * no message of its own.
 	 */
 	ERROR,
 

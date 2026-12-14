@@ -18,11 +18,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class DashboardWebController {
 
-	/**
-	 * Rows per page of the "Execucoes" table on the Dashboard - same size the old
-	 * standalone Execucoes screen showed at once, before it was folded into this
-	 * page.
-	 */
+	/** Rows per page of the "Execucoes" table on the Dashboard. */
 	private static final int EXECUTIONS_PAGE_SIZE = 20;
 
 	private final ExecutionQueryService executionQueryService;
@@ -59,9 +55,8 @@ public class DashboardWebController {
 	/**
 	 * Returns just the next page of execution rows, rendered as an HTML fragment
 	 * (no page shell), so dashboard.js can append it to the table for infinite
-	 * scroll instead of the fixed top-20 snapshot the merged-in Execucoes screen
-	 * used to show. Mirrors how FileExplorerWebController's "/app/files/items"
-	 * backs Arquivos' own infinite scroll.
+	 * scroll. Mirrors how FileExplorerWebController's "/app/files/items" backs
+	 * Arquivos' own infinite scroll.
 	 */
 	@GetMapping("/app/executions/items")
 	public String executionItems(@RequestParam(defaultValue = "0") Integer page, HttpServletResponse response,

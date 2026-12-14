@@ -4,12 +4,10 @@ package br.com.jorgemelo.nimbusfilemanager.shared.domain.enums;
  * Where an execution stands in the queue - and nothing else.
  *
  * <p>
- * This used to carry the phase as well: STARTED, SCANNING_FILES and
- * PROCESSING_FILES said what the work was busy with, while the remaining
- * constants said how it ended. Every caller that wanted "is it running?" had
- * to know which three of the nine meant that, and the queue would have needed
- * the same list in its predicate. The phase now lives in
- * {@link ExecutionPhase}, which is free to grow without any of that.
+ * The phase - what the work is busy with - lives in {@link ExecutionPhase},
+ * which is free to grow without touching this. Mixed in here, every caller that
+ * wanted "is it running?" would have to know which of the constants mean that,
+ * and the queue would need the same list in its predicate.
  */
 public enum ExecutionStatus {
 

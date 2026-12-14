@@ -76,11 +76,10 @@ public class OrganizationPlanner {
 	 * Builds the plan, reporting to the row the execution is being run under.
 	 *
 	 * <p>
-	 * There used to be a second form that took no taking, and the executor called
-	 * that one - so planning a large folder was silent on screen and a preview only
-	 * became cancellable once the plan already existed. Planning is part of a
-	 * worker-owned execution and of nothing else, so the taking is required: there
-	 * is no caller that has no row to report to.
+	 * Planning is part of a worker-owned execution and of nothing else, so the
+	 * taking is required: there is no caller that has no row to report to. A form
+	 * without it would leave planning a large folder silent on screen, and a
+	 * preview cancellable only once the plan already existed.
 	 *
 	 * @param ownership the taking every report about the row is written under - the
 	 * same instance the executor is running under, never one rebuilt from the

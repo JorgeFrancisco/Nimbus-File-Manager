@@ -47,10 +47,9 @@ class ProcessingMetricsTest {
 	}
 
 	/**
-	 * What replaced the clearing. An accumulator used to be shared and cleared
-	 * between runs; now each run gets one of its own, so the property worth
-	 * asserting is that a fresh one starts empty and that what one accumulates is
-	 * invisible to the other.
+	 * No clearing needed: each run gets an accumulator of its own, so the property
+	 * worth asserting is that a fresh one starts empty and that what one
+	 * accumulates is invisible to the other.
 	 */
 	@Test
 	void aFreshAccumulatorStartsEmptyAndCannotSeeAnother() {

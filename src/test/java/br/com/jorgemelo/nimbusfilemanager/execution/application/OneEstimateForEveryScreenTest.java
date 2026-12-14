@@ -79,20 +79,18 @@ class OneEstimateForEveryScreenTest {
 	 * And the browser is not allowed to work one out for itself.
 	 *
 	 * <p>
-	 * It used to, over a rolling window of its own, and it could not: the field it
-	 * sampled means the discovery count in an inventory, the concluded count in a
+	 * Over a rolling window of its own it could not: the field it would sample
+	 * means the discovery count in an inventory, the concluded count in a
 	 * fingerprint, the total in a similarity analysis and a constant zero in a
-	 * metadata rebuild. This asserts the module has no sampling left rather than
-	 * trusting that nobody puts it back.
+	 * metadata rebuild. This asserts the module has no sampling rather than
+	 * trusting that nobody adds it.
 	 */
 	@Test
 	void theBrowserFormatsTheEstimateAndNeverMeasuresIt() throws IOException {
 		String module = Files.readString(Path.of("src/main/resources/static/js/execution-status.js"));
 
 		// The sampling machinery, named rather than guessed at: a clock reading, a
-		// window, a sample buffer and the function that divided one by the other. The
-		// word "filesFound" still appears in this module, in the comment explaining
-		// why it is no longer sampled - prose is not an estimator.
+		// window, a sample buffer and the function that divides one by the other.
 		Assertions.assertThat(module).as("the estimate arrives decided")
 				.contains("eta.state")
 				.doesNotContain("estimatedRemaining")

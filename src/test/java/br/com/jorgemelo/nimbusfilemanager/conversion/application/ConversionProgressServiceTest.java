@@ -32,13 +32,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.StatusMessage;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * What the conversion screen reads once the encoding happens somewhere else.
+ * What the conversion screen reads while the encoding happens somewhere else.
  *
  * <p>
- * Everything here used to be counters in the object doing the work, which
- * answered only for the process holding them. These tests are about the same
- * numbers coming back from the row and from the lines the batch wrote as it
- * went.
+ * Counters in the object doing the work would answer only for the process
+ * holding them. These tests are about the same numbers coming from the row and
+ * from the lines the batch writes as it goes.
  */
 class ConversionProgressServiceTest {
 
@@ -133,7 +132,7 @@ class ConversionProgressServiceTest {
 
 	/**
 	 * The screen asks this before offering the button at all, and it asks the row -
-	 * the object that used to answer lives in another process now.
+	 * the object doing the encoding lives in another process.
 	 */
 	@Test
 	void saysWhetherABatchIsGoingOnRightNow() {
@@ -159,8 +158,8 @@ class ConversionProgressServiceTest {
 	}
 
 	/**
-	 * The bar is held below a hundred while anything is still being written:
-	 * rounding once showed a full bar with the last video at 88%.
+	 * The bar is held below a hundred while anything is still being written: plain
+	 * rounding can show a full bar with the last video still at 88%.
 	 */
 	@Test
 	void neverShowsAFullBarWhileAVideoIsStillBeingWritten() {

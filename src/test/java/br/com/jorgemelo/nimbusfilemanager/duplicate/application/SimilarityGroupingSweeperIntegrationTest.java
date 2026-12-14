@@ -277,7 +277,9 @@ class SimilarityGroupingSweeperIntegrationTest {
 						new AnalyzedMember(UUID.randomUUID(), Verdict.DELETE_CANDIDATE, Reason.DERIVATIVE)));
 	}
 
-	/** The column is 64 characters; the readable part is what identifies the row. */
+	/**
+	 * The column is 64 characters; the readable part is what identifies the row.
+	 */
 	private String digest(String name) {
 		return name + "-".repeat(64 - name.length());
 	}

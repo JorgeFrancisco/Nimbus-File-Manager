@@ -171,14 +171,14 @@ public class DuplicatesWebController extends LocalizedComponent {
 		model.addAttribute("deletionExecutionType", ExecutionType.DEDUP_DELETE.name());
 
 		// The failures dialog is one piece of markup shared by the tabs, so which list
-		// it loads is decided here. It used to ask for photos whatever the tab was, and
-		// the Videos tab answered with photo files.
+		// it loads is decided here. Left to the markup, it would ask for photos
+		// whatever the tab was, and the Videos tab would answer with photo files.
 		model.addAttribute("failuresUrl",
 				videosTab ? "/api/duplicates/similar-videos/failures" : "/api/duplicates/similar-photos/failures");
 
 		// Asked after the page is on screen, not before it is built. Identifying the
-		// whole eligible library to compare one digest was measured at 2,5 s of the
-		// 2,9 s this navigation cost, and nothing rendered here depends on the answer.
+		// whole eligible library to compare one digest was measured at 2,5 s of the 2,9
+		// s this navigation took, and nothing rendered here depends on the answer.
 		model.addAttribute("backlogUrl",
 				videosTab ? "/api/duplicates/similar-videos/backlog" : "/api/duplicates/similar-photos/backlog");
 		model.addAttribute("similarityFreshnessUrl",

@@ -91,8 +91,8 @@ public class PhotoThumbnailService {
 	/**
 	 * The offered size a request rounds up to. Anything outside the offered range
 	 * falls through the loop and is refused there, which is also why there is no
-	 * return after it: the guard used to live before the loop and left the last
-	 * statement unreachable.
+	 * return after it: a guard before the loop would leave the last statement
+	 * unreachable.
 	 */
 	private int normalizeWidth(int requestedWidth) {
 		for (int width : WIDTHS) {

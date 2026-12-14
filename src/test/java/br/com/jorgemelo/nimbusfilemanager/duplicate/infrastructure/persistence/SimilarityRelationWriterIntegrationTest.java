@@ -53,9 +53,9 @@ class SimilarityRelationWriterIntegrationTest extends SharedPostgresIntegrationT
 	private JdbcTemplate jdbcTemplate;
 
 	/**
-	 * The regression the whole design turns on: A-B is approved at 97, A is edited,
-	 * and the new analysis scores the pair at 60 - below the threshold, so it is
-	 * simply absent from the new batch. The old row must not survive.
+	 * The case the whole design turns on: A-B is approved at 97, A is edited, and
+	 * the new analysis scores the pair at 60 - below the threshold, so it is simply
+	 * absent from the new batch. The old row must not survive.
 	 */
 	@Test
 	void aRelationThatStopsBeingApprovedDoesNotSurviveTheRebuild() {

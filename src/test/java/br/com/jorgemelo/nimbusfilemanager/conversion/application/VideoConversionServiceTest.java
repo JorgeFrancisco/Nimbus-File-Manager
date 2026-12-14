@@ -197,7 +197,7 @@ class VideoConversionServiceTest {
 	}
 
 	/**
-	 * The case the wiring was missing. Nothing was quarantined - the default
+	 * The case that is easy to miss. Nothing was quarantined - the default
 	 * disposition keeps the original - so the only thing that changed who a
 	 * duplicate analysis may look at is the converted file landing on a path whose
 	 * entry the catalog had given up on and bringing it back. The batch has to say
@@ -780,7 +780,7 @@ class VideoConversionServiceTest {
 
 		service.convert(List.of(mediaId), ConversionOptions.defaults(), execution, ownership);
 
-		// Both facts are now components of one request, so they are asserted where they
+		// Both facts are components of one request, so they are asserted where they
 		// travel: the output being committed, and the date it inherits from the file it
 		// replaces.
 		verify(conversionCommitService).commit(argThat(request -> converted.equals(request.converted())

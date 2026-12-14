@@ -8,11 +8,9 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.MetadataOptio
  * Everything one inventory pass needs to know, resolved once when it starts.
  *
  * <p>
- * These used to be Spring Batch job parameters - a string map, read back
- * through {@code @Value("#{jobParameters['...']}")} into step-scoped beans, so
- * every argument was a string and every reader had to parse it again. As a
- * record they are typed, they travel by ordinary argument, and nothing has to
- * be a bean to receive them.
+ * As a record the arguments are typed, they travel by ordinary argument, and
+ * nothing has to be a bean to receive them - a string parameter map would make
+ * every reader parse every argument again.
  *
  * @param sourcePath the folder being walked, already normalised
  * @param scanOptions what the walk includes and skips

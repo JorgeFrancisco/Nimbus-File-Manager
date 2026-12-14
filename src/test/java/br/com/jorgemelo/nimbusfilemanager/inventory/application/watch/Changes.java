@@ -12,11 +12,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.FilesystemIdentity
  * File-system changes for tests, said the way a source says them.
  *
  * <p>
- * The watcher stopped reducing what it saw to a list of paths, so a test that
- * used to hand over a path now has to say what happened to it - and, where the
- * source knows, which object it was and when. That is the point of the change
- * and not an inconvenience of it: these build the shape without inventing any
- * of the parts a source does not supply.
+ * The watcher does not reduce what it sees to a list of paths, so a test has to
+ * say what happened to a path - and, where the source knows, which object it
+ * was and when. That is the point of the contract and not an inconvenience of
+ * it: these build the shape without inventing any of the parts a source does
+ * not supply.
  *
  * <p>
  * Nothing here fills in an identity or an instant by default. A source that

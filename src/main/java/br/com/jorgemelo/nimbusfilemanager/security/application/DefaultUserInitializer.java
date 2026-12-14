@@ -79,8 +79,8 @@ public class DefaultUserInitializer implements ApplicationRunner {
 	}
 
 	/**
-	 * An installation seeded before this check, still signing in with the password
-	 * from the configuration, is put back under the change requirement. Only
+	 * An installation still signing in with the password from the configuration,
+	 * without the change requirement on its account, is put back under it. Only
 	 * possible while a password is configured: a generated one exists nowhere to be
 	 * compared against, which is the whole point of generating it.
 	 */
@@ -116,7 +116,7 @@ public class DefaultUserInitializer implements ApplicationRunner {
 	 * container restarting with it set must never undo the password its owner has
 	 * since chosen. It also grants nothing new - whoever can write the
 	 * configuration of an installation can already read the database password
-	 * sitting next to it. What it removes is the state whose only way out was
+	 * sitting next to it. What it removes is the state whose only other way out is
 	 * editing rows by hand.
 	 *
 	 * <p>

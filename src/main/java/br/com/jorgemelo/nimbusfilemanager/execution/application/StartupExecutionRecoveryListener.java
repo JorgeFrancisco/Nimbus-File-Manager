@@ -20,13 +20,12 @@ import lombok.extern.slf4j.Slf4j;
  * of it on their next visit.
  *
  * <p>
- * What it applies is not its own idea of recovery. It used to have one - mark
- * everything interrupted - guarded by a set of ids in this JVM's memory, which
- * only ever answered for this JVM and, once the work moved to the worker, was
- * permanently empty here. The question it was really asking is answered by the
- * lease, for every process at once, so this now runs the same policy the worker
- * runs: requeue what can simply be run again, close what cannot and ask for the
- * divergence it may have left to be reconciled.
+ * What it applies is not its own idea of recovery. A set of ids in this JVM's
+ * memory would only ever answer for this JVM, and with the work running in the
+ * worker it would be permanently empty here. Whether a row is abandoned is
+ * answered by the lease, for every process at once, so this runs the same
+ * policy the worker runs: requeue what can simply be run again, close what
+ * cannot and ask for the divergence it may have left to be reconciled.
  */
 @Slf4j
 @Component

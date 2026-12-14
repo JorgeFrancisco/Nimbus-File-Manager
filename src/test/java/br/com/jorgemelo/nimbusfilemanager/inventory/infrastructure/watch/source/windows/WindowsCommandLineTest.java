@@ -116,7 +116,9 @@ class WindowsCommandLineTest {
 		assertThat(received).containsExactly("--path=D:\\??");
 	}
 
-	/** A JVM started by a JVM: the shortest path there is, and it still loses it. */
+	/**
+	 * A JVM started by a JVM: the shortest path there is, and it still loses it.
+	 */
 	private List<String> withoutAnyShell(String argument, Path directory) throws Exception {
 		Path output = directory.resolve("received.txt");
 

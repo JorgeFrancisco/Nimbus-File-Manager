@@ -22,7 +22,7 @@ class CatalogFilePurgeSchedulerTest {
 			catalogPurgeLauncherService);
 
 	/**
-	 * The timer asks; it no longer purges. What it passes on is the window that was
+	 * The timer asks; it does not purge. What it passes on is the window that was
 	 * configured, and which rows are past it is decided when the purge runs.
 	 */
 	@Test

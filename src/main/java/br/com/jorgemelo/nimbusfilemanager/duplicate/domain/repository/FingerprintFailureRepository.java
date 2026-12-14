@@ -99,13 +99,13 @@ public interface FingerprintFailureRepository extends JpaRepository<FingerprintF
 	 * failed.
 	 *
 	 * <p>
-	 * A rebuild used to delete these rows to make exhausted files pending again,
-	 * and took the diagnosis with them - the reason, the message the tool gave and
-	 * when it was last tried are what the screen shows the user about a file it
-	 * could not read. None of that stops being true because a recompute was asked
-	 * for; the only thing that has to change is that the file may be attempted
-	 * again. Zero is what a failure is born with, before its first attempt is
-	 * counted.
+	 * Reset rather than deleted, because deleting these rows to make exhausted
+	 * files pending again would take the diagnosis with them - the reason, the
+	 * message the tool gave and when it was last tried are what the screen shows
+	 * the user about a file it could not read. None of that stops being true
+	 * because a recompute was asked for; the only thing that has to change is that
+	 * the file may be attempted again. Zero is what a failure is born with, before
+	 * its first attempt is counted.
 	 *
 	 * @return how many files got their budget back
 	 */

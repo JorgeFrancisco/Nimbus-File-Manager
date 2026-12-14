@@ -15,13 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
  * as not needing one.
  *
  * <p>
- * The rule exists because of how quietly it broke. Two of the terminal
- * transitions lost their {@code @Transactional} - one annotation had been placed
- * above a Javadoc, where it reads as belonging to whatever comes next - and the
- * result was not a failure. The entity came back detached, the status was set on
- * an object nobody would write, and the step went in anyway under its own
- * transaction. The history said the execution had ended; the row said it was
- * still running; every unit test passed.
+ * The rule exists because of how quietly it breaks. A terminal transition can
+ * lose its {@code @Transactional} - an annotation placed above a Javadoc reads
+ * as belonging to whatever comes next - and the result is not a failure. The
+ * entity comes back detached, the status is set on an object nobody will write,
+ * and the step goes in anyway under its own transaction. The history says the
+ * execution has ended; the row says it is still running; every unit test
+ * passes.
  *
  * <p>
  * A test that reads method bodies would be the honest check and is not

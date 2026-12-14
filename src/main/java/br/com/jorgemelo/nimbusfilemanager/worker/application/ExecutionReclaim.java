@@ -28,21 +28,19 @@ import lombok.extern.slf4j.Slf4j;
  * Takes back the work a dead worker left behind - the one recovery there is.
  *
  * <p>
- * It used to be one of two. The application had its own, asked with a wider
- * question ("which executions does nobody hold a lease on?") because there were
- * runs that never had a lease: the engine still ran in the application, and a
- * worker must not requeue those. There are none left. Every execution reaches
- * RUNNING through the claim, which writes the lease in the same statement, so
- * the wide question and the narrow one now name the same rows - and two policies
- * over the same rows is not redundancy, it is whichever process starts first
- * winning. The application's marked everything interrupted and queued no
- * reconcile, so a restart in the wrong order left a divergence nobody would
- * repair.
+ * Every execution reaches RUNNING through the claim, which writes the lease in
+ * the same statement, so asking which executions nobody holds a lease on and
+ * asking whose lease expired name the same rows. A second policy over the same
+ * rows would not be redundancy, it would be whichever process starts first
+ * winning - and one that marked everything interrupted without queueing a
+ * reconcile would, after a restart in the wrong order, leave a divergence
+ * nobody would repair.
  *
  * <p>
- * So both roles run this, at their own start. Doing it twice is safe by
- * construction: the requeue is conditional on the row still being the one that
- * was read, and the reconcile it enqueues is deduplicated by folder.
+ * So both roles run this, at their own start, and the worker also on a timer.
+ * Running it more than once is safe by construction: the requeue is conditional
+ * on the row still being the one that was read, and the reconcile it enqueues
+ * is deduplicated by folder.
  *
  * <p>
  * What each one deserves depends on what it was doing. A pass that reads and
@@ -100,9 +98,9 @@ public class ExecutionReclaim {
 		}
 
 		// Counted after the fact and said only when there was something to say. The
-		// pass runs on a timer now, so announcing every empty round would bury the
-		// rounds that matter - and announcing the candidates instead of the winners
-		// would report work that a completion or another reclaimer took first.
+		// pass runs on a timer, so announcing every empty round would bury the rounds
+		// that matter - and announcing the candidates instead of the winners would
+		// report work that a completion or another reclaimer took first.
 		if (reclaimed > 0) {
 			log.info("Reclaimed {} execution(s) whose worker stopped renewing", reclaimed);
 		}

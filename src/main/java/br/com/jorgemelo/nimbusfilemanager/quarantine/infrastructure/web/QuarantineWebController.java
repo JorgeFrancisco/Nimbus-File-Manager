@@ -45,14 +45,14 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
  * {@code Movement} rows - see {@link QuarantineListing}) rendered with the
  * shared media-card fragment, so it gets the same thumbnails, view modes and
  * open-in-lightbox behaviour as the Arquivos explorer. Thumbnails and content
- * come from {@code /api/media/...} by public id (which now serves soft-deleted
+ * come from {@code /api/media/...} by public id (which serves soft-deleted
  * files too, to logged-in users). Restores post JSON back so the page can
  * report per-file outcomes and refresh without a full reload.
  *
  * <p>
  * Nothing here moves or deletes a file. What each endpoint holds is either a
  * reading or a launcher - the work itself is claimed from the queue by a
- * worker, which is why a screen can no longer reach the capability to change
+ * worker, which is why a screen cannot reach the capability to change
  * somebody's files while a request is open.
  */
 @Controller
@@ -181,7 +181,7 @@ public class QuarantineWebController extends LocalizedComponent {
 
 	/**
 	 * What the last batch is doing, or said. The screen polls it because the work
-	 * happens in the worker now and there is no response to wait on.
+	 * happens in the worker and there is no response to wait on.
 	 */
 	@GetMapping("/app/quarantine/progress")
 	@ResponseBody

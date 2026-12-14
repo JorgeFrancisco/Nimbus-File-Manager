@@ -12,10 +12,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
  * Deleting for good from the Files screen, off the queue.
  *
  * <p>
- * The most irreversible thing this product does, and until now the only one
- * that left no trace of itself. It has a row like everything else now: what was
- * asked, when, by which process, how many files went and what the outcome was -
- * which is the difference between "my photos are gone" and an answer.
+ * The most irreversible thing this product does, so it leaves a trace of itself
+ * like everything else: a row saying what was asked, when, by which process,
+ * how many files went and what the outcome was - which is the difference
+ * between "my photos are gone" and an answer.
  *
  * <p>
  * The row is history, not a handle. Having one does not make the deletion

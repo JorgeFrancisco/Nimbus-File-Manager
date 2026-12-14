@@ -27,14 +27,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 
 /**
- * Mutual exclusion, against the database that now provides it.
+ * Mutual exclusion, against the database that provides it.
  *
  * <p>
- * This replaced a unit test of a map and a monitor. There is nothing left to
- * unit test: the question "do these two operations conflict?" is answered by
- * PostgreSQL comparing advisory keys, so the only honest way to ask it is with
- * real sessions. Each acquire here borrows its own connection, which is what
- * two operations - in one process or two - actually do.
+ * There is nothing to unit test: the question "do these two operations
+ * conflict?" is answered by PostgreSQL comparing advisory keys, so the only
+ * honest way to ask it is with real sessions. Each acquire here borrows its own
+ * connection, which is what two operations - in one process or two - actually
+ * do.
  */
 @SpringBootTest
 @Testcontainers
@@ -160,16 +160,10 @@ class OperationLockServiceIntegrationTest {
 	}
 
 	/**
-	 * The check a long operation makes before every mutation. While the session
-	 * holds its keys the answer is yes; once the lock is closed - or, in
-	 * production, once the server restarted and dropped every advisory lock - it
-	 * must be no, because that is what stops files being moved without exclusion.
-	 */
-	/**
 	 * A lock refused inside an operation costs that operation nothing. A quarantine
 	 * restore takes each file's paths inside the session holding the whole run;
-	 * when one file's folder was being scanned, the refusal used to release every
-	 * lock in the session, and the run stopped for having lost its own.
+	 * when one file's folder is being scanned, a refusal that released every lock
+	 * in the session would stop the run for having lost its own.
 	 */
 	@Test
 	void aRefusalInsideAnOperationKeepsTheOperationsOwnLocks(@TempDir Path folder) throws Exception {
@@ -186,6 +180,12 @@ class OperationLockServiceIntegrationTest {
 		}
 	}
 
+	/**
+	 * The check a long operation makes before every mutation. While the session
+	 * holds its keys the answer is yes; once the lock is closed - or, in
+	 * production, once the server restarted and dropped every advisory lock - it
+	 * must be no, because that is what stops files being moved without exclusion.
+	 */
 	@Test
 	void confirmsOwnershipWhileHeldAndDeniesItAfterwards(@TempDir Path folder) {
 		OperationLock lock = operationLockService.acquire(ExecutionType.INVENTORY, folder);

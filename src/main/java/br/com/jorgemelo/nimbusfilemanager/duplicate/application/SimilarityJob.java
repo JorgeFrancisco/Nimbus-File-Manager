@@ -276,7 +276,7 @@ class SimilarityJob {
 	 *
 	 * <p>
 	 * The parameters are the analysis's identity: threshold, algorithm tuning,
-	 * candidate cap, and the files the user hid from comparison. A request
+	 * selection policy, and the files the user hid from comparison. A request
 	 * deduplicated as one piece of work must not run as another - so an execution
 	 * whose definition moved underneath it ends saying that, instead of publishing
 	 * an answer to a question nobody asked. Whoever changed the definition gets

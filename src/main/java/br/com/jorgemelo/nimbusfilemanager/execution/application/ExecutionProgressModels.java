@@ -18,16 +18,15 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
  * the progress screen, the activity banner, the estimate - needs to know which
  * counter is "done". None of them can know, because the answer differs per
  * workload and lives nowhere: it is decided by the order of the arguments a job
- * handler passes when it reports. So they guessed the same field, and the guess
- * was wrong for three workloads at once. This is the declaration they were
- * missing.
+ * handler passes when it reports. A shared guess at the same field is wrong for
+ * three workloads at once; this is the declaration they read instead.
  *
  * <p>
- * <b>The default is the historical guess, deliberately.</b> A type absent from
- * the table keeps reading {@code filesFound}, which is what every reader did
- * before this class existed, so adding it changed nothing for the workloads
- * nobody had audited. Being explicit here is what an audit produces; silence
- * means "not yet examined", never "examined and found ordinary".
+ * <b>The default is the generic guess, deliberately.</b> A type absent from the
+ * table reads {@code filesFound}, the field a reader with no declaration would
+ * pick, so the workloads nobody has audited read as they always would. Being
+ * explicit here is what an audit produces; silence means "not yet examined",
+ * never "examined and found ordinary".
  */
 @Component
 public class ExecutionProgressModels {
@@ -64,9 +63,9 @@ public class ExecutionProgressModels {
 				ExecutionType.CONVERSION);
 
 		// A similarity analysis reports the *total* in the first counter, so reading it
-		// drew a full bar before a single pair had been compared. And its cost grows
-		// with the pairs compared rather than the files walked, so no rate over files
-		// predicts its end.
+		// would draw a full bar before a single pair had been compared. And its cost
+		// grows with the pairs compared rather than the files walked, so no rate over
+		// files predicts its end.
 		withoutEstimate(ProgressDone.FILES_ANALYZED, ProgressUnit.FILES, ExecutionType.SIMILARITY_PHOTO,
 				ExecutionType.SIMILARITY_VIDEO);
 

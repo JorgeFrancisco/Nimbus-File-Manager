@@ -19,14 +19,13 @@ import org.junit.jupiter.api.Test;
  * <p>
  * Rendering tests cannot catch this. They assert on the HTML the server
  * produced and never load a stylesheet, so a class that no rule defines renders
- * perfectly and looks broken only in a browser - which is how a table of
- * actions shipped with its buttons stacked on top of each other, styled by
- * nothing at all.
+ * perfectly and looks broken only in a browser - a table of actions can ship
+ * with its buttons stacked on top of each other, styled by nothing at all.
  *
  * <p>
  * A real browser would catch more, and cost minutes per run. This costs
- * milliseconds and catches the one mistake that actually happened: a name
- * written in a template and never written in the CSS.
+ * milliseconds and catches the mistake that matters: a name written in a
+ * template and never written in the CSS.
  */
 class TemplateStyleReferenceTest {
 

@@ -81,8 +81,8 @@ public enum FingerprintFailureReason {
 	/**
 	 * What the manual retry is allowed to clear. Derived from {@link #terminal()}
 	 * rather than listed, so a reason added later is covered by the button the day
-	 * it exists - the previous list named {@link #UNKNOWN} alone, and a run whose
-	 * ffmpeg could not start left files no button could return to the queue.
+	 * it exists - a hand-written list falls behind, and a run whose ffmpeg could
+	 * not start would leave files no button could return to the queue.
 	 */
 	public static List<FingerprintFailureReason> retryable() {
 		return Arrays.stream(values()).filter(reason -> !reason.terminal).toList();

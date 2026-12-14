@@ -32,8 +32,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWrittenPathRegi
  * The verified move has its own tests in {@link SecureFileMoveTest} and is not
  * repeated here - this port delegates to it, and asserting the same bytes twice
  * would only mean the delegation compiles. What is asserted here is everything
- * the port does on its own: the operations that used to be scattered across the
- * explorer, the quarantine and the conversion, each with its own copy of the
+ * the port does on its own: the operations the explorer, the quarantine and the
+ * conversion would otherwise each carry out with their own copy of the
  * announcement.
  */
 class SecureLibraryFilesTest {

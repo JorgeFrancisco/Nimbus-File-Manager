@@ -47,11 +47,9 @@ public class OrganizationController extends LocalizedComponent {
 	 * Asks for a plan and answers with the run that will produce it.
 	 *
 	 * <p>
-	 * It used to calculate one inside the request and return it in the body, capped
-	 * at ten thousand items so the wait stayed bearable. Nothing calculates a plan
-	 * in a request any more - a worker does, once, and both this API and the screen
-	 * read the same published rows. The cap goes with it: the plan is paginated now,
-	 * so its size stopped being a reason to refuse.
+	 * Nothing calculates a plan in a request - a worker does, once, and both this
+	 * API and the screen read the same published rows. The plan is paginated, so
+	 * its size is no reason to cap or refuse it.
 	 */
 	@PostMapping("/preview")
 	@ResponseStatus(HttpStatus.ACCEPTED)
@@ -88,9 +86,9 @@ public class OrganizationController extends LocalizedComponent {
 	 * The published plan as a downloadable file.
 	 *
 	 * <p>
-	 * It used to rebuild the whole plan inside the request to serialize it. It
-	 * streams what was published instead, so an export describes exactly the plan
-	 * the user was looking at rather than a second one computed at download time.
+	 * It streams what was published rather than rebuilding the plan inside the
+	 * request, so an export describes exactly the plan the user was looking at
+	 * rather than a second one computed at download time.
 	 */
 	@GetMapping("/preview/{executionId}/export")
 	@Operation(summary = "Exports a published organization plan as a ZIP file",
@@ -106,10 +104,10 @@ public class OrganizationController extends LocalizedComponent {
 
 	/**
 	 * Answers with the queued execution rather than the finished run. It is not a
-	 * choice of style: the moving happens in the worker process now, so there is no
-	 * thread here that could wait for counts to report. Keeping one would have
-	 * meant keeping a second copy of the executor in this process, which is exactly
-	 * the arrangement being undone.
+	 * choice of style: the moving happens in the worker process, so there is no
+	 * thread here that could wait for counts to report. Waiting here would mean
+	 * keeping a second copy of the executor in this process, which is exactly the
+	 * arrangement the worker exists to avoid.
 	 */
 	@PostMapping("/execute")
 	@ResponseStatus(HttpStatus.ACCEPTED)

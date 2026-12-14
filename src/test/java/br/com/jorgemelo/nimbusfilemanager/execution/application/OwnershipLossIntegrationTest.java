@@ -41,16 +41,15 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.WorkerProperties;
  * Advisory locks belong to a session, and PostgreSQL drops every one of them
  * the moment that session goes - a restarted server, a reset connection, a
  * network that blinked. Nothing is told. The lease, meanwhile, is a row updated
- * through an entirely different connection, and it went on being renewed: the
- * queue said "claimed, healthy, mine" about an execution that held nothing, and
- * the job carried on moving files with no exclusion at all.
+ * through an entirely different connection, and it goes on being renewed:
+ * unchecked, the queue says "claimed, healthy, mine" about an execution that
+ * holds nothing, and the job carries on moving files with no exclusion at all.
  *
  * <p>
  * Losing the locks stops the <em>work</em>. It does not stop the taking, and
- * the two are asked for separately here because they were once one answer: an
- * execution whose lock session died could no longer write the very sentence
- * that explained why it had stopped, and the row sat RUNNING until recovery
- * came for it.
+ * the two are asked for separately here because as one answer an execution
+ * whose lock session died could not write the very sentence that explains why
+ * it stopped, and the row would sit RUNNING until recovery came for it.
  *
  * <p>
  * A real database is the only place this can be shown. The loss is something
@@ -140,9 +139,9 @@ class OwnershipLossIntegrationTest {
 	 * <p>
 	 * The session holding the path locks is gone, so nothing may touch the user's
 	 * files any more - but the row is still this taking's, and saying "I stopped"
-	 * is the one thing it still has every right and every reason to do. It used to
-	 * be refused by the same answer that stopped the work, and the execution sat
-	 * RUNNING on every screen until the lease lapsed and recovery came for it.
+	 * is the one thing it still has every right and every reason to do. Refused by
+	 * the same answer that stopped the work, the execution would sit RUNNING on
+	 * every screen until the lease lapsed and recovery came for it.
 	 */
 	@Test
 	void aTakingThatLostItsLocksStillRecordsThatItStopped(@TempDir Path folder, @TempDir Path other)

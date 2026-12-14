@@ -10,9 +10,9 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.ExecutionReclaim;
 
 /**
  * The application's start applies the recovery policy rather than one of its
- * own. It used to have one - mark everything interrupted, queue no reconcile -
- * which meant that whether an abandoned organization got its divergence repaired
- * depended on which process happened to start first.
+ * own. A policy of its own - mark everything interrupted, queue no reconcile -
+ * would make whether an abandoned organization gets its divergence repaired
+ * depend on which process happened to start first.
  */
 class StartupExecutionRecoveryListenerTest {
 

@@ -98,13 +98,13 @@ public class OrganizationReconcileService {
 	 * scanned in.
 	 *
 	 * <p>
-	 * The symmetry is the whole point, and it was missing: the walk honoured
-	 * {@code recursive} while this read always asked for the folder and every
-	 * descendant. A shallow pass therefore compared one folder's worth of disk
-	 * against a whole subtree's worth of catalog, concluded that everything in
-	 * every subfolder was gone, and marked it missing - reachable from the
-	 * {@code watch-recursive} setting alone, and silent, because a reconcile that
-	 * repairs is doing exactly what it is supposed to be doing.
+	 * The symmetry is the whole point: the walk honours {@code recursive}, and so
+	 * does this read. Asking always for the folder and every descendant would make
+	 * a shallow pass compare one folder's worth of disk against a whole subtree's
+	 * worth of catalog, conclude that everything in every subfolder was gone, and
+	 * mark it missing - reachable from the {@code watch-recursive} setting alone,
+	 * and silent, because a reconcile that repairs is doing exactly what it is
+	 * supposed to be doing.
 	 */
 	private void readDatabasePaths(Path source, boolean recursive, ReconcileAccumulator accumulator,
 			Map<String, ScannedFile> disk) {
@@ -158,10 +158,9 @@ public class OrganizationReconcileService {
 			accumulator.addContentSuspect(row.getCatalogFileId(), currentPath);
 		}
 
-		// A mismatch between file_key and current_path used to be detected and repaired
-		// here. There is one column now, so the two cannot disagree - and a check that
-		// compares a value with itself is worse than no check, because it reads like
-		// one.
+		// No check for a mismatch between file_key and current_path: there is one
+		// column, so the two cannot disagree - and a check that compares a value with
+		// itself is worse than no check, because it reads like one.
 	}
 
 	private Map<String, ScannedFile> scanDisk(Path source, boolean recursive, boolean includeHidden) {

@@ -13,20 +13,20 @@ import java.util.Optional;
  * somewhere it should not have been.
  *
  * <p>
- * It exists because that happened, and silently: the workspace path crossed the
- * elevated restart unquoted, arrived as three arguments, and the application
- * read the first fragment as the whole path and created a second, empty database
- * under it. Nothing failed; there was simply a new catalogue where none was
- * meant to be. Checked before the workspace is resolved, so a broken line costs
- * a message rather than a directory.
+ * Without this check the failure is silent: a workspace path that crosses the
+ * elevated restart unquoted arrives as several arguments, and the application
+ * reads the first fragment as the whole path and creates a second, empty
+ * database under it. Nothing fails; there is simply a new catalogue where none
+ * was meant to be. Checked before the workspace is resolved, so a broken line
+ * costs a message rather than a directory.
  *
  * <p>
- * <b>What this cannot do.</b> It catches the failure that was observed because
- * splitting a path on spaces always leaves fragments behind, and a fragment is
- * never a valid argument. It cannot tell that a whole, well-formed value is the
- * wrong one - a workspace someone genuinely chose to call
- * {@code C:\Users\someone\Nimbus} is indistinguishable from a truncation that
- * left no remainder. Correct quoting is the guarantee; this is the second line.
+ * <b>What this cannot do.</b> It catches that failure because splitting a path
+ * on spaces always leaves fragments behind, and a fragment is never a valid
+ * argument. It cannot tell that a whole, well-formed value is the wrong one - a
+ * workspace someone genuinely chose to call {@code C:\Users\someone\Nimbus} is
+ * indistinguishable from a truncation that left no remainder. Correct quoting
+ * is the guarantee; this is the second line.
  */
 public final class StartupArguments {
 

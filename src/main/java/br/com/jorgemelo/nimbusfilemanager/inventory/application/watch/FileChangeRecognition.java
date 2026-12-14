@@ -43,12 +43,11 @@ import lombok.extern.slf4j.Slf4j;
  * what the operating system said rather than worked out afterwards.
  *
  * <p>
- * This is what the watcher used to be unable to do. A rename reached it as two
- * unrelated paths, so the only answer available was to walk the library and, for
- * anything that had gone missing, read and hash every new file on disk looking
- * for a pair with identical bytes - paying for a conclusion the system had
- * already reached and nobody had kept. Now the change arrives carrying both ends
- * and the object's own identity, and the answer is a lookup.
+ * The change arrives carrying both ends and the object's own identity, so the
+ * answer is a lookup. A rename reaching the watcher as two unrelated paths
+ * would leave only one answer: walk the library and, for anything that had gone
+ * missing, read and hash every new file on disk looking for a pair with
+ * identical bytes - paying for a conclusion the system had already reached.
  *
  * <p>
  * <b>What it will not do.</b> It never invents continuity. A deletion is left to

@@ -444,8 +444,8 @@ class MapServiceTest {
 	}
 
 	/**
-	 * A cell whose media all resolved to open water gets the wording, not the raw
-	 * coordinates it used to fall back to - the pin still sits at the real spot.
+	 * A cell whose media all resolved to open water gets the wording, not a
+	 * fallback to the raw coordinates - the pin still sits at the real spot.
 	 */
 	@Test
 	void exifPinOfOpenWaterIsLabelledInsteadOfShowingCoordinates() {

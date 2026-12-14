@@ -377,9 +377,8 @@ class OrganizationUndoServiceTest {
 
 		Assertions.assertThat(undo.failed()).isEqualTo(1);
 
-		// The reason a movement could not be reversed used to travel back in the
-		// response; it lives with every other per-file failure now, which is where
-		// anyone looking at the run afterwards will find it.
+		// The reason a movement could not be reversed lives with every other per-file
+		// failure, which is where anyone looking at the run afterwards will find it.
 		ArgumentCaptor<String> failure = ArgumentCaptor.forClass(String.class);
 
 		verify(executionErrorService).save(any(), eq(ExecutionErrorType.MOVE_ERROR), failure.capture(), any());
@@ -434,9 +433,9 @@ class OrganizationUndoServiceTest {
 	private final ExecutionErrorService executionErrorService = mock(ExecutionErrorService.class);
 
 	/**
-	 * A reversal can run for minutes in another process now, so it has to be
-	 * stoppable. It stops between files: everything already put back was put back
-	 * under the locks and verified, and the rest simply does not start.
+	 * A reversal can run for minutes in another process, so it has to be stoppable.
+	 * It stops between files: everything already put back was put back under the
+	 * locks and verified, and the rest simply does not start.
 	 */
 	@Test
 	void stopsBetweenFilesWhenTheReversalIsCancelled() throws Exception {
@@ -631,8 +630,8 @@ class OrganizationUndoServiceTest {
 
 	/**
 	 * What the reversal reported when it closed the row. Read from the call rather
-	 * than from the entity: the row is written by the shared finisher now, under
-	 * the taking the undo carries, and this service no longer touches it.
+	 * than from the entity: the row is written by the shared finisher, under the
+	 * taking the undo carries, and this service does not touch it.
 	 */
 	private ExecutionCounts finishedCounts() {
 		ArgumentCaptor<ExecutionCounts> counts = ArgumentCaptor.forClass(ExecutionCounts.class);

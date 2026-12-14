@@ -7,10 +7,10 @@ import org.springframework.dao.TransientDataAccessException;
  * Whether a failure is worth trying again.
  *
  * <p>
- * Everything used to end the same way: the handler threw, the execution became
- * an error, and that was the whole policy. It reads the same in the history
- * whether the file was corrupt or the database happened to be restarting, and
- * only one of those two gets better by waiting.
+ * Ending every failure the same way - the handler throws, the execution becomes
+ * an error - would read the same in the history whether the file was corrupt or
+ * the database happened to be restarting, and only one of those two gets better
+ * by waiting.
  *
  * <p>
  * The line is drawn by what threw, not by a string in the message. Spring

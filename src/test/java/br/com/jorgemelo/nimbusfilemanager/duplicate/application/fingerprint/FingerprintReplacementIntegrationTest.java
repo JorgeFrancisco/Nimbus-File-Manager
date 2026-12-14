@@ -330,8 +330,7 @@ class FingerprintReplacementIntegrationTest {
 
 	/**
 	 * Only what was recomputed loses what was said about it. A wholesale forget
-	 * would take the untouched file's conclusions with it, which is exactly the
-	 * behaviour this slice replaced.
+	 * would take the untouched file's conclusions with it.
 	 */
 	@Test
 	void onlyTheRecomputedFileLosesWhatWasConcludedAboutIt() {

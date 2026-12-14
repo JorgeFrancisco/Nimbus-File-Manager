@@ -270,8 +270,8 @@ class GeoBoundariesSourceTest {
 	}
 
 	/**
-	 * The fact the caller was never told, and the whole reason a worldwide dataset
-	 * was rebuilt every single pass.
+	 * The fact the caller needs, and without which a worldwide dataset would be
+	 * rebuilt every single pass.
 	 *
 	 * <p>
 	 * A {@code 304} and a {@code 200} produce the same path on disk, so a caller

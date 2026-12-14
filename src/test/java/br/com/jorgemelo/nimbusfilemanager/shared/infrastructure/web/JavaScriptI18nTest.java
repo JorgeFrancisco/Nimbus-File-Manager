@@ -75,10 +75,10 @@ class JavaScriptI18nTest {
 	}
 
 	/**
-	 * The dialog that explains why nothing was deleted used to be wiped by the
-	 * refresh that followed it - 700 milliseconds, enough to see something appear
-	 * and not to read it. The refresh now waits for the dialog to be dismissed,
-	 * whether by the button, Esc or the backdrop.
+	 * The dialog that explains why nothing was deleted must not be wiped by the
+	 * refresh that follows it - a fixed delay is enough to see something appear and
+	 * not to read it. The refresh waits for the dialog to be dismissed, whether by
+	 * the button, Esc or the backdrop.
 	 */
 	@Test
 	void theQuarantineReasonSurvivesUntilItIsDismissed() throws Exception {
@@ -106,8 +106,9 @@ class JavaScriptI18nTest {
 	/**
 	 * The Conversao screen keeps its selection in the browser so it survives
 	 * pagination, which also means it survives a batch that converted those very
-	 * files while the screen was closed: the counter then announced 600 files on a
-	 * page of 300. It now asks the server which stored ids are still convertible.
+	 * files while the screen was closed - left alone, the counter would announce
+	 * 600 files on a page of 300. It asks the server which stored ids are still
+	 * convertible.
 	 */
 	@Test
 	void theConversionSelectionIsCheckedAgainstTheServerWhenTheScreenOpens() throws Exception {
@@ -118,9 +119,9 @@ class JavaScriptI18nTest {
 
 	/**
 	 * The catalog is a hand-written list, so a key added to the bundles but not to
-	 * it resolves to its own name and the user reads the key itself on the screen -
-	 * which is exactly what shipped once. A key ending in a dot is a prefix the
-	 * script completes at runtime, and matches any catalog key under it.
+	 * it resolves to its own name and the user reads the key itself on the screen.
+	 * A key ending in a dot is a prefix the script completes at runtime, and
+	 * matches any catalog key under it.
 	 */
 	@Test
 	void everyKeyTheScriptsAskForExistsInTheCatalog() throws Exception {

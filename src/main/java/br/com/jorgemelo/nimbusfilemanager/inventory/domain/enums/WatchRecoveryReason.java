@@ -6,11 +6,11 @@ package br.com.jorgemelo.nimbusfilemanager.inventory.domain.enums;
  *
  * <p>
  * Every value asks for the same recovery, and that is exactly why they have to
- * be told apart. Collapsing them into one boolean named "overflow" is what made
- * an ordinary startup - a journal cursor too old to replay, which is the normal
- * state after any long run - be reported as "the change source reported an
- * overflow": a sentence that says events were lost when none were. A day was
- * spent reading the wrong half of the watcher because of it.
+ * be told apart. Collapsed into one boolean, an ordinary startup - a journal
+ * cursor too old to replay, which is the normal state after any long run -
+ * would be reported as an overflow: a sentence that says events were lost when
+ * none were, and that sends whoever reads the log to the wrong half of the
+ * watcher.
  */
 public enum WatchRecoveryReason {
 

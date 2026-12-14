@@ -197,9 +197,9 @@ class GeoDatasetAutoUpdateSchedulerTest {
 	/**
 	 * A fresh installation, which is where this guard earns its place. The timer
 	 * fires a minute after boot, the feature is on by default and nothing is
-	 * installed - so before this rule existed it began downloading and importing
-	 * two hundred thousand polygons to resolve the coordinates of a library
-	 * nobody had catalogued yet, and then competed with the first walk.
+	 * installed - so without this rule it would begin downloading and importing two
+	 * hundred thousand polygons to resolve the coordinates of a library nobody has
+	 * catalogued yet, and then compete with the first walk.
 	 */
 	@Test
 	void staysQuietUntilTheLibraryHasBeenCataloguedOnce() {
@@ -232,7 +232,7 @@ class GeoDatasetAutoUpdateSchedulerTest {
 
 	/**
 	 * Once the library has been walked, the ordinary policy resumes - including
-	 * yielding to a later inventory, which is the guard that was already here.
+	 * yielding to a later inventory.
 	 */
 	@Test
 	void yieldsToALaterInventoryEvenAfterTheLibraryWasCatalogued() {
@@ -363,14 +363,12 @@ class GeoDatasetAutoUpdateSchedulerTest {
 	}
 
 	/**
-	 * The restart case, and the reason the daily marker stopped being only a field.
+	 * The restart case, and the reason the daily marker is not only a field.
 	 *
 	 * <p>
 	 * A run finished this morning; the process was restarted since, so the marker
-	 * is empty. Asking again was defended as costing three conditional requests -
-	 * and it did not: the update rebuilt every boundary whether or not anything had
-	 * changed, so a restart bought a second full reimport minutes after the first.
-	 * The history knows what the field forgot.
+	 * is empty. Asking again would repeat the day's update after every restart. The
+	 * history knows what the field forgot.
 	 */
 	@Test
 	void doesNotAskAgainAfterARestartWhenTodayIsAlreadyDischarged() {

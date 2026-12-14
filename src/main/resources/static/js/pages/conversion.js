@@ -249,9 +249,9 @@
 
 	// Read the controls directly instead of serialising the form: every field is
 	// disabled while a batch runs, and a disabled field is left out of FormData, so
-	// the options travelled as nulls and the server replaced each one with its
-	// default - silently turning the user's saved choices back to the recommended
-	// combination the moment they pressed convert.
+	// the options would travel as nulls and the server would replace each one with
+	// its default - silently turning the user's saved choices back to the
+	// recommended combination the moment they pressed convert.
 	function pickedValue(name) {
 		const option = optionsForm.querySelector('input[name="' + name + '"]:checked');
 
@@ -413,9 +413,9 @@
 				pollFailures += 1;
 
 				// One failed poll is not the batch failing - it keeps converting on the
-				// server. Giving up here froze the screen for the rest of the run: no final
-				// report and no refreshed list, which is exactly what happened while five
-				// full inventories were competing with a 48-minute batch.
+				// server. Giving up here would freeze the screen for the rest of the run: no
+				// final report and no refreshed list, which is what a few failed polls look
+				// like while full inventories compete with a long batch.
 				if (pollFailures <= MAX_POLL_FAILURES) {
 					window.setTimeout(pollProgress, POLL_RETRY_MILLIS);
 					return;
@@ -558,8 +558,8 @@
 	}
 
 	// The stored selection may name files a batch already converted while this
-	// screen was closed - they are no longer candidates, and counting them told the
-	// user a page of 300 had 600 selected. The server decides which ones survive.
+	// screen was closed - they are no longer candidates, and counting them would tell
+	// the user a page of 300 had 600 selected. The server decides which ones survive.
 	function pruneStoredSelection() {
 		const stored = selectedIds();
 

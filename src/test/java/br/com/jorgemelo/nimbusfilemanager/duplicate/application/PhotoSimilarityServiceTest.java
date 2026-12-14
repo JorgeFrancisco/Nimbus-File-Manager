@@ -34,7 +34,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 
 class PhotoSimilarityServiceTest {
 
-	/** What a person reads off the photograph: local by nature, and not a moment. */
+	/**
+	 * What a person reads off the photograph: local by nature, and not a moment.
+	 */
 	private static final LocalDateTime CAPTURED_EARLIER = LocalDateTime.of(2023, Month.JANUARY, 1, 10, 0);
 	private static final LocalDateTime CAPTURED_LATER = LocalDateTime.of(2024, Month.JANUARY, 1, 10, 0);
 

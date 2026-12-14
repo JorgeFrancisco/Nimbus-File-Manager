@@ -9,7 +9,7 @@
 > and this file has not been retranslated. Update both in the same commit, and refresh the
 > marker below with the hash the test reports.
 
-<!-- agents-sha256: 91e4fb7d2ebb4b9627c0ad597fcababba88226996b95ee6c18235167fe5bd66a -->
+<!-- agents-sha256: c8232452aab4360d43ab7d3ee3ac839a505fddddc9446e41b3b540f9a40cfba6 -->
 
 > **Permanent reference document of the project.**
 
@@ -240,6 +240,8 @@ Each class must have one predominant responsibility. When distinct responsibilit
 - **A comment never repeats volatile information.** A comment or Javadoc **never reproduces a value or fact that lives somewhere else and can change without anyone rereading the comment**: a configuration default ("the 90-day default"), a limit/window editable in Settings, a count of items or classes, a coverage percentage, a dependency version, a generated file name, a list of existing screens/domains. The value lives in a single place (a constant, an `AppSetting`, `@ConfigurationProperties`, the README) and the text refers to it **by name** - "the default documented in the constant", "the window configured in Settings" - instead of reproducing it. *Reason:* a comment that repeats the value becomes a silent lie on the first change, and whoever made the change has no way of knowing the comment needed updating; the reference by name stays true forever.
 
   Out of scope is the case where the number **is** the subject of that passage and is declared right there: the CRF of a quality profile, the expected value of an assertion, an example derived from a formula documented just above (`for n = 5: 10%, 30%, …`). In those cases the value sits in the code next to it, changes with it, and the comment explains the choice, not the number.
+
+- **History lives in the docs, not in the code.** A comment, a Javadoc and the README describe the **current** behaviour and its reason. The account of how it used to be ("this used to do X", "that is how…", "there is no longer Y") lives in the ADRs, in `docs/` and in the git history. When the reason for a guard is a failure that has already happened, the comment describes it as a **risk** ("without this guard, X happens"), not as an **account**. *Reason:* the account ages with every refactoring - the "before" loses its referent and turns into noise the reader cannot check -, while the risk stays true as long as the code stays the same. For the same reason, an item already implemented leaves the backlog; dated documents (audits) mark the item as resolved instead of rewriting it.
 
 ---
 

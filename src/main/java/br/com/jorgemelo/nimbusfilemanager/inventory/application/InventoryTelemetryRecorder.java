@@ -17,10 +17,9 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.dto.ConfigSnapsh
  * status keeps a single responsibility.
  *
  * <p>
- * It holds no accumulator of its own any more. It used to be handed the two
- * Spring-managed ones, which is what let a scan clear numbers another execution
- * was still adding to; now the scan brings its own context and this only reads
- * from whichever one it is given.
+ * It holds no accumulator of its own. The scan brings its own context and this
+ * only reads from whichever one it is given - a shared accumulator would let a
+ * scan clear numbers another execution was still adding to.
  */
 @Component
 public class InventoryTelemetryRecorder {
@@ -35,10 +34,10 @@ public class InventoryTelemetryRecorder {
 	}
 
 	/**
-	 * Isolation is no longer something this has to arrange. The accumulators used
-	 * to be shared and were cleared before each run, which only worked while one
-	 * execution existed at a time; the scan now brings the context it accumulated
-	 * into, and two of them cannot see each other.
+	 * Isolation is not something this has to arrange: the scan brings the context
+	 * it accumulates into, and two of them cannot see each other. Shared
+	 * accumulators cleared before each run would only work while one execution
+	 * existed at a time.
 	 */
 	void recordScanCount(ExecutionMetricsContext context, long nanos, long items) {
 		context.phases().addNanos(ExecutionPhaseType.SCAN_COUNT, nanos);

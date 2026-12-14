@@ -234,11 +234,11 @@ class OrganizationReconcileApplyTest {
 	}
 
 	/**
-	 * A file that appears while its notification is lost used to stay invisible
-	 * until somebody restarted the application: the walk counted it on every round
-	 * and told nobody who could act on it. Asking for an inventory is the whole of
-	 * what turns this pass from a report into a safety net - and asking is all it
-	 * does, because cataloguing is what an inventory is.
+	 * Without this, a file that appears while its notification is lost stays
+	 * invisible until somebody restarts the application: the walk counts it on
+	 * every round and tells nobody who could act on it. Asking for an inventory is
+	 * the whole of what turns this pass from a report into a safety net - and
+	 * asking is all it does, because cataloguing is what an inventory is.
 	 */
 	@Test
 	void asksForAnInventoryOfPathsNobodyCatalogued() throws Exception {
@@ -271,12 +271,12 @@ class OrganizationReconcileApplyTest {
 	 * walks it would turn a comparison into a full re-hash.
 	 *
 	 * <p>
-	 * <b>It asks about a place, and the assertion is on the place.</b> This test
-	 * used to require the path to be {@code null}, which is what a verification
-	 * cannot be asked with: the type is excluded by path, so the dispatcher failed
-	 * every one of them before it could run - 7.354 of them in a single afternoon,
-	 * none ever claimed, the divergence never converging and every pass raising it
-	 * again. The defect was not missing from the tests; it was written into one.
+	 * <b>It asks about a place, and the assertion is on the place.</b> A
+	 * verification cannot be asked with a {@code null} path: the type is excluded
+	 * by path, so the dispatcher would fail every one of them before it could run -
+	 * thousands in a single afternoon, none ever claimed, the divergence never
+	 * converging and every pass raising it again. A test that required the path to
+	 * be {@code null} would write that defect into the suite.
 	 */
 	@Test
 	void asksForAVerificationOfWhatChangedWithoutReadingIt() throws Exception {

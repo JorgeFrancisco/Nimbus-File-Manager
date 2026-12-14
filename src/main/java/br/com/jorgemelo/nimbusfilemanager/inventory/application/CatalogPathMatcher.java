@@ -65,11 +65,12 @@ public class CatalogPathMatcher {
 
 		for (CatalogPathMatchRow row : catalogFileLocationRepository.findLastKnownByPaths(paths, flavor.name())) {
 			// A file somebody removed is not a file the catalog lost, and only the second
-			// kind may be met again. Quarantining a photograph and then saving a new one
-			// under the same name used to hand the new bytes to the old entry and bring it
-			// back to life, undoing a decision the user made with a scan of a folder - so
-			// a removed entry is not a candidate for anything found at its last address,
-			// and what turns up there is a file the catalog is meeting for the first time.
+			// kind may be met again. Without this guard, quarantining a photograph and then
+			// saving a new one under the same name would hand the new bytes to the old
+			// entry and bring it back to life, undoing a decision the user made with a scan
+			// of a folder - so a removed entry is not a candidate for anything found at its
+			// last address, and what turns up there is a file the catalog is meeting for
+			// the first time.
 			if (LifecycleStatus.DELETED.name().equals(row.getLifecycleStatus())) {
 				continue;
 			}

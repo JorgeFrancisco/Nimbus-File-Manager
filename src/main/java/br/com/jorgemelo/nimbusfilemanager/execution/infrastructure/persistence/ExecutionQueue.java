@@ -49,17 +49,17 @@ public class ExecutionQueue {
 	 * <p>
 	 * The age is measured against {@code :now} - the application's clock, the same
 	 * one the rest of this statement uses and the same one that wrote
-	 * {@code created_at}. It used to be measured against the database's
-	 * {@code now()}, and those are not the same instant expressed two ways: the
-	 * column is a {@code timestamp without time zone} holding local time in the
+	 * {@code created_at} - and not against the database's {@code now()}. Those are
+	 * not the same instant expressed two ways: the column is a
+	 * {@code timestamp without time zone} holding local time in the
 	 * <em>configured</em> zone, while {@code now()} is rendered in the
 	 * <em>session</em> zone, which the JDBC driver takes from the client JVM.
-	 * Wherever the two zones differ, every pending row was credited with the
-	 * offset as waiting it had not done - and the cap turned that into an
-	 * inversion, because a row already at five gains nothing from the phantom
-	 * hours while a young one pockets all of them. Measured on a UTC machine
-	 * against a Sao Paulo setting, a brand new request at priority two scored
-	 * 5.0000083 against 5.0 for one that had genuinely waited five hours.
+	 * Wherever the two zones differ, every pending row would be credited with the
+	 * offset as waiting it had not done - and the cap would turn that into an
+	 * inversion, because a row already at five gains nothing from the phantom hours
+	 * while a young one pockets all of them. On a UTC machine against a Sao Paulo
+	 * setting, a brand new request at priority two would score 5.0000083 against
+	 * 5.0 for one that had genuinely waited five hours.
 	 *
 	 * <p>
 	 * The {@code NOT EXISTS} is the other half of the 1 + 1 rule. One request may
@@ -182,12 +182,11 @@ public class ExecutionQueue {
 	 * <p>
 	 * Recovery reads the abandoned rows and then acts on them one at a time, so
 	 * between the reading and this statement the owner may have renewed - a worker
-	 * that was paused, not dead. Without the predicate the requeue would take a
-	 * job away from a process that is still running it, and the only reason that
-	 * was never seen is that recovery used to run once, at startup, when this
-	 * process held nothing. Stated here rather than checked in Java because the
-	 * two reclaimers a multi-worker install can have must be arbitrated by
-	 * something they share.
+	 * that was paused, not dead. Without the predicate the requeue would take a job
+	 * away from a process that is still running it - a risk only because recovery
+	 * runs on a timer, not once at startup when this process holds nothing. Stated
+	 * here rather than checked in Java because the two reclaimers a multi-worker
+	 * install can have must be arbitrated by something they share.
 	 */
 	private static final String REQUEUE = """
 			UPDATE execution
@@ -209,11 +208,11 @@ public class ExecutionQueue {
 	 * <p>
 	 * Everything the transition means to this row is written here, in one
 	 * conditional statement - the outcome, when it ended, the sentence that
-	 * explains it, and the per-item progress that no longer applies. It was two
-	 * writes once: this one, and then a read-modify-write of the whole entity to
-	 * add the message. The second one carried no condition, so it could put back a
-	 * row that had moved on in between, and it re-stamped the finish time with a
-	 * different instant from the one that had decided the expiry.
+	 * explains it, and the per-item progress that no longer applies. A second
+	 * write, a read-modify-write of the whole entity to add the message, would
+	 * carry no condition, so it could put back a row that had moved on in between,
+	 * and it would re-stamp the finish time with a different instant from the one
+	 * that had decided the expiry.
 	 *
 	 * <p>
 	 * The same {@code :now} answers both questions on purpose: the moment that

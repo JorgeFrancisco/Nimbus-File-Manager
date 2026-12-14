@@ -8,18 +8,17 @@ import br.com.jorgemelo.nimbusfilemanager.backup.application.dto.DatabaseConnect
  * Writing and reading a logical dump of the catalog, as a port.
  *
  * <p>
- * The first implementation of the backup wrote one CSV per table with
- * {@code COPY}, to avoid depending on a second external binary. That reason
- * disappeared when the application started shipping PostgreSQL itself:
- * {@code pg_dump} now sits beside the server it dumps.
+ * A dump rather than one CSV per table, because a dump carries the schema. A
+ * CSV carries rows and nothing else, so it only loads back into tables shaped
+ * exactly as they were - a column renamed by any later migration would make the
+ * file unusable, and the catalog it holds is precisely the thing nobody can
+ * rebuild. A dump carries the tables, their types, constraints and sequences
+ * with the rows, so it restores into an empty database and the migrations then
+ * bring it forward.
  *
  * <p>
- * What the change buys is the schema. A CSV carries rows and nothing else, so
- * it only loads back into tables shaped exactly as they were - a column renamed
- * by any later migration made the file unusable, and the catalog it held is
- * precisely the thing nobody can rebuild. A dump carries the tables, their
- * types, constraints and sequences with the rows, so it restores into an empty
- * database and the migrations then bring it forward.
+ * It costs no second external binary: the application ships PostgreSQL itself,
+ * and {@code pg_dump} sits beside the server it dumps.
  */
 public interface CatalogDump {
 
@@ -55,7 +54,7 @@ public interface CatalogDump {
 	 * Part of the contract because these tools explain themselves and nothing
 	 * else can: "the dump could not be read back" says what happened and never
 	 * why, and the tool's own line - a version mismatch, a missing file, a
-	 * refused connection - was landing in a log far above the failure.
+	 * refused connection - would otherwise land in a log far above the failure.
 	 */
 	String lastOutput();
 

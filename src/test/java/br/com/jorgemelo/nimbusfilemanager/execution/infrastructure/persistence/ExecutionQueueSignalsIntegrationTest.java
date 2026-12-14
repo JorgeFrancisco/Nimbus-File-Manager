@@ -24,12 +24,13 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.Execut
  * {@code LISTEN} and a driver handing over what arrived on it.
  *
  * <p>
- * It exists because this class used to be covered by accident. The listening
- * thread starts with the worker context and ends in {@code @PreDestroy}, so
- * the shutdown half only ever ran when the Spring TestContext cache evicted a
- * context mid-build - which stopped happening once the suite fitted inside the
- * cache. Coverage that depends on how many contexts a build happens to create
- * is not coverage of anything, so the behaviour is asserted here instead.
+ * It exists so that this class is not covered by accident. The listening thread
+ * starts with the worker context and ends in {@code @PreDestroy}, so through
+ * the application context the shutdown half only runs when the Spring
+ * TestContext cache evicts a context mid-build - which does not happen while
+ * the suite fits inside the cache. Coverage that depends on how many contexts a
+ * build happens to create is not coverage of anything, so the behaviour is
+ * asserted here instead.
  *
  * <p>
  * No Spring context on purpose: the collaborator is a {@code DataSource} and

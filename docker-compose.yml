@@ -45,10 +45,9 @@ services:
       NIMBUS_FILE_MANAGER_DB_NAME: ${NIMBUS_FILE_MANAGER_DB_NAME:-nimbus_file_manager}
       NIMBUS_FILE_MANAGER_DB_USER: ${NIMBUS_FILE_MANAGER_DB_USER:-nimbus_file_manager}
       NIMBUS_FILE_MANAGER_DB_PASSWORD: ${NIMBUS_FILE_MANAGER_DB_PASSWORD:-nimbus_file_manager}
-      # Change this in a .env file before first boot - DefaultUserInitializer only warns
-      # about the default password, it doesn't refuse to start with it (see
-      # revisao-projeto.md history). NIMBUS_FILE_MANAGER_ADMIN_PASSWORD has no default here on
-      # purpose, so compose fails fast instead of silently booting with admin/admin.
+      # NIMBUS_FILE_MANAGER_ADMIN_PASSWORD has no default here on purpose: set it in a .env
+      # file before first boot, so compose fails fast instead of creating the first
+      # administrator with a password nobody chose.
       NIMBUS_FILE_MANAGER_ADMIN_USERNAME: ${NIMBUS_FILE_MANAGER_ADMIN_USERNAME:-admin@nimbus-file-manager.local}
       NIMBUS_FILE_MANAGER_ADMIN_PASSWORD: ${NIMBUS_FILE_MANAGER_ADMIN_PASSWORD:?set NIMBUS_FILE_MANAGER_ADMIN_PASSWORD in a .env file, see .env.example}
       NIMBUS_FILE_MANAGER_GOOGLE_LOGIN_ENABLED: ${NIMBUS_FILE_MANAGER_GOOGLE_LOGIN_ENABLED:-false}

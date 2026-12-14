@@ -51,8 +51,8 @@ class EtaLabelsTest {
 	}
 
 	/**
-	 * The form the old backend vocabulary did not have at all: a five-hour backlog
-	 * had to be announced in minutes, which reads as a number nobody can hold.
+	 * Hours read as hours: a five-hour backlog announced in minutes reads as a
+	 * number nobody can hold.
 	 */
 	@Test
 	void hoursReadAsHours() {

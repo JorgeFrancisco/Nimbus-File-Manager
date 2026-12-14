@@ -15,19 +15,18 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProv
  * ordinary persistence and belong nowhere near here: they describe a single
  * thing that was examined. What passes through this port is the other kind of
  * write - the one that decides, for a whole set of files at once, that they are
- * gone, or missing, or no longer part of anything. Those are the writes whose
- * blast radius is the user's collection rather than one row, and the ones that
- * a screen must never be able to trigger by accident.
+ * somewhere else. Those are the writes whose blast radius is the user's
+ * collection rather than one row, and the ones that a screen must never be able
+ * to trigger by accident.
  *
  * <p>
- * Four operations, because four exist. It is not a CRUD surface waiting to be
- * filled: an operation is added here when a workload needs to change the
- * collection in a way the existing ones do not express, and that addition is a
- * decision rather than a convenience.
-import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.CatalogFactProvenance;
-
+ * One operation, in the two forms its callers need: observed and emitted. It is
+ * not a CRUD surface waiting to be filled: an operation is added here when a
+ * workload needs to change the collection in a way the existing one does not
+ * express, and that addition is a decision rather than a convenience.
  */
 public interface CatalogConvergenceMutations {
+
 	/**
 	 * Moves every catalogued file under a folder to where that folder now is.
 	 *

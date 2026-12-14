@@ -42,10 +42,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.persistence.Self
  * database, recognises it.
  *
  * <p>
- * That sentence is why the register stopped being a map. The worker moves a file
- * and the application's watcher sees it arrive: memory in either one answers
- * only for itself, and a watcher that cannot tell its own product's write from a
- * stranger's answers a single moved file with a full inventory of the library.
+ * That sentence is why the register is a table rather than a map. The worker
+ * moves a file and the application's watcher sees it arrive: memory in either
+ * one answers only for itself, and a watcher that cannot tell its own product's
+ * write from a stranger's answers a single moved file with a full inventory of
+ * the library.
  *
  * <p>
  * Two separate {@link SelfWrittenPathRegistry} instances, each built by hand,
@@ -135,7 +136,7 @@ class SelfWrittenPathCrossInstanceIntegrationTest {
 	 * The repeated notifications of one write. The name, the size and the last
 	 * write are reported separately and a long write spreads them over successive
 	 * polls, so recognising it once is not enough - taking the record at the first
-	 * match is what used to leave the rest looking foreign.
+	 * match would leave the rest looking foreign.
 	 */
 	@Test
 	void keepsRecognisingTheSameWriteOnEveryLaterPoll(@TempDir Path folder) throws IOException {
@@ -323,7 +324,9 @@ class SelfWrittenPathCrossInstanceIntegrationTest {
 		assertThat(watcher.announcedAmong(List.of(vacating(placed)))).isEmpty();
 	}
 
-	/** A move is both halves, and the watcher has to be able to account for each. */
+	/**
+	 * A move is both halves, and the watcher has to be able to account for each.
+	 */
 	@Test
 	void aMoveAnnouncesBothHalvesUnderTheirOwnRoles(@TempDir Path folder) throws IOException {
 		Path source = folder.resolve("from.mp4");
@@ -338,7 +341,10 @@ class SelfWrittenPathCrossInstanceIntegrationTest {
 		assertThat(watcher.announcedAmong(List.of(occupying(source), vacating(target)))).isEmpty();
 	}
 
-	/** One path can be both at once - the destination of one move is the source of the next. */
+	/**
+	 * One path can be both at once - the destination of one move is the source of
+	 * the next.
+	 */
 	@Test
 	void onePathCanCarryBothRolesAtOnce(@TempDir Path folder) throws IOException {
 		Path middle = folder.resolve("in-the-middle.mp4");

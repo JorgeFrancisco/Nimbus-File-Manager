@@ -28,23 +28,24 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * all of them.
  *
  * <p>
- * <b>Started once and never stopped, deliberately.</b> The {@code @Testcontainers}
- * extension stops a static container when its class finishes, which for a shared
- * one would mean the first subclass tearing it down for the rest. Starting it
- * from a static initialiser hands the lifecycle to the JVM instead, and
- * Testcontainers' own reaper removes it when the JVM exits - so nothing is left
- * behind on the machine and nothing has to exist before the build starts. This
- * is not {@code testcontainers.reuse.enable}: that would make the build depend on
- * a container surviving between runs, which is not something CI can promise.
+ * <b>Started once and never stopped, deliberately.</b> The
+ * {@code @Testcontainers} extension stops a static container when its class
+ * finishes, which for a shared one would mean the first subclass tearing it
+ * down for the rest. Starting it from a static initialiser hands the lifecycle
+ * to the JVM instead, and Testcontainers' own reaper removes it when the JVM
+ * exits - so nothing is left behind on the machine and nothing has to exist
+ * before the build starts. This is not {@code testcontainers.reuse.enable}:
+ * that would make the build depend on a container surviving between runs, which
+ * is not something CI can promise.
  *
  * <p>
  * <b>Who may extend this.</b> Only tests whose every write happens inside the
- * test's own transaction, because the isolation here is the rollback and nothing
- * else. A test that commits - through {@code REQUIRES_NEW}, a worker thread, an
- * async task, its own JDBC connection, or an HTTP round trip into the running
- * server - would leave rows behind for whatever runs next, and the failure would
- * surface as another class's fixture being wrong. Those keep a container of their
- * own.
+ * test's own transaction, because the isolation here is the rollback and
+ * nothing else. A test that commits - through {@code REQUIRES_NEW}, a worker
+ * thread, an async task, its own JDBC connection, or an HTTP round trip into
+ * the running server - would leave rows behind for whatever runs next, and the
+ * failure would surface as another class's fixture being wrong. Those keep a
+ * container of their own.
  */
 @SpringBootTest
 @Transactional

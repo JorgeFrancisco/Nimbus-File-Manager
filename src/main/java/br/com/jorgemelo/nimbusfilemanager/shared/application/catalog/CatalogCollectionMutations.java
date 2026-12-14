@@ -16,11 +16,10 @@ import java.time.Instant;
  * a screen must never be able to trigger by accident.
  *
  * <p>
- * Four operations, because four exist. It is not a CRUD surface waiting to be
+ * Two operations, because two exist. It is not a CRUD surface waiting to be
  * filled: an operation is added here when a workload needs to change the
  * collection in a way the existing ones do not express, and that addition is a
  * decision rather than a convenience.
-
  */
 public interface CatalogCollectionMutations {
 	/**

@@ -28,9 +28,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  *
  * <p>
  * Nothing is encoded here. The row goes in PENDING and a worker claims it,
- * which is what took hours of ffmpeg out of the process serving the screen -
- * and what lets a batch of two hundred videos carry on when that process is
- * closed.
+ * which keeps hours of ffmpeg out of the process serving the screen - and lets
+ * a batch of two hundred videos carry on when that process is closed.
  *
  * <p>
  * The folder goes in the columns because it is what the worker locks; the
@@ -86,8 +85,7 @@ public class ConversionLauncherService extends LocalizedComponent {
 
 	/**
 	 * The tree the batch lives in, which is what the worker takes its locks over.
-	 * Read from the first file that still exists, the same answer the conversion
-	 * itself used to work out once it had loaded them.
+	 * Read from the first of them the catalog still knows.
 	 */
 	private String folderOf(List<UUID> publicIds) {
 		return catalogFileRepository.findByCatalogFilePublicIdIn(publicIds.toArray(UUID[]::new)).stream().findFirst()

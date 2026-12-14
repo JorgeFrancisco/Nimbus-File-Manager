@@ -7,10 +7,10 @@ import org.junit.jupiter.api.Test;
  * Which verdicts a retry is allowed to undo.
  *
  * <p>
- * The list used to be written by hand, naming {@code UNKNOWN} alone, and the
- * day a second non-terminal reason existed the button silently stopped covering
- * it - files whose ffmpeg never started stayed written off with nothing able to
- * return them to the queue. Deriving it is what keeps the two from drifting.
+ * Written by hand, the list would fall behind: the day a new non-terminal
+ * reason exists the button would silently stop covering it - files whose ffmpeg
+ * never started would stay written off with nothing able to return them to the
+ * queue. Deriving it is what keeps the two from drifting.
  */
 class FingerprintFailureReasonTest {
 

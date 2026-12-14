@@ -179,9 +179,9 @@ class ConversionFilePlacementTest {
 
 	/**
 	 * A move that reports success without leaving the file behind has to be a
-	 * failure, not a conversion: it happened once, and the batch counted the video
-	 * as converted while the catalog pointed at a path with nothing behind it and
-	 * the original had already gone to quarantine.
+	 * failure, not a conversion: otherwise the batch counts the video as converted
+	 * while the catalog points at a path with nothing behind it and the original
+	 * has already gone to quarantine.
 	 */
 	@Test
 	void refusesToCallThePlacementDoneWhenNothingLandedAtTheTarget(@TempDir Path tmp) throws Exception {

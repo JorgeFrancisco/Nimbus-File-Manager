@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The same complete-linkage decision as {@link SimilarityCompleteLinkageGrouper},
- * reached without asking the same question twice.
+ * The same complete-linkage decision as
+ * {@link SimilarityCompleteLinkageGrouper}, reached without asking the same
+ * question twice.
  *
  * <p>
  * The original walks every cluster for every candidate and calls the scorer to

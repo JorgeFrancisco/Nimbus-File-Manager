@@ -7,8 +7,8 @@
 > version and may need to be recreated. Do not use this branch/version with data you cannot
 > rebuild or restore from backup.
 >
-> **10.0 does not start on a 9.x database that holds a catalog.** The catalog is now a journal of
-> facts, and the old one is not converted: recreate the database and let the inventory catalogue
+> **10.0 does not start on a 9.x database that holds a catalog.** 10.0 keeps the catalog as a
+> journal of facts, and a 9.x catalog is not converted: recreate the database and let the inventory catalogue
 > the library again. See [Updating from 9.x to 10.0](#updating-from-9x-to-100).
 
 ![Nimbus File Manager](src/main/resources/static/img/nimbus-file-manager-banner-readme.png)
@@ -50,14 +50,14 @@ It provides a REST API, OpenAPI documentation and a lightweight Thymeleaf web in
 - Recursive file inventory with streaming scan.
 - Optional SHA-256 and MD5 calculation in a single file read.
 - Metadata extraction from filesystem, EXIF, filename patterns and video streams. Filename families cover phone and compact-camera sequences (Sony Cyber-shot, Nikon Coolpix, General Imaging, Pentax, Casio, Samsung Digimax, Panasonic, Olympus and the Kodak/Canon DCIM numbering), GoPro (single shots plus the burst/time-lapse sequence), drones, screenshots, WhatsApp, the month-first `MMddyyHHmmss` stamp of early camera phones and the editors that stamp epoch millis in the name (PhotoGrid, AirBrush, Facebook, FaceApp).
-- Metadata rebuild from the settings screen: pick a folder and which fields to reprocess (capture date, MIME, GPS, dimensions, camera, family classification), simulate first if you want, and follow progress with percentage and estimated time while it runs in the background. The same rebuild stays available as a synchronous REST call for scripted use.
+- Metadata rebuild from the settings screen: pick a folder and which fields to reprocess (capture date, MIME, GPS, dimensions, camera, family classification), simulate first if you want, and follow progress with percentage and estimated time while it runs in the background. The same rebuild can be queued over REST (`POST /api/metadata/rebuild`) for scripted use.
 - Fully offline GPS reverse geocoding based on administrative boundaries (point-in-polygon), persisted as reusable media metadata.
 - Duplicate detection using SHA-256, plus visual similarity for photos and videos (perceptual hashing + SSIM). Video frames are sampled over the span the picture actually covers, read from the packets the player shows, so a phone clip whose sound outlasts its picture is fingerprinted instead of refused.
 - Exclusions from duplicate comparison, by file or by folder, managed from the settings screen. A folder added there takes the place of the exclusions already inside it, and one an excluded folder already covers is refused, naming the folder that covers it. The whole list exports to a JSON file and imports into another installation; every folder and file is checked on that computer before it joins the list, and whatever is not there is left out with the reason.
 - Quarantine for removed media: files soft-deleted by duplicate resolution or left behind by a video conversion are moved into a single quarantine area where they can be restored or permanently purged, with a scheduled purge for long-quarantined items. Restoring, purging and clearing missing records each run as an execution of their own, so the executions screen tells them apart and names any file that could not be handled.
 - Statistics and paginated media search.
 - Timeline screen for browsing media grouped by date.
-- Map screen plotting geo-referenced media: one aggregated pin per location (EXIF media at their real coordinate rounded to ~11 m, coordinate-less media at their administrative region's representative point), each opening the paginated media captured there.
+- Map screen plotting geo-referenced media: one aggregated pin per location (EXIF media grouped on a grid sized to the zoom, never finer than ~11 m, coordinate-less media at their administrative region's representative point), each opening the paginated media captured there.
 - Organization preview without moving files.
 - Organization execution that physically moves files.
 - Integrity-checked moves: each physical move is verified and its catalog update plus movement record are written atomically per file, so disk and database never diverge silently.
@@ -71,9 +71,9 @@ It provides a REST API, OpenAPI documentation and a lightweight Thymeleaf web in
 - File explorer screen with breadcrumb navigation, list/grid views, recent-path suggestions and image/video preview.
 - Per-entry menu in the explorer (three-dot button or right click) for properties, rename, download, copy path, open containing folder and delete. Deleting asks whether to quarantine (recoverable, through the same verified move the duplicate screen uses) or erase for good, and erasing a folder states how many inventoried files and how many bytes go with it before the irreversible step. Every destructive action is confined to the monitored library.
 - Configurable organization folder layouts (date-only, date+category, category-first, ...), described in [Organization Layouts](#organization-layouts).
-- Batch video conversion to H.265/HEVC inside MP4 with FFmpeg, described in [Video Conversion](#video-conversion): two quality profiles, three audio options and a choice of keeping or quarantining the original, carrying over audio, chapters, metadata and every subtitle track MP4 can hold.
+- Batch video conversion to H.265/HEVC inside MP4 with FFmpeg, described in [Video Conversion](#video-conversion): two quality profiles (plus their GPU-encoded counterparts on a machine with a working hardware encoder), three audio options and a choice of keeping or quarantining the original, carrying over audio, chapters, metadata and every subtitle track MP4 can hold.
 - Role-based web UI: the operational screens (Files, Organization, Duplicates, Quarantine, Conversion, Statistics) and their data/export APIs, plus Users, Access history and system settings, are restricted to `ADMIN` accounts; Dashboard, Timeline and Map stay open to any authenticated user.
-- Catalog backup and restore from the settings screen, described in [Catalog backup](#catalog-backup): what the files on disk cannot rebuild is the catalog, and a backup taken on an older version still restores.
+- Catalog backup and restore from the settings screen, described in [Catalog backup](#catalog-backup): what the files on disk cannot rebuild is the catalog, and a backup taken on an older version still restores (except one from 9.x, see [Updating from 9.x to 10.0](#updating-from-9x-to-100)).
 - Diagnostics archive (`GET /api/diagnostics/export`) collecting what a bug report needs about an installation.
 - Runtime settings stored in PostgreSQL with creation/update audit fields.
 - User access history for login, 2FA and logout events, searchable by e-mail.
@@ -116,10 +116,10 @@ off.
 
 The screen also shows when the endpoint was last asked - including when the answer was that nothing
 could be reached, because otherwise "nothing newer" and "the check stopped running" look identical,
-and only one of them is good news. That distinction is not hypothetical: the check was written as a
-Spring `@Scheduled` method, this application has no `@EnableScheduling`, and it therefore never
-fired on a timer at all. It looked like it worked because the button calls the same code. It now
-runs on its own daemon thread, the way every other periodic task here does.
+and only one of them is good news. The check runs on its own daemon thread, the way every other
+periodic task here does: this application has no `@EnableScheduling`, so a Spring `@Scheduled`
+method would never fire on a timer, and the *Check now* button, which calls the same code, would
+hide it.
 
 Fifteen minutes is four requests an hour against an endpoint that allows sixty from an address that
 does not authenticate. A minute would sit exactly on that ceiling, and the first thing to share the
@@ -127,8 +127,8 @@ address would push it over - after which the answer is a refusal and updates sil
 found. The interval is `nimbus-file-manager.update.check-interval`, so a test can lower it.
 
 Installing asks first, saying the application will close and reopen. The download then runs in the
-background with its progress on the screen: it is over a hundred megabytes, and holding the request
-until it landed left the browser on a blank minute. The SHA-256 is compared against the one
+background with its progress on the screen, because it is over a hundred megabytes and a request
+held until it landed would leave the browser on a blank minute. The SHA-256 is compared against the one
 published beside the installer, and only then is it started. A file that does not match is deleted
 rather than kept, because an installer of unknown provenance sitting under the name of a real
 release is worse than no download at all.
@@ -176,7 +176,8 @@ the application from the tray and delete `<workspace>/database/cluster` and
 again (see [Recreate a clean local environment](#recreate-a-clean-local-environment)). The next
 inventory then catalogues the library again.
 
-Later versions are meant to carry the journal across, as every migration before the refactor did.
+Migrations after `V59` carry the journal across, as the [migration policy](#database-migrations)
+requires.
 
 Everything from here on is about running from source.
 
@@ -191,19 +192,23 @@ Requirements:
 - FFmpeg and FFprobe, for video conversion, video thumbnails and perceptual hashing. Nothing to do
   on Windows, where the application installs them on the first start that finds them missing; on
   Linux and macOS install them with the package manager. See [External Tools](#external-tools).
+- PostgreSQL, on Linux and macOS only. See
+  [Pointing it at a PostgreSQL of your own](#pointing-it-at-a-postgresql-of-your-own).
 
-**PostgreSQL is not one of them.** A fresh clone starts without a server installed: every run
-manages its own cluster under the workspace, created on first start, described in
-[The embedded database](#the-embedded-database). `./mvnw spring-boot:run` is the whole procedure.
+**On Windows, PostgreSQL is not one of them.** A fresh clone starts there without a server
+installed: every run manages its own cluster under the workspace, created on first start, described
+in [The embedded database](#the-embedded-database). `./mvnw spring-boot:run` is the whole procedure.
 
-It runs on Windows, Linux and macOS. Two things differ by platform, and both degrade to a working
-default rather than failing: the real-time file-system watcher uses Windows APIs and falls back to
-the portable `WatchService` elsewhere, and the external tools are installed by the application on
-Windows and by the package manager elsewhere.
+It runs on Windows, Linux and macOS. Three things differ by platform: the real-time file-system
+watcher uses Windows APIs and falls back to the portable `WatchService` elsewhere, the external
+tools are installed by the application on Windows and by the package manager elsewhere, and the
+embedded PostgreSQL exists only on Windows - elsewhere the application connects to a server you
+run.
 
 ### Pointing it at a PostgreSQL of your own
 
-Supported, and the rest of this section is about that case only - setting
+Supported on every platform and required on Linux and macOS, and the rest of this section is about
+that case only - setting
 `NIMBUS_FILE_MANAGER_DB_HOST` or `SPRING_DATASOURCE_URL` is what keeps the embedded cluster down,
 because a database somebody configured by hand is one whose data they mean to keep.
 
@@ -214,7 +219,7 @@ CREATE ROLE nimbus_file_manager WITH LOGIN PASSWORD 'nimbus_file_manager';
 CREATE DATABASE nimbus_file_manager OWNER nimbus_file_manager;
 ```
 
-The database must be owned by `nimbus_file_manager`. Merely granting connection access is not enough: Flyway needs permission to create its history table, application tables, sequences and indexes in the `public` schema. (The integration tests no longer need a local test database - Testcontainers provisions the throwaway PostgreSQL containers.)
+The database must be owned by `nimbus_file_manager`. Merely granting connection access is not enough: Flyway needs permission to create its history table, application tables, sequences and indexes in the `public` schema. (The integration tests need no local test database - Testcontainers provisions the throwaway PostgreSQL containers.)
 
 If the database already exists with a different owner, fix it with:
 
@@ -284,13 +289,19 @@ the tray and every launcher do - gets the application, and the Worker it starts.
 and to debug from an IDE, and that is all it is for: it is not the deployment topology of the
 installed product, and something that only works there has not been shown to work.
 
+Both halves then live in one JVM, so a breakpoint in a controller and one in a job handler are hit by
+the same debugger. It is a Spring profile group - it activates `app` and `worker` and adds nothing of
+its own, so work still travels the queue, the claim, the lock and the lease exactly as in production.
+What it does not give is the isolation the split exists for: one JVM means one heap and one garbage
+collector, which is why production runs the two apart.
+
 Everything that moves, writes or deletes a file of yours runs in the worker: organizing, undoing an
 organization, converting video, sending duplicates to quarantine, restoring a selection from
 quarantine and purging it for good, renaming, deleting and quarantining from the Files screen, plus
 the inventory walk and the reconcile that follows it. The application queues the request and the
 screen follows the row.
 
-The heavy analysis that touches nothing goes the same way, and by now that is all of it:
+The heavy analysis that touches nothing goes the same way, all of it:
 fingerprinting the library, rebuilding the metadata of a folder (and the dry run that says what such
 a pass would change), resolving locations from GPS coordinates, and downloading and importing the
 boundary dataset those answers are read from. Nothing about any of them is held in memory: a run
@@ -305,8 +316,8 @@ keeps them apart. Across processes, and without either of them knowing the other
 else carries on beside them.
 
 The photo and video fingerprints are kept apart too, but for a different reason and by a different
-means: they share no path, they compete for the decoder and the disk, and running them together made
-the photo batch 14,8× slower while barely slowing the video one. So the exclusion lives where work is
+means: they share no path, they compete for the decoder and the disk, and running them together makes
+the photo batch 14.8× slower while barely slowing the video one. So the exclusion lives where work is
 admitted rather than in a path lock - the queue hands out one kind at a time, photos first - and it is
 a matter of admission, not of preemption: a batch already running is never interrupted.
 
@@ -314,7 +325,7 @@ Three background jobs stay in the application on purpose: installing an update (
 application), installing ffmpeg (the worker needs it to exist first), and backing up or restoring the
 database (the restore drops every connection, the worker's included).
 
-The Files screen still answers the way it always did when the work is quick. Renaming, deleting for
+When the work is quick, the Files screen answers at once. Renaming, deleting for
 good and sending to quarantine are written to the queue and the answer waits a second for them: with
 a worker idle, that is long enough for the whole thing, and the dialog reports what happened. When it
 is not - a large folder, or a worker busy with something else - the answer says the work was accepted
@@ -362,12 +373,6 @@ These bound the **Java heap** only. Thread stacks, native buffers, the JVM itsel
 PostgreSQL processes all live outside it, so neither number is a limit on what the application costs
 the machine. Every start logs the heap it actually got, the processors it can see and its role.
 
-Both halves then live in one JVM, so a breakpoint in a controller and one in a job handler are hit by
-the same debugger. It is a Spring profile group - it activates `app` and `worker` and adds nothing of
-its own, so work still travels the queue, the claim, the lock and the lease exactly as in production.
-What it does not give is the isolation the split exists for: one JVM means one heap and one garbage
-collector, which is why production runs the two apart.
-
 On Windows the change source calls `kernel32` through the Foreign Function & Memory API. The
 packaged executable jar (`java -jar`) already declares `Enable-Native-Access: ALL-UNNAMED` in its
 manifest, so it runs without the Java 25 restricted-native-access warning. When running **outside**
@@ -402,8 +407,7 @@ The commands in this section are destructive. Run them as `postgres` or another 
 
 The `@SpringBootTest` integration tests start throwaway PostgreSQL containers via
 Testcontainers (`@ServiceConnection`), so **no manual test database is required** - only
-a running container engine. They run in parallel and need no shared test DB or
-`NIMBUS_FILE_MANAGER_TEST_DB_*` variables. A class either owns its container, or extends
+a running container engine. They run in parallel. A class either owns its container, or extends
 `SharedPostgresIntegrationTest` and shares one container - and, what actually costs the
 build time, one Spring context - with every other class that does. Only tests whose every
 write is undone by the test transaction may share; that class comment says why.
@@ -462,7 +466,7 @@ Run one method from that class:
 
 ### Verify permissions
 
-Connected to each database, verify that the application role can use and create objects in the `public` schema:
+Connected to the database, verify that the application role can use and create objects in the `public` schema:
 
 ```sql
 SELECT
@@ -472,7 +476,7 @@ SELECT
     has_schema_privilege('nimbus_file_manager', 'public', 'CREATE') AS can_create_in_schema;
 ```
 
-Expected result for both databases:
+Expected result:
 
 ```text
 can_connect = true
@@ -547,10 +551,10 @@ WHERE datname = 'nimbus_file_manager'
 DROP DATABASE IF EXISTS nimbus_file_manager;
 ```
 
-(If you still have the legacy `nimbus_file_manager_test` database from before the Testcontainers
-migration, it is no longer used and can be dropped too: `DROP DATABASE IF EXISTS nimbus_file_manager_test;`.)
+A `nimbus_file_manager_test` database left by an older setup is not used by anything and can be
+dropped the same way: `DROP DATABASE IF EXISTS nimbus_file_manager_test;`.
 
-After both databases are gone, remove the shared application role:
+After the database is gone, remove the application role:
 
 ```sql
 DROP ROLE IF EXISTS nimbus_file_manager;
@@ -581,7 +585,7 @@ DROP ROLE IF EXISTS nimbus_file_manager;
 
 ### Recreate a clean local environment
 
-After dropping the databases and role, recreate everything with:
+After dropping the database and role, recreate everything with:
 
 ```sql
 CREATE ROLE nimbus_file_manager WITH LOGIN PASSWORD 'nimbus_file_manager';
@@ -602,7 +606,7 @@ Nimbus File Manager can resolve GPS coordinates from photos and videos into coun
 
 The feature is disabled by default and turned on from the geographic-database section of the settings
 screen. Enabling it is the only step: the dataset is downloaded in the background when it is missing,
-and checked for updates once a day at a configurable time (04:00 by default). A machine that is off at
+and checked for updates once a day at a configurable time. A machine that is off at
 that time runs the check at the first opportunity of the day, because an alarm firing into a sleeping
 computer never runs at all. Both the daily check and its time can be changed on the same screen, and
 the update can still be triggered by hand at any moment.
@@ -628,9 +632,9 @@ for must not roll back a worldwide import - so the presence of boundaries never 
 had completed. A run that dies anywhere in between leaves a dataset the next run rebuilds, and it
 rebuilds from the files already on disk rather than downloading them again.
 
-Resolution works by administrative containment (point-in-polygon): the application downloads the [geoBoundaries](https://www.geoboundaries.org/) CGAZ global GeoJSON files (ADM0 countries, ADM1 states/provinces, ADM2 municipalities) into `workspace/geodata` and imports them into PostgreSQL. CGAZ dissolves dependent territories into their sovereign state (e.g. Aruba becomes anonymous Netherlands area), so after the main import the application automatically detects every ISO country left without a polygon of its own, fetches each one individually through the geoBoundaries gbOpen API and imports it additively - the smaller territory polygon then wins resolution over the sovereign's. No hardcoded territory list; the download URLs, the API URL and the auto-completion toggle are runtime settings, in the offline-location section of the settings screen. For development, tests or fully air-gapped installs, `nimbus-file-manager.location.boundary.local-dir` (or `NIMBUS_FILE_MANAGER_BOUNDARY_LOCAL_DIR`) points at a local folder with the GeoJSON files instead of downloading. Downloads and extracted files are runtime data and are not versioned. Updates are conditional twice over: the ETag of each file is remembered, so a file the server reports unchanged is not downloaded again - and when *every* level comes back unchanged over an installation that is complete, nothing is imported either. That second half used to be missing, and it was expensive: the update parsed roughly a gigabyte of GeoJSON and replaced every boundary in the database to arrive at exactly the rows it started with, once a day and again after every restart. An update that finds nothing new now ends normally, saying so, having written nothing. Only an update that actually installs something invalidates the resolution cache; existing automatic locations can then be rebuilt for pending, low-confidence or all media.
+Resolution works by administrative containment (point-in-polygon): the application downloads the [geoBoundaries](https://www.geoboundaries.org/) CGAZ global GeoJSON files (ADM0 countries, ADM1 states/provinces, ADM2 municipalities) into `workspace/geodata` and imports them into PostgreSQL. CGAZ dissolves dependent territories into their sovereign state (e.g. Aruba becomes anonymous Netherlands area), so after the main import the application automatically detects every ISO country left without a polygon of its own, fetches each one individually through the geoBoundaries gbOpen API and imports it additively - the smaller territory polygon then wins resolution over the sovereign's. No hardcoded territory list; the download URLs, the API URL and the auto-completion toggle are runtime settings, in the offline-location section of the settings screen. For development, tests or fully air-gapped installs, `nimbus-file-manager.location.boundary.local-dir` (or `NIMBUS_FILE_MANAGER_BOUNDARY_LOCAL_DIR`) points at a local folder with the GeoJSON files instead of downloading. Downloads and extracted files are runtime data and are not versioned. Updates are conditional twice over: the ETag of each file is remembered, so a file the server reports unchanged is not downloaded again - and when *every* level comes back unchanged over an installation that is complete, nothing is imported either, because re-importing would parse roughly a gigabyte of GeoJSON and replace every boundary in the database to arrive at exactly the rows it started with. An update that finds nothing new ends normally, saying so, having written nothing. Only an update that actually installs something invalidates the resolution cache; existing automatic locations can then be rebuilt for pending, low-confidence or all media.
 
-The daily check is likewise remembered where it survives a restart. Whether today's check has happened is read from the execution history - a run that finished successfully today, by hand or by the timer, discharges the day - rather than from a field in memory that a restart cleared and that used to buy a second full rebuild minutes after the first.
+The daily check is likewise remembered where it survives a restart. Whether today's check has happened is read from the execution history - a run that finished successfully today, by hand or by the timer, discharges the day - rather than from a field in memory, which a restart would clear and so buy a second full rebuild minutes after the first.
 
 Organization can optionally subdivide the selected layout by country, country/state or country/state/city, with a minimum-confidence rule and an optional `SEM_LOCALIZACAO_CONFIAVEL` fallback folder.
 
@@ -638,16 +642,16 @@ Confidence reflects the finest administrative level that actually contains the c
 
 ## Media map
 
-The **Mapa** screen (available to any operational user) plots geo-referenced media on an interactive [Leaflet](https://leafletjs.com/) map. Pins are always aggregated - the API never returns one row per media:
+The **Map** screen (available to any authenticated user) plots geo-referenced media on an interactive [Leaflet](https://leafletjs.com/) map. Pins are always aggregated - the API never returns one row per media:
 
-- Media with EXIF coordinates always plot at their real point, grouped by latitude/longitude rounded to 4 decimals (~11 m); the original coordinates are preserved untouched in the database.
+- Media with EXIF coordinates plot at their real point, grouped on a grid whose cell is sized to the zoom (about 64 px on screen) and never finer than ~11 m, so nearby pins merge as you zoom out; the original coordinates are preserved untouched in the database.
 - Media without coordinates but with a resolved administrative region fall back to a representative point of that region (interior point → centroid → bounding-box centre), computed from the offline boundary polygons. EXIF media never contribute to an administrative pin.
 - Each pin is visually differentiated (real GPS vs approximate) and reports the location label plus total media, photos and videos. Media with no coordinates and no resolved region never appear.
 - The view adapts to density: when at most 50 pins are visible the markers become representative thumbnails (the group's most recent media, reusing the warm 320px thumbnail cache); when the view is crowded they collapse back to lightweight count pins (canvas-rendered). Recomputed on pan/zoom.
 - Clicking a single-media pin opens it straight in the shared media lightbox (`NimbusFileManagerLightbox`, the same viewer used by Files, Duplicates and Timeline). A pin with several media opens a small thumbnail grid in a popup; each cell opens in that same lightbox (with its prev/next navigation). Large locations expose a "View all" that opens a paginated side panel (default 50 per page).
-- Pins load by viewport: `GET /api/map/pins` takes the visible bounding box (`minLat`/`minLon`/`maxLat`/`maxLon`) and a `limit` (default 2000, capped at 5000), so the payload and marker count stay proportional to what is on screen rather than the whole library. The box is padded, so small pans reuse the loaded set; the map only refetches when the view leaves the loaded area or the zoom changes (debounced, with in-flight requests aborted). EXIF pins are bounding-box filtered and capped in PostgreSQL (indexed via `ix_media_metadata_lat_lon`); the client shows a "zoom in" hint when the cap is hit. Calling `/api/map/pins` with no bounding box still returns every pin.
+- Pins load by viewport: `GET /api/map/pins` takes the visible bounding box (`minLat`/`minLon`/`maxLat`/`maxLon`), the `zoom` that sizes the grouping grid and a capped `limit`, so the payload and marker count stay proportional to what is on screen rather than the whole library. The box is padded, so small pans reuse the loaded set; the map only refetches when the view leaves the loaded area or the zoom changes (debounced, with in-flight requests aborted). EXIF pins are bounding-box filtered and capped in PostgreSQL (indexed via `ix_media_metadata_lat_lon`); the client shows a "zoom in" hint when the cap is hit. Calling `/api/map/pins` with no bounding box still returns every pin.
 
-The map background is fully configurable at runtime (Settings, stored as `AppSetting`s), so an administrator can point it at a self-hosted tile server or disable the screen without a redeploy: `nimbus-file-manager.map.enabled` (default `true`), `nimbus-file-manager.map.tile-url` (default the OpenStreetMap tile template), `nimbus-file-manager.map.tile-attribution` and `nimbus-file-manager.map.max-zoom` (default `19`).
+The map background is fully configurable at runtime (Settings, stored as `AppSetting`s), so an administrator can point it at a self-hosted tile server or disable the screen without a redeploy: `nimbus-file-manager.map.enabled`, `nimbus-file-manager.map.tile-url` (seeded with the OpenStreetMap tile template), `nimbus-file-manager.map.tile-attribution` and `nimbus-file-manager.map.max-zoom`.
 
 Geographic data is provided by [geoBoundaries](https://www.geoboundaries.org/) (CGAZ) under the [Creative Commons Attribution 4.0 License](https://creativecommons.org/licenses/by/4.0/).
 
@@ -757,8 +761,9 @@ on the host. Once the app is running, use `/library/...` - not the host path - w
 watch folder (Settings screen) or any `sourcePath`/`targetPath` from the UI or API.
 
 `NIMBUS_FILE_MANAGER_ADMIN_PASSWORD` has no default in `docker-compose.yml` on purpose: compose refuses
-to start rather than silently booting with the well-known `admin`/`admin` bootstrap credentials
-(see "Security" below).
+to start until one is set, because the administrator of a container has to be known in advance
+rather than read back from the startup log or the workspace volume (see the first-login notes
+above).
 
 App data (Postgres data, and the app's own workspace folder - database migration lock files,
 logs, exports, temp, backup) is kept in named volumes, so it survives `compose down` (but not
@@ -795,7 +800,7 @@ Without any provider configured, registration still works end-to-end for local t
 
 **Security note:** that log line includes the raw confirmation token, which grants access to enable the account. This is fine for a local/dev log file, but if you run without an email provider on an installation whose logs are exposed (shared hosting, centralized log aggregation, etc.), anyone who can read the log can confirm arbitrary registrations. Configure an email provider before exposing the application, or otherwise keep log access restricted to trusted operators.
 
-Additional providers (SendGrid, Amazon SES, Mailgun, Postmark, ...) can be added later by implementing `EmailProvider` in `br.com.jorgemelo.nimbusfilemanager.notification`, each with its own property namespace and, if needed, its own `JavaMailSender` (or HTTP client, for API-based providers) - `EmailService` automatically sends through the first configured provider it finds (priority controlled by `@Order`), so no other code needs to change.
+Gmail is the only provider shipped. Others (SendGrid, Amazon SES, Mailgun, Postmark, ...) plug in by implementing `EmailProvider` (`br.com.jorgemelo.nimbusfilemanager.notification.application`) in `notification.infrastructure`, beside `GmailEmailProvider`, each with its own property namespace and, if needed, its own `JavaMailSender` (or HTTP client, for API-based providers) - `EmailService` automatically sends through the first configured provider it finds (priority controlled by `@Order`), so no other code needs to change.
 
 ## Web Interface
 
@@ -859,7 +864,7 @@ opens. Set `nimbus-file-manager.inventory.usn.elevate-on-start=false` to stop as
 is read before Spring starts, so it is a system property or environment variable, not a setting
 on a screen.
 
-The settings screen has two tabs. The system tab (admin-only) persists runtime parameters in PostgreSQL; the preferences tab (any authenticated user) stores personal defaults - the file-explorer view and page size, and the organization layout, checkboxes and page size - reusing the same `UserPagePreferenceService` the file explorer already relies on to remember your last-used folder, view and sort.
+The settings screen has two tabs. The system tab (admin-only) persists runtime parameters in PostgreSQL and holds the maintenance panels (diagnostics, catalog backup, external tools, embedded database, updates, offline location, metadata rebuild); the preferences tab (any authenticated user) stores personal defaults - the file-explorer view and page size, and the organization layout, checkboxes and page size - reusing the same `UserPagePreferenceService` the file explorer already relies on to remember your last-used folder, view and sort.
 
 Each system parameter stores:
 
@@ -905,7 +910,7 @@ This model significantly reduces the application's complexity, eliminates unnece
 - The web UI (`/app/**`) and the REST API (`/api/**`) require a logged-in session. Login supports optional TOTP 2FA and optional Google OAuth2. Idle sessions are logged out automatically after the configured timeout. Only the login/registration pages, static assets, the OpenAPI docs and `/actuator/health` are public.
 - Roles form a hierarchy: `ROLE_ADMIN` inherits `ROLE_USER` (a `RoleHierarchy` bean), so operational rules are written as `hasRole("USER")` and administrators satisfy them automatically.
 - **Features open to any logged-in user (`USER`):** the dashboard, timeline, map, execution history, the shared media/map/timeline read APIs (which also feed the timeline/map lightbox), and the user's own account and preferences (including the shared folder picker).
-- **Administrative features require `ADMIN`:** the file explorer, organization (preview, export, execute, undo), duplicate resolution, quarantine (view, restore, purge) and statistics screens, together with their data/export APIs (`/api/organization/**`, `/api/duplicates/**`, `/api/statistics/**`, `/api/catalog/**`); user/role management (`/app/users/**`), access auditing (`/app/accesses/**`), global system configuration and maintenance (`/app/settings/**`, except the personal `preferences` tab and the shared folder picker), global technical reprocessing (`POST /api/metadata/rebuild` and the `/app/duplicates/phash/**` fingerprint rebuild) and the non-public actuator endpoints.
+- **Administrative features require `ADMIN`:** the file explorer, organization (preview, export, execute, undo), duplicate resolution, quarantine (view, restore, purge), conversion and statistics screens, together with their data/export APIs (`/api/organization/**`, `/api/duplicates/**`, `/api/statistics/**`, `/api/catalog/**`, `/api/files/**`, `/api/diagnostics/**`); user/role management (`/app/users/**`), access auditing (`/app/accesses/**`), global system configuration and maintenance (`/app/settings/**`, except the personal `preferences` tab and the shared folder picker), global technical reprocessing (`POST /api/metadata/rebuild` and the `/app/duplicates/phash/**` fingerprint rebuild) and the non-public actuator endpoints.
 - `/actuator/health` is public; other actuator endpoints require `ADMIN`.
 - CSRF protection stays at Spring Security's default: enabled for every state-changing request, including `/api/**` mutations (which ride the same session). The only public actuator endpoints are read-only GETs, which CSRF never guards.
 
@@ -921,6 +926,7 @@ started from a build or from an installed copy:
   exports/
   temp/
   backup/
+  geodata/
   tools/
 ```
 
@@ -930,9 +936,9 @@ started from a build or from an installed copy:
 because a rolling file is not safe to share between two JVMs; see
 [ADR 0009](docs/adr/0009-um-arquivo-de-log-por-processo.md).
 
-One location on purpose: while a build wrote beside the project instead, the layout that ships was
-exercised only by the packaged copy, and its bugs were found by running it rather than by any test.
-It is also the folder that is guaranteed writable - an installation may not be.
+One location on purpose: a build that wrote beside the project would leave the layout that ships
+exercised only by the packaged copy, with its bugs found by running it rather than by any test. It
+is also the folder that is guaranteed writable - an installation may not be.
 
 An external database is a separate PostgreSQL instance and is not stored under `workspace/`; the
 embedded one is, under `database/`. See the connection environment variables in the Running section.
@@ -957,9 +963,9 @@ folder monitored by inventory. The validator resolves existing ancestors and sym
 checking containment. It also rejects source and target being the same path and target paths inside
 the source path.
 
-Organization execution and undo are restricted to administrators in both the REST API and web UI.
-The REST operations require an authenticated admin session and a valid CSRF token; preview remains
-available under the general API policy, but it is subject to the same path confinement.
+Organization preview, export, execution and undo are restricted to administrators in both the REST
+API (`/api/organization/**`) and the web UI. The REST operations require an authenticated admin
+session, and the `POST`s a valid CSRF token; all of them are subject to the same path confinement.
 
 ## API Flow
 
@@ -977,11 +983,11 @@ REST API picks up from there:
 Important behavior:
 
 - `/api/organization/preview` queues the building of a plan and answers `202` with the execution; it moves no files.
-- The plan is published by a worker, read back from `/api/organization/preview/{executionId}` one page at a time, and expires on its own short schedule (12 h by default, `nimbus-file-manager.organization.plan.ttl-hours`).
+- The plan is published by a worker, read back from `/api/organization/preview/{executionId}` one page at a time, and expires on its own short schedule (`nimbus-file-manager.organization.plan.ttl-hours`).
 - `/api/organization/execute` recalculates the plan internally; there is no `previewId`. A published plan reports `catalogChanged` when the library moved since it was built, so the difference is stated rather than discovered afterwards.
-- `/api/organization/execute` moves files physically.
-- `/api/organization/execute/{executionId}/undo` moves files back using stored movement records.
-- There is no `dryRun` flag for organization execution.
+- `/api/organization/execute` queues a run that moves files physically and answers `202` with the execution to follow.
+- `/api/organization/execute/{executionId}/undo` queues a run that moves files back using stored movement records, also answering `202`.
+- `/api/organization/execute` always moves files: the simulation is the preview.
 - There is no COPY mode; the current behavior is MOVE.
 
 ## Endpoints
@@ -992,8 +998,8 @@ POST   /api/metadata/rebuild                            202, queues the rebuild
 POST   /api/organization/preview                        202, queues the plan
 GET    /api/organization/preview/{executionId}          the published plan, paginated
 GET    /api/organization/preview/{executionId}/export   the published plan as a ZIP
-POST   /api/organization/execute
-POST   /api/organization/execute/{executionId}/undo
+POST   /api/organization/execute                        202, queues the run
+POST   /api/organization/execute/{executionId}/undo     202, queues the reversal
 
 GET    /api/media
 GET    /api/media/{publicId}
@@ -1010,8 +1016,12 @@ GET    /api/duplicates/summary
 GET    /api/duplicates/candidates
 GET    /api/duplicates/similar-photos          200 published · 202 queued
 GET    /api/duplicates/similar-photos/failures
+GET    /api/duplicates/similar-photos/backlog
+GET    /api/duplicates/similar-photos/freshness
 GET    /api/duplicates/similar-videos          200 published · 202 queued
 GET    /api/duplicates/similar-videos/failures
+GET    /api/duplicates/similar-videos/backlog
+GET    /api/duplicates/similar-videos/freshness
 
 GET    /api/timeline/index
 GET    /api/timeline/items
@@ -1032,6 +1042,7 @@ GET    /api/catalog/export
 GET    /api/diagnostics/export
 
 GET    /api/execution-activity
+GET    /api/worker
 
 GET    /api/executions
 GET    /api/executions/{id}
@@ -1041,8 +1052,8 @@ GET    /api/executions/{id}/errors/summary
 GET    /api/executions/{id}/movements
 ```
 
-There is no `POST /api/inventory` and no `POST /api/organization/reconcile` endpoint in the current
-API - `OrganizationReconcileService` isn't wired to a controller, because it already runs
+There is no `POST /api/inventory` and no `POST /api/organization/reconcile` endpoint -
+`OrganizationReconcileService` isn't wired to a controller, because reconciliation runs
 automatically in the background (see the Web Interface section above); a manual REST trigger isn't
 needed for the normal flow.
 
@@ -1054,8 +1065,9 @@ The `layout` field accepted by organization preview/execute/preview-export:
 - `YEAR_MONTH_DAY` - year-month / day only, eg. `2026-07/10` (no subcategory/file-type split).
 - `YEAR_MONTH_SUBCATEGORY_FILE_TYPE` - year-month / subcategory / file type, eg. `2026-07/Fotos/IMAGE` (no per-day folder).
 - `SUBCATEGORY_YEAR_MONTH_DAY` - subcategory / year-month / day, eg. `Fotos/2026-07/10` (groups by category first).
+- `FLAT` - no subfolders: every file goes directly into the target folder, for reorganizing a folder whose dates are unreliable.
 
-The web UI's Organization screen lists the same label, description and example for each option, both sourced from `OrganizationLayout` on the backend so the page and the API can't drift apart.
+The web UI's Organization screen lists a label, description and example for each option, all supplied by the backend (`OrganizationLayout` and its message-bundle entries) so the page and the API can't drift apart.
 
 ## Organization Preview
 
@@ -1135,6 +1147,11 @@ curl "http://localhost:8088/api/organization/preview/{executionId}/export" \
 
 ## Organization Execute
 
+The call validates the folders, queues the run and answers `202 Accepted` with the queued execution
+(`executionId`, `status`, `executionType`, counters, `message`, ...). A worker recalculates the plan,
+checks it for conflicts and moves the files; poll `GET /api/executions/{executionId}` for progress and
+the final counts.
+
 Request with conflict rejection:
 
 ```bash
@@ -1155,22 +1172,11 @@ curl -X POST "http://localhost:8088/api/organization/execute" \
   }'
 ```
 
-If the recalculated plan has conflicts and `allowConflicts` is `false`, the execution is rejected without moving files:
-
-```json
-{
-  "executionId": 2,
-  "status": "REJECTED",
-  "plannedMoves": 8,
-  "moved": 0,
-  "skipped": 8,
-  "errors": 0,
-  "rejected": true,
-  "message": "Organization rejected because the plan contains 4 conflict(s). Run preview and fix conflicts, or execute with allowConflicts=true."
-}
-```
-
-A conflict rejection is a distinct `REJECTED` status (not a failure): no files are moved and no error is recorded. A real failure mid-run reports `ERROR` with `errors >= 1`.
+If the recalculated plan has conflicts and `allowConflicts` is `false`, the execution ends as
+`REJECTED` without moving files, and its `message` gives the number of conflicts. A conflict
+rejection is a distinct status (not a failure): no files are moved and no error is recorded. A run
+that finishes ends as `FINISHED`, or `FINISHED_WITH_ERRORS` when some files could not be moved; a
+failure of the run itself ends as `ERROR`.
 
 Request allowing conflicted items to be skipped:
 
@@ -1188,27 +1194,26 @@ Request allowing conflicted items to be skipped:
 }
 ```
 
-Typical response:
+Typical execution once it has finished (abridged):
 
 ```json
 {
-  "executionId": 3,
+  "executionId": "0193f1a2-7c4d-7000-8000-000000000003",
+  "executionType": "ORGANIZATION",
   "status": "FINISHED",
-  "plannedMoves": 8,
-  "moved": 4,
-  "skipped": 4,
+  "filesMoved": 4,
   "errors": 0,
-  "rejected": false,
-  "message": "Organization finished. moved=4, skipped=4, errors=0."
+  "message": "Organization completed. moved=4, skipped=4, errors=0."
 }
 ```
 
 ## Organization Undo
 
-Undo uses movement records from a previous organization execution.
+Undo uses movement records from a previous organization execution. Like execute, it answers `202`
+with the queued execution to follow.
 
 ```bash
-curl -X POST "http://localhost:8088/api/organization/execute/3/undo" \
+curl -X POST "http://localhost:8088/api/organization/execute/{executionId}/undo" \
   -H "Cookie: JSESSIONID=<admin-session-id>" \
   -H "X-CSRF-TOKEN: <csrf-token>"
 ```
@@ -1236,45 +1241,42 @@ curl -X POST "http://localhost:8088/api/metadata/rebuild" \
   -d '{
     "sourcePath": "C:/nimbus-file-manager/workspace/temp",
     "refresh": ["DATE", "MIME", "GPS", "DIMENSIONS", "CAMERA", "SUBCATEGORY"],
-    "captureDateNull": false,
-    "dateSource": null,
-    "limit": 10000,
     "dryRun": false
   }'
 ```
 
-If `refresh` is empty or omitted, only `DATE` is rebuilt by default. The REST call is synchronous and answers when the pass ends, so it fits scripts and small folders; for a library-wide pass use the **metadata rebuild panel on the settings screen**, which runs it in the background and reports progress, percentage and estimated time. Either way the file has to be reachable on disk - the rebuild re-reads it instead of recomputing from the stored name - and `limit` caps how many files one pass touches (default 10,000, ceiling 250,000). A folder with more files than the ceiling takes more than one run: the panel states the ceiling on screen and offers **Continue where it stopped**, which skips whatever the previous run already rebuilt (by `last_analysis`) instead of starting over, or **Force all** to redo everything.
+If `refresh` is empty or omitted, only `DATE` is rebuilt by default; `ALL` rebuilds every field. `dryRun` asks what the pass would change instead of changing it, and `notAnalysedSince` (an instant) skips files already rebuilt after it. The call is administrators-only, queues the rebuild and answers `202 Accepted` with a `Location` header pointing at the execution to follow (`/api/executions/{id}`), the same way the **metadata rebuild panel on the settings screen** runs it in the background with progress, percentage and estimated time. A request for a folder that is already waiting joins that queued run instead of adding a second one. Either way the file has to be reachable on disk - the rebuild re-reads it instead of recomputing from the stored name - and one run covers the whole folder up to the per-run ceiling `MetadataRebuildRequest.MAX_LIMIT`. A folder with more files than the ceiling takes more than one run: the panel states the ceiling on screen and offers **Continue where it stopped**, which skips whatever the previous run already rebuilt (by `last_analysis`) instead of starting over, or **Force all** to redo everything.
 
 ## Duplicates
 
 Three tabs: byte-identical duplicates (SHA-256), visually **similar photos** (256-bit DCT pHash confirmed by SSIM) and visually **similar videos**. Video similarity samples several frames at deterministic relative positions, hashes each with the same pHash as photos, and matches videos frame-for-frame with a trimmed-mean aggregation plus a concordant-frame quorum - robust to re-encoding, bitrate, resolution, small duration differences and compression. Both similarity kinds are derived off-inventory by a shared fingerprint backlog, itself a queued execution the worker drains, and new algorithms plug in via the `VideoSimilarityAlgorithm` contract without touching the orchestrator.
 
-Each sampled frame is reached by **seeking straight to it** (`FFMPEG_LANCZOS_PHASH_256_FRAMES_V2`). The
-previous family decoded the file sequentially and selected the frames on the way past, which meant
-reading most of a video to keep five frames from it. Seeking reproduced the sequential frame in 265 of
-267 measured frames and differed in two, so it is a separate algorithm identifier rather than a faster
-version of the same one: fingerprints of the two families are never compared, and a library holding the
-older ones simply counts as pending again until it is rebuilt. Nothing is deleted or converted.
+Each sampled frame is reached by **seeking straight to it** (`FFMPEG_LANCZOS_PHASH_256_FRAMES_V2`)
+rather than by decoding the file sequentially, so keeping a handful of frames does not mean reading
+most of the video. Where timestamps are irregular a seek can land on a different frame than a
+sequential pass would cross, so the algorithm identifier says which method produced a fingerprint:
+fingerprints with different identifiers are never compared, and a video fingerprinted under an older
+identifier counts as pending until the backlog redoes it. Nothing is deleted or converted.
 
 Photos are read **at a quarter of their size** (`FFMPEG_LANCZOS_PHASH_256_V2`): a JPEG decoder can
 hand over a reduced image directly, which skips most of the work of a full decode that the 32×32
-sample then threw away. On 400 photos of a real library it doubled the photos hashed per second, and
-moved the hash by a median of 4 bits out of 256 - small, but not the same hash, so it is a new
-identifier like the video one. Formats whose decoder cannot reduce (PNG, WebP, GIF, BMP, TIFF) decode
-as before. After an upgrade every photo counts as pending once, until the backlog has redone it
+sample would throw away. Measured on 400 photos of a real library, it hashes twice as many photos per
+second and moves the hash by a median of 4 bits out of 256 - small, but not the same hash, so it is
+an identifier of its own like the video one. Formats whose decoder cannot reduce (PNG, WebP, GIF,
+BMP, TIFF) decode at full size. A photo fingerprinted under an older identifier counts as pending
+until the backlog has redone it
 ([ADR 0012](docs/adr/0012-capacidade-de-processamento-pela-maquina.md)).
 
 Photo and video fingerprinting **do not run at the same time**. Measured on a real library, a photo
-batch degrades 14,8× when a video batch runs beside it while the video batch barely notices - the two
-compete for the same decoder and the same disk, and sharing them made both slow. The queue now admits
-one kind at a time, photos first, and the effect on a first full pass was a photo backlog that went
-from a projected ~30 h to ~6 h. There is no preemption: whichever is running finishes its batch. While
+batch degrades 14.8× when a video batch runs beside it while the video batch barely notices - the two
+compete for the same decoder and the same disk. The queue admits one kind at a time, photos first.
+There is no preemption: whichever is running finishes its batch. While
 one kind waits, its tab says which other fingerprint is running and how far along it is, so a progress
 bar that is standing still is not mistaken for one that is stuck.
 
 The grouping itself is **durable**: a worker runs it as a queued execution and publishes the result, which the screen and the API then read instead of recomputing. A published analysis records which files it examined, so it can say that the library has moved since - and it stays on screen, still usable, while a new one is being computed and after a failed recomputation. A half-built result is never visible. When no analysis has been published for the current parameters, the similarity endpoints answer `202 Accepted` with the execution to follow rather than grouping the library inside the request.
 
-A published analysis also **keeps itself up to date**. Photos and videos that arrive are incorporated into it as an arrival, without recomparing the library; and when an operation changes only *who* takes part - excluding a file or a folder and lifting either, sending files to quarantine from the Duplicados or the Arquivos screen, restoring them, deleting permanently, converting a video and quarantining the original, organizing or undoing an organization across an excluded folder, a reconciliation marking files missing, an inventory finding files it had given up on, or switching library - the result is regrouped from the comparisons already stored instead of recomputed. One request per operation, whatever its size, and none at all for an operation that changed nothing. A full reanalysis stays what it always was: something the user asks for.
+A published analysis also **keeps itself up to date**. Photos and videos that arrive are incorporated into it as an arrival, without recomparing the library; and when an operation changes only *who* takes part - excluding a file or a folder and lifting either, sending files to quarantine from the Duplicates or the Files screen, restoring them, deleting permanently, converting a video and quarantining the original, organizing or undoing an organization across an excluded folder, a reconciliation marking files missing, an inventory finding files it had given up on, or switching library - the result is regrouped from the comparisons already stored instead of recomputed. One request per operation, whatever its size, and none at all for an operation that changed nothing. A full reanalysis only ever happens when the user asks for it.
 
 ```bash
 curl "http://localhost:8088/api/duplicates/summary"
@@ -1311,12 +1313,12 @@ every encoder knob behind them.
 
 | Choice | Options |
 | --- | --- |
-| Quality | **High quality** or **Balanced** *(recommended)* - CRF and preset are internal and never shown |
+| Quality | **High quality** or **Balanced**, plus **Fast - high quality** and **Fast - balanced** on a machine whose graphics card can really encode H.265 - CRF, preset and encoder are internal and never shown; the recommended one is *Fast - balanced* where the hardware encoder works and *Balanced* otherwise |
 | Audio | **Keep the original**, **Always convert to AAC**, or **Convert to AAC only when needed** *(recommended)* |
 | After the conversion | **Keep the original file** or **Move the original to quarantine** |
 | Converted file name | free text plus where it goes - **at the end** *(default, `_H265`)* or **at the start**; blank keeps the source name |
 
-The three options are stored per user the moment they change, so reopening the screen
+The options are stored per user the moment they change, so reopening the screen
 offers what was last used instead of silently resetting - which matters because one of
 them decides whether the original file stays. The file selection is kept in the
 browser and survives pagination and reloads, so a batch can be assembled across pages;
@@ -1360,9 +1362,13 @@ If any step fails, the original stays exactly where it is and the file is counte
 an error, never as a conversion. The original is never touched before the replacement
 is in place.
 
-The reference command line, as built by `VideoConversionCommandBuilder` (the single
-place encoder arguments are assembled, so a future NVENC/Quick Sync/AMF/AV1 encoder is
-a change to that one class):
+The "Fast" profiles hand the encode to the GPU (NVENC, Quick Sync or AMF). Which one a
+machine can use is decided by `HardwareEncoderProbe`, which runs a real encode of a few
+generated frames rather than trusting the encoders ffmpeg lists, and the profiles are
+offered only when it succeeds. Each encoder's quality arguments live in `VideoEncoder`.
+
+The reference command line for the software encoder, as built by
+`VideoConversionCommandBuilder` (the single place encoder arguments are assembled):
 
 ```bash
 ffmpeg -y -hide_banner -loglevel error -nostats -progress pipe:1 \
@@ -1377,24 +1383,31 @@ ffmpeg -y -hide_banner -loglevel error -nostats -progress pipe:1 \
 `-tag:v hvc1` is what makes Apple and Windows players accept the file at all, and
 `-movflags use_metadata_tags` keeps the non-standard MP4 tags that `-map_metadata`
 alone drops. `-c:a aac -b:a 192k` replaces `-c:a copy` when AAC was chosen or when the
-automatic fallback kicks in, and `-c:v copy` replaces the whole `libx265` block when
+automatic fallback kicks in, a hardware encoder's own arguments replace `libx265 -crf
+-preset` under a "Fast" profile, and `-c:v copy` replaces the whole encoder block when
 the source is already H.265 and only the container has to change.
 
 ### Retries that give up only what MP4 cannot hold
 
-At most three attempts are made per file, each dropping one demand the container
-refused:
+The conversion is first attempted exactly as asked for. When it fails, each retry
+gives up one demand the container or the hardware refused, in this order, and only
+when the error points at it:
 
-1. The conversion exactly as asked for.
-2. **AAC audio** - with the recommended audio option the original audio is copied as
+1. **AAC audio** - with the recommended audio option the original audio is copied as
    is; if FFmpeg refuses it ("Could not find tag for codec ...", a failed header
    write), the file is converted again with AAC audio.
-3. **No subtitles** - MP4 only defines `mov_text`, so a text track (SubRip, ASS)
+2. **No data tracks** - action cameras carry telemetry and timecode tracks MP4 has no
+   tag for; the file is converted again without them.
+3. **Software encoder** - a GPU encoder can accept a session and still refuse a
+   particular file (pixel format, resolution); under a "Fast" profile the file is
+   converted again with `libx265` at the equivalent quality.
+4. **No subtitles** - MP4 only defines `mov_text`, so a text track (SubRip, ASS)
    survives the move but an image-based one (PGS, VobSub) cannot. When the error
    blames the subtitle track, the file is converted again without it.
 
-Both are recorded per file in the conversion report, so a track that had to be
-re-encoded or left behind is never lost silently. Failures FFmpeg reports for any
+The audio fallback and any dropped subtitle or data track are recorded per file in the
+conversion report, so a track that had to be re-encoded or left behind is never lost
+silently. Failures FFmpeg reports for any
 other reason are **not** retried: another attempt cannot fix them and would only cost
 the user a second full encode.
 
@@ -1406,8 +1419,8 @@ files done and how far into the current encode FFmpeg is - so a single long vide
 never looks frozen; leaving the screen does not stop the batch.
 
 Only one conversion runs at a time, and the transcode has its own concurrency limit in
-the external-tool gate (`nimbus-file-manager.processing.ffmpeg-transcode-limit`,
-default `1`): an H.265 encode already saturates every core, so a second one finishes
+the external-tool gate (`nimbus-file-manager.processing.ffmpeg-transcode-limit`): an
+H.265 encode already saturates every core, so a second one finishes
 neither sooner and only makes the rest of the application crawl. While a batch is
 running the screen locks the selection and the options - the batch already owns the
 files it was given, and a half-changed screen would only look like it accepted the
@@ -1441,6 +1454,12 @@ year
 month
 minSizeBytes
 maxSizeBytes
+manufacturer
+model
+minDurationSeconds
+maxDurationSeconds
+minLongestSide
+geo                  ANY, WITH_LOCATION or WITHOUT_LOCATION
 page
 size
 sort
@@ -1478,8 +1497,8 @@ curl "http://localhost:8088/api/statistics/errors/files/details"
 
 ## Catalog backup
 
-The backup tab of the settings screen creates a backup, restores one, deletes one, and cancels a
-run in progress. Files land in `<workspace>/backup` as `nimbus-catalog-<timestamp>.zip`.
+The catalog-backup panel on the system tab of the settings screen creates a backup, restores one,
+deletes one, and cancels a run in progress. Files land in `<workspace>/backup` as `nimbus-catalog-<timestamp>.zip`.
 
 What it protects is not the media - those are on disk, and a filesystem backup already covers them.
 It is the catalog: extracted metadata, perceptual hashes that cost hours of ffmpeg, resolved
@@ -1528,12 +1547,12 @@ recorded may reset them and let the next update rebuild - at the cost of one imp
 perceptual hashes and the resolved locations are the opposite: nothing outside this installation can
 produce them again, and they are always carried across.
 
-Twice the catalog itself was not carried, both times on the persistence-model refactor this
-version is part of: `V30` split the catalog into a file, its location and the facts about it, and
-`V59` turned those facts into a journal that every change of place, lifecycle and content goes
-through ([ADR 0011](docs/adr/0011-journal-do-catalogo.md)). Each has to begin from a database
-where every file was catalogued by the rules it enforces, so neither tries to rewrite an old
-catalog into the new shape. `V59` **refuses to start on a populated catalog** rather than emptying
+Two migrations of the persistence-model refactor do not carry the catalog itself: `V30` splits
+the catalog into a file, its location and the facts about it, and `V59` turns those facts into a
+journal that every change of place, lifecycle and content goes through
+([ADR 0011](docs/adr/0011-journal-do-catalogo.md)). Each has to begin from a database where every
+file was catalogued by the rules it enforces, so neither tries to rewrite an old catalog into the
+new shape. `V59` **refuses to start on a populated catalog** rather than emptying
 it: recreate the database (see [Recreate a clean local environment](#recreate-a-clean-local-environment))
 and let the next inventory catalogue the library again. Fingerprints, metadata and resolved
 locations are computed again with it.
@@ -1556,7 +1575,8 @@ not used: photo EXIF is read in-process by metadata-extractor.
 On **Windows**, nothing has to be fetched by hand. Every start that finds this installation
 without its own copy downloads one in the background, and the external-tools section of the
 settings screen has an install/update button for forcing it - including over an existing build,
-which the automatic run never touches. Either way the official FFmpeg package is downloaded, the
+which the automatic run never touches. Either way the FFmpeg package named by
+`nimbus-file-manager.tools.download-url` (a GPL *shared* Windows build) is downloaded, the
 executables and their DLLs are kept under `<workspace>/tools/ffmpeg/bin` and the rest is dropped.
 The package is GPL-licensed and is downloaded by the machine that runs the application - it is
 never shipped inside this project - and its `LICENSE.txt` is stored next to the binaries as
@@ -1576,10 +1596,9 @@ and may be old enough to lack the codecs this application asks for, so it is wha
 features working until the download succeeds, never the preferred answer - and a start that found
 only `PATH` tries the download again.
 
-There is no setting naming where the binaries live, and that is the point: the value used to be
-stored in the catalog, so it travelled inside a backup and landed describing another machine. A
-restored installation spent seventeen hours failing every ffprobe call against a folder that
-existed only on the installation the backup came from.
+There is no setting naming where the binaries live, and that is the point: a path stored in the
+catalog would travel inside a backup and, once restored, describe a folder that exists only on the
+machine the backup came from - failing every ffprobe call on the one it was restored to.
 
 Every external tool lives in `<workspace>/tools/<tool>/bin`, in every mode: a build and an
 installation resolve it identically. A downloaded binary is the user's data rather than part of the
@@ -1679,17 +1698,17 @@ one is installed?" without opening anything - and opens the application, the log
 workspace, and ends the run. A double click on the icon opens the application too, which is the
 gesture Windows treats as an icon's default action. Ending from
 the menu matters more than it looks: the embedded PostgreSQL is stopped by the application's own
-shutdown, so leaving through the task manager left a server behind, and until now the only way to
-close properly was Ctrl+C in a console somebody had to keep open. Everything the menu opens is
+shutdown, so leaving through the task manager leaves a server behind, and with no console there is
+no Ctrl+C - the menu is the graceful way out. Everything the menu opens is
 handed to `explorer.exe` rather than to `java.awt.Desktop` - this process may be running elevated
 to read the USN journal, and a browser started from it would inherit that.
 
 Where there is no tray - a container, a Linux server, a session without one - every call is a
-no-op and the application runs exactly as it did before.
+no-op and the application runs the same without it.
 
 ### The embedded database
 
-Every run manages its own PostgreSQL: the cluster lives in
+Every run on Windows manages its own PostgreSQL: the cluster lives in
 `<workspace>/database/cluster`, is created on first start with a generated password, and
 listens on 127.0.0.1 only. The port it bound and that password are kept in
 `<workspace>/database/cluster.properties`, so a restart reuses what worked.
@@ -1702,6 +1721,10 @@ Whether a run manages its own server is decided in one place -
 | 1 | `nimbus-file-manager.database.embedded` | wins in both directions; anything that is not `true` counts as off |
 | 2 | `NIMBUS_FILE_MANAGER_DB_HOST` or `SPRING_DATASOURCE_URL` | a database configured by hand keeps its data; the cluster stays down |
 | 3 | - | on: nobody who runs this application installed a server first |
+
+The cluster exists only on Windows: the server binaries the application downloads are Windows
+builds, so on Linux and macOS no signal turns it on, and the run uses the configured connection
+(see [Pointing it at a PostgreSQL of your own](#pointing-it-at-a-postgresql-of-your-own)).
 
 Running from the IDE takes the same path as the installed copy, and on purpose: it is the
 only way the packaged behaviour gets exercised before it is packaged, and it is what lets a
@@ -1757,7 +1780,7 @@ Most recent clean local build (PostgreSQL, on Linux):
 
 ```text
 Tests:       4635 run, 0 failures, 0 errors, 17 skipped
-JaCoCo:      98.56% instruction, 93.17% branch, 97.92% line, 99.11% method, 99.84% class
+JaCoCo:      98.56% instruction, 93.14% branch, 97.92% line, 99.11% method, 99.84% class
 ```
 
 **These numbers assume a complete test environment.** They are comparable only when every
@@ -1767,7 +1790,7 @@ FFmpeg/FFprobe, the boundary dataset - does not make the measurement vary, it ma
 invalid: restore the prerequisite and measure again rather than compare. OS-specific skips
 are expected and invalidate nothing, because the other supported CI platform runs them. The
 run above is a complete Linux environment - the VM `scripts/test-in-vm.ps1` drives when no
-container engine runs on Windows itself. Its 17 skips are all Windows-only tests, and the one
+container engine runs on Windows itself. Its skips are all Windows-only tests, and the one
 class it leaves uncovered, `UsnUnavailableException`, is reached only through the Windows USN
 journal; a Windows run skips fewer and covers it. The floor below was measured on Windows, so
 compare like with like. See *A medição só vale com o ambiente completo* in `AGENTS.md`.
@@ -1785,329 +1808,41 @@ Floor:  98.61% instruction, 92.78% branch, 98.11% line, 98.99% method, 100.00% c
 Goal:   98.75% instruction, 93.00% branch, 98.25% line, 99.00% method, 100.00% class
 ```
 
-**Branch, method and class clear the floor; instruction and line are still under it, and the floor
-has not moved.** Instruction sits 0.06 below and line 0.16, against a drift this suite is known to have
-between runs of ~0.03 on both (*A medição varia entre execuções* in `AGENTS.md`; branch tolerates up to
-0.16). Both are therefore a real shortfall rather than noise - roughly 55 instructions and 28 lines.
+**Branch, method and class clear the floor; instruction and line are under it.** The gap is
+larger than the drift this suite has between runs (*A medição varia entre execuções* in
+`AGENTS.md`), so it is a real shortfall rather than noise, and the floor stays where it is
+while it is worked off. Lowering it is not a side effect of a task coming in short: the
+*Recalcular o piso* procedure in `AGENTS.md` requires first sweeping the whole project for
+coverage that is honestly reachable, then classifying line by line what remains. It is
+tracked as an open item in [`docs/backlog-operacional.md`](docs/backlog-operacional.md).
 
-**The ETA unification did not spend that gap, it closed a little of it.** The slice added a progress
-model, an estimator, a rate window and a formatter, and every one of them came in with tests of its
-own - so all three moving metrics finished marginally above where they started (98.54 / 92.86 / 97.94)
-rather than paying for the new code out of the existing margin.
+### What stays uncovered, and why
 
-**The floor stays where it is while that is worked off.** Lowering it is not a side effect of a slice
-coming in short - the *Recalcular o piso* procedure in `AGENTS.md` requires first sweeping the project
-for coverage that is honestly reachable, then classifying line by line what remains, and only then
-recording the residue. The sweep has been done and it found reachable code: the label switch a screen
-reads its progress from, a group assembler with no test of its own, a nullable date that would print
-1970 on screen. Those were covered rather than declared. What is left in that sweep is the kind the
-procedure exists for - `catch` blocks that need the operating system to refuse something, and guards
-on paths that only the root of a drive produces - and it is not enough on its own to close the gap.
+The residue the floor accepts is code no test that asserts real behaviour can reach:
 
-**Similarity analysis could not be asked about a large library.** Choosing the eligible files and then
-naming them back to the database spent one bind parameter per file, and the PostgreSQL wire protocol
-carries 65.535 of them: a library of 119.870 eligible photos asked for 119.872 and the driver refused
-to prepare the statement, so the feature simply stopped working above a size this product treats as
-ordinary. The query that threw was one of six on that path - two the screen uses to identify the
-analysis it is about to request, two the worker uses to run it, one that asks what each analysed file
-is worth, and one that reads a published group back - so fixing only the one that failed would have
-moved the failure from the click to the job, and then from the job to the screen. Three more sat
-outside the feature on the same footing: organizing a folder plans up to a hundred thousand files and
-asked for all their locations at once; reconciling a folder marks missing files from a sample whose
-limit has no upper clamp; and a selection on screen, "select all" included, is not bounded by the
-paging around it.
+- I/O failure paths that need the operating system to refuse something - a permission
+  denied, an unreadable volume, a handle that dies in the middle of a scan;
+- `catch (InterruptedException)` around HTTP calls, downloads and the shared executors,
+  which needs the thread interrupted mid-request;
+- the `catch` for SHA-256 being absent, which the platform guarantees it is not;
+- anti-instantiation guards of utility classes, which *Piso de cobertura* forbids covering
+  by reflection;
+- `continue`/`break` the compiler reaches only through a condition that cannot occur, and
+  `switch` arms present only for exhaustiveness (`ERROR`/`CANCELLED` where no production
+  path produces them);
+- a `FilterInputStream` single-byte override the JSON parser never calls;
+- the method that starts the worker process, which can only be exercised by starting a JVM
+  (the command line it builds is asserted without starting anything);
+- symbolic-link and POSIX-permission branches, covered by tests that self-skip where the
+  platform cannot run them.
 
-They now bind the ids as a single array parameter, matched with `= any(?)`: a constant number of
-parameters whatever the library's size. The rendering is the point rather than a detail - Hibernate's
-own array predicate binds one parameter too, but asks PostgreSQL to re-scan the array once per row,
-which on 120.000 files is a sequential scan taking 56 seconds against 145 ms for the index-only scan
-the array equality plans into. What was left alone is as deliberate: an `IN` list whose size is held
-by a fixed batch, a capped page, or an enum is still an `IN` list, because the ceiling this removed
-is a missing bound, not a syntax.
+`SpringApplicationShutdown` is out of the measurement under `@CoverageGenerated`, because its
+methods start the thread that ends the process, and in a test the process is the suite; what
+*decides* to end the run lives in `UpdateInstallService` and is asserted there. The tray's AWT
+glue is excluded by package, while the part that decides anything - the menu's words and the
+address it opens - lives in `TrayText` and is unit-tested.
 
-**A dataset update was asking for a second one while it ran.** The timer skips its daily rule when
-nothing is installed, so that a fresh machine acquires the dataset without waiting for the hour - and
-"nothing is installed" is answered by counting rows, which the import empties before it refills. For
-the two minutes an update takes, the check therefore read the acquisition in progress as an absent
-dataset and asked again every minute. Deduplication held that to a single extra run rather than one
-per tick, which is why it looked like a duplicate rather than a storm: a second pass that downloaded
-nothing new, deleted the whole table and rebuilt it, with the panel showing a finished update beside
-a running one. The timer now stands down while a GEO acquisition is anywhere between queued and
-finished - which is what the queue already knew, so no new state was invented - and asks again the
-moment one ends, so a run that failed is still retried on the next tick.
-
-**Two things the nine-stage rework broke, found by running it.** A dataset update whose files the
-server reported unchanged failed outright: the acquisition returns early on a 304, before the line
-that names the stage, so the stage reported its completion with no sentence and the write died on a
-null. The stage is named before the download now, whatever the download turns out to do, and a
-progress write with nothing new to say leaves the sentence the row already has instead of taking the
-update down. The settings panel had the mirror-image problem: it read the administrative level from
-the message's first argument, which is where the level used to travel, and after the level moved
-into the message code it was handed an empty key and drew what a missing key looks like -
-{@code ??_pt_BR??}. It reads the code now, and the stages that are not about one level name the
-dataset itself so the sentence does not trail off after the verb.
-
-**Queue order stopped depending on the machine's time zone.** The reservation ranks pending work by
-priority plus how long it has waited, capped at five points - and it measured that wait against the
-database's `now()`, rendered in the JDBC session's zone, while `created_at` holds local time in the
-zone the application is configured with. Wherever the two differ, every pending row was credited
-with the offset as waiting it had not done, and the cap turned that into an inversion: a row already
-at five gained nothing from the phantom hours while a young one pocketed all of them. Measured on a
-UTC machine against a Sao Paulo setting, a request created seconds earlier at priority two scored
-5.0000083 against 5.0 for one that had genuinely waited five hours. The age is now measured against
-the same `:now` the rest of the statement already binds - the application's clock, the one that wrote
-the column.
-
-**Nine test classes were reading a different clock than the code they test.** They compared values
-the application had written through its configured-zone clock against `LocalDateTime.now()`, which
-reads the JVM's zone. On the developer's machine the two coincide and everything passed; on any
-runner they do not, and a fresh lease looked hours expired while an expired one looked fresh - which
-is what twenty of the twenty-one failures on the Linux pipeline were. Four more were Windows-shaped
-path literals that only describe a path on Windows: normalised on Linux they become a relative
-segment under the working directory, so a folder repoint matched no row at all. Those fixtures now
-stand on a real temporary root.
-
-**The global progress bar stopped lying, in five kinds of execution at once.** A dataset update
-read "3 of 3, 100%" while a second bar underneath still moved - and the cause was not geography. The
-first bar is `filesFound / totalExpected`, computed once, and five producers were writing the total
-into the counter it divides: the bar was full from the first item on. The conversion did worse,
-alternating between the total and a real count, so it went backwards between one file and the next;
-the location rebuild did the opposite, writing a constant zero that never moved at all. Each is now
-the count of items actually concluded, and a contract test replays those readings through the real
-formula to hold it: nothing starts full, nothing goes backwards, a hundred per cent arrives only
-with the last item. The dataset update models its own pipeline as nine fixed stages - three
-acquisitions, three imports, territories, publication, finish - so a stage that costs no time still
-names itself and still counts, and the run reaches nine of nine only after the last functional work.
-Where nothing can be measured the second bar is taken away rather than parked at zero.
-
-**A folder that arrives is a change, and a change already asked for outlives a queue that refused
-it.** Two ways the watcher could lose a filesystem change outright, both closed here and both held
-by a test that fails without the fix. A folder moved into the library from outside arrives already
-full: its files were never created under a watched directory, so on the portable `WatchService`
-source not one of them raised an event, and nothing went looking for them afterwards - the
-reconcile retires what left, it never catalogues what arrived. The folder's own arrival is the
-notice now, which is what the Windows sources already reported and why they screen nothing. And the
-pending a change raises is no longer cleared before the work is on the queue: an enqueue that failed
-used to leave the flag down and the file uncatalogued until something else happened to touch it. The
-same slice made the depth setting part of the identity the poll follows, which is prevention rather
-than repair - every writer of it already reconfigures, but the folder is written from the worker and
-the day the depth follows it, a poll comparing only the folder would notice nothing. Ten tests, one
-of them moving a full folder against the real `WatchService` and waiting for the event that used to
-never come.
-
-**That drift was measured directly this time rather than inferred.** Two clean runs of one unchanged
-tree, minutes apart, read 98.62/92.83/98.11/99.00 and 98.60/92.83/98.08/99.00: three hundredths of
-spread on instruction and on line, from nothing but which shared paths the parallel classes happened
-to exercise. Branch held still across both, and what moved it afterwards was the fencing tests
-themselves.
-
-**Nothing was lowered and nothing was written to move a number.** The first reading of this slice
-came in 0.02 under the instruction floor, and it was not drift: three paths the rebuild rework added
-had no test at all - dropping the debts of files that stopped being candidates, on each medium, and
-the video reader's rebuild branch. They were closed where they were opened, and the reading went
-back over the floor. Each of the three states a behaviour worth holding - which target a rebuild
-asks about, and which question it asks - rather than existing to move a percentage.
-
-**A rebuild of fingerprints no longer empties the library to start.** It used to delete every
-fingerprint of an algorithm, because "still to do" meant "has no row", so a run interrupted after
-that delete left the library without an entire algorithm until something recomputed it - and every
-consumer read the remains as the truth. What a rebuild writes down now is what it owes, and each
-file is replaced in a transaction of its own together with the conclusions drawn from the hash it
-replaces. An interruption leaves a library that is part old and part new; a later run picks the work
-up from the database alone, without knowing which execution began it.
-
-**The startup no longer inventories the library twice.** When the watcher adopts a folder it runs a
-USN journal replay of the window the application was down for and, in the same breath, starts a walk
-of the whole tree - and the changes the replay recovered were then queued as if they were news,
-costing a reconcile and a second full pass that between them catalogued nothing. The adoption now
-hands that backlog to the walk it is starting, which is the one thing that already covers it. The
-hand-over is undertaken where both facts are known and is withdrawn if it stops being true: a live
-notification during the walk, a journal that could not be replayed, a path that is no longer on disk
-for a walk to find, or an inventory that ended as anything other than finished all put the ordinary
-recovery back. Seventeen tests hold each of those apart, and the reading above is measured with them
-in.
-
-**The watcher's startup was taken apart in the same pass.** A journal cursor that only ever moved
-when the change source was built left every restart replaying a window as wide as the previous
-uptime, which regularly could not be replayed and ended in a reconcile and a re-inventory that
-found nothing; the cursor now advances to a watermark read before each full inventory and stored
-only once that inventory has finished. The folder is adopted once instead of twice, and the three
-reasons a source can ask for recovery are told apart rather than all reported as an overflow. The
-tests that prove it wait for conditions instead of sleeping: one `Thread.sleep` is left in the
-suite, in the benchmark, where elapsed time is the thing being measured.
-
-**A worker can now die at any point of its lease.** Recovery of abandoned executions used to run
-only when a process started, so a worker killed with minutes still on its lease left a row RUNNING
-that nothing would ever look at again - and a row that reads as running is what tells the rest of
-the product the system is busy. It runs on a timer now, the same rule the start of a worker runs,
-and within one renewal interval of a lease lapsing. Making it safe to run continuously was the
-larger half: every recovery write now carries the condition it was decided on, so a lease renewed
-between the reading and the write keeps its owner, and a completion or a cancellation that lands
-first is never overwritten. And ownership became something a write is checked against rather than
-something checked once at the start - a worker that lost its turn, even one that takes the same row
-again a moment later under the same name, cannot finish, fail, release or report progress on the
-run that replaced it. Method coverage crossed 99% for the first time; line sits exactly on its
-floor.
-
-**Branch reached its goal and a new one was set.** 92.67 measured against a goal of 92.50: the goal
-becomes the floor (drift-adjusted, at 92.51) and 93.00 takes its place, which is what the ratchet
-does when a target is met rather than leaving a goal nothing has to clear.
-
-Moving the
-writers to the worker added code whose remaining gaps are the residue the policy already accepts -
-private anti-instantiation constructors, which may not be covered by reflection, and failure paths
-that need the operating system to refuse something. That residue alone is larger than the shortfall:
-36 methods are uncovered and the shortfall is one. It closes and reopens by a
-few units as each slice removes a fully covered bean along with the workload that used it, which
-lowers a percentage without anything having gone untested. Lowering the floor needs
-the *Recalcular o piso* procedure, which is a deliberate decision rather than a side effect of a task,
-so it is tracked as an open item in [`docs/backlog-operacional.md`](docs/backlog-operacional.md)
-instead of being resolved by editing the numbers here.
-
-**Branch clears the floor and the floor was not raised with it.** Retiring the last in-memory
-liveness check and then closing the claim-to-attempt window left branch six hundredths above the
-floor - well within the width
-of the drift this suite is known to have between runs (*A medição varia entre execuções* in `AGENTS.md` records up
-to 0.16 on branch, from parallel test classes and self-skipping tests). Raising the floor to the top
-of that band would turn ordinary noise into a red build on the next task, which is the opposite of
-what a ratchet is for. It rises when a run clears it by more than the drift.
-
-**Videos went incremental, and method came in two hundredths short.** The slice that gave videos durable
-relations, coverage, REGROUP and ADD - and removed their candidate cap - added 3603 tests in total and
-cleared the floor on instruction, branch, line and class. Method measured 98.92 against a floor of 98.94:
-two hundredths, inside the drift this suite is documented to have on the non-branch metrics. The JaCoCo
-report was read per class before that was accepted as noise rather than regression, and the new classes
-carry no uncovered method - the one that was uncovered, `VideoSimilarityService.analysedThresholds()`,
-gained a test of the behaviour that reaches it. The floor is not lowered and the shortfall is recorded
-rather than rounded away.
-
-**The video relation builder cleared the floor without moving it.** Proving that the two video
-groupings agree added 29 tests and two production classes - the video producer of relations and the
-bookkeeping both producers now share - and every one of their lines is covered, so instruction and
-line each came in three hundredths above the floor. Three hundredths is exactly the drift this
-suite has on those two metrics, so the readings are recorded and the floor is left where it is, by
-the same rule branch was left by above. Branch, method and class did not move at all.
-
-Instruction, line and method were recalculated again when the application became a producer and a
-supervisor. Branch rose. What is left uncovered in the new code is the one method that starts the
-worker process: it can only be exercised by starting a JVM, which is the same reason the project
-already excludes `**/*ProcessRunner`. The command line it builds - the profile and flags that make
-the second process a worker - is asserted without starting anything, and every other class the change
-added is fully covered.
-
-Instruction and line were recalculated down by three hundredths when the role profiles arrived. The
-cause is what is measured, not what is covered: the composition tests start a context per role, and a
-role that leaves a bean out still loads the configuration class that decided to. Those classes joined
-the denominator without any of them being new code that went untested - every class added in the same
-change is covered, and the reduction reproduces exactly across clean runs rather than drifting.
-
-Method rose and line was recalculated downward by a tenth when the update domain arrived - the
-check, the download, the verification and the installer that ends the run. The order *Recalcular o
-piso* asks for was followed: the honest harvest came first, and it came from anywhere in the
-project rather than only from the new code. In the new domain it covered the release document in
-every shape a server can answer with, the installer being refused when its bytes disagree with the
-published hash, and both HTTP adapters against a real server on the loopback interface. In old
-code it covered three paths that had never been exercised: changing or resetting the password of
-an address that belongs to nobody - which has to be refused by the lookup rather than by the
-password check, or the answer would tell a registered address from an unregistered one - and
-restoring a file whose catalog record was purged between the listing and the click. That harvest
-carried instruction back to its floor and pushed method above it.
-
-What it could not reach is 13 lines and 42 instructions of residue: the `catch (InterruptedException)`
-of two HTTP calls, which needs the thread interrupted mid-request; the `catch` for SHA-256 being
-absent, which the platform guarantees it is not; the I/O failure paths of re-reading and deleting a
-file that was just written; and the anti-instantiation guard of a utility class, which *Piso de
-cobertura* forbids covering by reflection. `SpringApplicationShutdown` is out of the measurement
-under `@CoverageGenerated`, because its two methods start the thread that ends the process, and in
-a test the process is the suite - what *decides* to end the run stayed in `UpdateInstallService`
-and is asserted there, in both directions.
-
-Earlier, instruction, branch and line were recalculated downward by a hundredth each, and no code lost
-coverage to earn it: the tool paths leaving the catalog **deleted** a fully covered class
-(`ExternalToolPathRefresh`), a properties record, a seeding helper and the eleven tests that
-exercised them. Removing code that sat above the project average lowers the average, which is the
-denominator moving rather than a regression. It was verified class by class in the JaCoCo report
-before the floor was touched - every class the change touched is at zero missed instructions and
-zero missed branches, except two gaps that predate it: the `catch (InterruptedException)` of
-`FfmpegBuildSource`, which only a thread interrupted mid-download reaches. The one branch the
-change did add uncovered - a download URL that is null rather than blank - was covered instead of
-declared, since an address the configuration never declared has to be refused with a reason, and
-that is worth asserting on its own. Two consecutive clean runs of the same code returned the same
-reading, so this is not the between-run spread described below.
-
-Instruction and branch rose; line and method held. The tray arrived as 272 uncovered instructions
-of AWT glue - there is no `SystemTray` on the headless CI, so every call there is a no-op - and
-that glue is now excluded by package, the same treatment the process runners and the native FFM
-code already get. What is not excluded is the part that decides anything: the menu's words and the
-address it opens live in `TrayText`, which is unit-tested, including the two ways it refuses to
-guess - a key that is not in the bundle, and a bundle that is not on the classpath.
-
-That still left instruction a hundredth short, and the missing hundredth was real: seven
-instructions of a `catch` that only a broken classpath stream reaches. *Recalcular o piso* asks for
-the honest harvest first, so it was taken before touching the floor, in the quarantine listing that
-had the two branches worth asserting - a file whose name carries no extension is offered no preview
-rather than a lightbox with nothing in it, and a recorded original path with no folder above it is
-refused with a reason instead of restoring into nowhere.
-
-Branch and line keep the floor a few hundredths under the reading, set from the lower of two
-consecutive runs of the same code (98.06 and 98.08 for line): branch is the metric that moves most
-between runs, and pinning either floor to the higher reading would fail the next task for no reason
-- see *A medição varia entre execuções* below for where that spread comes from.
-
-Branch, method and class rose; instruction and line were recalculated downward, by 0.03 and 0.05,
-after the embedded-database and backup domains landed. The rule that allows this is *Recalcular o
-piso* in `AGENTS.md`, and it was applied in that order: coverage was first harvested wherever it
-could be earned honestly - the account lock refusing a blank username, a destination name that
-climbs out of the target folder, a boundary name already in real Unicode, a catalog record deleted
-between reconcile and pairing, an inventory that hands its folder lock back when the scan cannot
-start, a geographic import keeping the reason it failed, and the one statistics endpoint missing
-from the delegation sweep. That pass moved branch and method above the old floor and covered 16 of
-the missing lines; what it could not reach is what the floor was then set to.
-
-Of the 237 lines still uncovered, 141 are I/O `catch` blocks, 28 are the anti-instantiation guards
-of utility classes, and the remainder is largely unreachable by construction - a `continue` or
-`break` the compiler reaches only through a condition that cannot occur, a symlink branch that
-needs the operating system to refuse something. 29 of the 237 are in the two newest domains. None
-of it is coverable by a test that asserts real behaviour, and the alternative - instantiating
-private constructors by reflection - is what *Piso de cobertura* forbids by name.
-
-The goals above are the next step the ratchet asks for, set from the numbers actually
-measured rather than from a round figure: the previous branch goal had been lowered
-from 95% to 90% precisely because a target nobody can reach orients nobody, and 90%
-landed two passes later. All five metrics had reached their goal once, before the
-embedded database and the pg_dump backup arrived - the two features that put the most
-untestable I/O in the project.
-
-Where the remaining work is: the classes furthest from the goal are the ones that
-touch the file system and the delivery layer, and each needs a handful of real cases
-rather than a sweep. The pass that reached the line goal wrote cases for contracts
-that had none - a pHash refusing a sample of the wrong size, a quarantine cleanup
-that crashes ending its execution as a failure instead of leaving it open forever, a
-refused user creation saying why on the screen, a location name that sanitizes down
-to dots being dropped instead of becoming a path segment. It also deleted two methods
-nobody called (`FileCategory#isOther`, `MediaSubcategory#valueOfNullable`): chasing
-coverage keeps finding dead code, which is the useful version of the exercise.
-
-Two candidate tests were dropped rather than written, because the paths they would
-have covered cannot happen: the null-name guards of the file-name date rules (the
-engine rejects null before any rule sees it) and the `ERROR`/`CANCELLED` switch arms
-of the inventory writer and the conversion service (present for exhaustiveness; no
-production path produces those values). They are recorded here as residue, not as a
-gap to close.
-
-What is genuinely unreachable is a small set: I/O failure paths that need OS-level
-permission denial, interrupt handling of the shared executors, utility-class
-anti-instantiation guards, a `FilterInputStream` single-byte override the JSON parser
-never calls. Part of what a report shows as uncovered is also covered by tests that
-*self-skip* on this machine (symbolic-link cases needing privilege), so the same
-suite measures higher elsewhere.
-
-The rule still stands: if the remaining tail turns out to be that unreachable set,
-coverage stops there and the reason is recorded. The goal never justifies
-fabricating a scenario just to flip a branch.
-
-The 9 skipped tests are OS-dependent (symbolic-link / POSIX-permission) cases that
-self-abort via JUnit `Assumptions` on platforms where they cannot run (e.g. Windows).
+### How the suite runs
 
 Tests run in parallel (configured in `src/test/resources/junit-platform.properties`):
 different test classes execute concurrently while the methods inside one class stay on a
@@ -2116,12 +1851,13 @@ single thread, at ~50% of available cores (dynamic factor `0.5`). Execution is t
 `@SpringBootTest` class starts its own throwaway PostgreSQL container
 (Testcontainers + `@ServiceConnection`), so they are fully isolated and run in parallel with
 no shared database - which requires a running container engine locally (Podman by default)
-and in CI (Docker). The suite was
-run back-to-back with no flaky tests, and coverage is reproducible run to run. It used to
-move by about 0.02 percentage point on the `@PreDestroy` hook of `QuarantinePurgeScheduler`,
-recorded only when a `@SpringBootTest` context happened to close before the JaCoCo agent
-dumped; that hook is now covered by its own test, so the numbers no longer depend on
-shutdown timing and the floor can sit exactly on the measured values.
+and in CI (Docker).
+
+Because classes run concurrently, which branches of shared code get exercised varies a little
+from run to run, so two clean runs of the same tree differ by a few hundredths; *A medição
+varia entre execuções* in `AGENTS.md` says how to read that. One test is known to fail
+intermittently for a reason outside the code under test (a Logback reset by concurrent Spring
+contexts); it is tracked in [`docs/backlog-operacional.md`](docs/backlog-operacional.md), §3.2.
 
 Run PIT mutation testing:
 

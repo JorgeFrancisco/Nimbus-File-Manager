@@ -72,9 +72,8 @@ class ControllersTest {
 
 	/**
 	 * The preview endpoint queues and answers with the run, instead of computing a
-	 * plan inside the request and returning it in the body. The cap on how big an
-	 * inline plan could be went with the body: the plan is paginated now, so its
-	 * size stopped being a reason to refuse a request.
+	 * plan inside the request and returning it in the body. The plan is paginated,
+	 * so its size is not a reason to refuse a request.
 	 */
 	@Test
 	void organizationPreviewQueuesAndAnswersWithTheExecution() {
@@ -263,11 +262,10 @@ class ControllersTest {
 	/**
 	 * The generic handler must never echo {@code e.getMessage()} - a raw
 	 * JDBC/filesystem exception message routinely leaks internal file paths or
-	 * database details. Even though {@code /api/**} now requires a logged-in
-	 * session (it was public before), not leaking internals to any API caller stays
-	 * the policy: it should return a fixed, generic message plus a reference id the
-	 * caller can quote to an admin, who correlates it back to the full exception in
-	 * the server log.
+	 * database details. Even though {@code /api/**} requires a logged-in session,
+	 * not leaking internals to any API caller stays the policy: it should return a
+	 * fixed, generic message plus a reference id the caller can quote to an admin,
+	 * who correlates it back to the full exception in the server log.
 	 */
 	@Test
 	void genericExceptionHandlerShouldNotLeakRawExceptionMessage() {

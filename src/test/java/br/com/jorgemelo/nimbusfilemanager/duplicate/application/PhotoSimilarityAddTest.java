@@ -28,10 +28,11 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.SimilarityAn
  *
  * <p>
  * The data is synthetic and the pipeline is not. Distances, SSIM, the greedy
- * complete-linkage placement and the coverage bookkeeping are the real classes -
- * what is simulated is the database, in {@link PhotoSimilarityLibrary}. Photos are
- * built so that the two filters can be aimed separately: a hash decides whether
- * a pair is even looked at, a luminance sample decides whether it is approved.
+ * complete-linkage placement and the coverage bookkeeping are the real classes
+ * - what is simulated is the database, in {@link PhotoSimilarityLibrary}.
+ * Photos are built so that the two filters can be aimed separately: a hash
+ * decides whether a pair is even looked at, a luminance sample decides whether
+ * it is approved.
  */
 class PhotoSimilarityAddTest {
 

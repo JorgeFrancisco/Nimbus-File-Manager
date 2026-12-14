@@ -17,9 +17,9 @@ import br.com.jorgemelo.nimbusfilemanager.inventory.domain.enums.WatchRecoveryRe
  *
  * <p>
  * What a source reports is a {@link FileSystemChange} and not a path, because
- * the sources know more than a path and used to have to throw it away here.
- * They do not all know the same things, so a source fills what it knows and
- * leaves the rest null rather than guessing - see {@link FileSystemChange}.
+ * the sources know more than a path, and a path alone would throw the rest away
+ * here. They do not all know the same things, so a source fills what it knows
+ * and leaves the rest null rather than guessing - see {@link FileSystemChange}.
  *
  * <p>
  * Contract expected by {@code InventoryWatchService}:

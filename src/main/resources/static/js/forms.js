@@ -4,9 +4,9 @@
 	/**
 	 * Delegated from the document instead of bound element by element: a panel
 	 * that refreshes itself replaces its own markup, and listeners attached at
-	 * load go away with the nodes they were attached to. That is how deleting a
-	 * backup stopped asking for confirmation - the form on screen was not the
-	 * form that had been bound.
+	 * load go away with the nodes they were attached to. Bound directly, deleting
+	 * a backup would stop asking for confirmation - the form on screen would not
+	 * be the form that had been bound.
 	 */
 	function bindConfirmations() {
 		document.querySelectorAll("[data-confirm-changed]").forEach(function (element) {

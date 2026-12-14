@@ -9,18 +9,18 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
  * Compares every pair once, in two passes, and keeps the ones that pass.
  *
  * <p>
- * The grouping used to do this itself, lazily, from inside its own loop - and
- * because a candidate is offered to every cluster in turn, it asked about most
- * pairs again and again: 6,37 billion calls for 7,18 billion possible pairs, and
- * 351 seconds over the whole library.
+ * Done here, before the grouping, because a grouping that asks lazily from
+ * inside its own loop offers a candidate to every cluster in turn and asks
+ * about most pairs again and again: measured at 6,37 billion calls for 7,18
+ * billion possible pairs, and 351 seconds over the whole library.
  *
  * <p>
- * The two passes exist for the same reason the first version was slower than it
- * had to be. Distances need 32 bytes per photo and SSIM needs 1024, so a single
- * loop doing both alternates between a 3,7 MB array and a 120 MB one, and the
- * caches never settle. Separating them lets the distance scan run over a working
- * set that stays resident, and lets SSIM touch the samples only for the pairs
- * that survived - which is a small fraction of one percent.
+ * The two passes exist for a reason of the same kind. Distances need 32 bytes
+ * per photo and SSIM needs 1024, so a single loop doing both alternates between
+ * a 3,7 MB array and a 120 MB one, and the caches never settle. Separating them
+ * lets the distance scan run over a working set that stays resident, and lets
+ * SSIM touch the samples only for the pairs that survived - which is a small
+ * fraction of one percent.
  *
  * <p>
  * The two filters are the production ones and in the production order: distance
@@ -50,10 +50,10 @@ final class PhotoRelationBuilder {
 	 *
 	 * <p>
 	 * The callback both moves the bar and is where a cancellation is noticed, and
-	 * it writes to the database - so reporting every row, as this used to, is over
-	 * a hundred thousand writes for a bar nobody can read that fast. At the
-	 * measured rate a row is a fifth of a millisecond, so this batch is under
-	 * thirty and a cancel is still immediate to a person.
+	 * it writes to the database - so reporting every row would be over a hundred
+	 * thousand writes for a bar nobody can read that fast. At the measured rate a
+	 * row is a fifth of a millisecond, so this batch is under thirty and a cancel
+	 * is still immediate to a person.
 	 */
 	private static final int ROWS_PER_REPORT = 128;
 

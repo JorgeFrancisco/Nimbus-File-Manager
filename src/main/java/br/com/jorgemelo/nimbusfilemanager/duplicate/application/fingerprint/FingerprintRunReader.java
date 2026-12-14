@@ -17,11 +17,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * like taking.
  *
  * <p>
- * Both answers used to be fields of the runner, which worked only for as long as
- * the drain happened in the process being asked. It does not: a screen renders
- * in the application and the work happens in the worker, so the question goes to
- * the row. The answer therefore survives a restart of either side, and is the
- * same answer in two open tabs.
+ * Both answers are read from the execution row, not kept as fields of a runner,
+ * which would work only for as long as the drain happened in the process being
+ * asked. It does not: a screen renders in the application and the work happens
+ * in the worker, so the question goes to the row. The answer therefore survives
+ * a restart of either side, and is the same answer in two open tabs.
  */
 @Service
 @Transactional(readOnly = true)
@@ -49,12 +49,12 @@ public class FingerprintRunReader {
 	 * application has.
 	 *
 	 * <p>
-	 * It used to work the answer out here, from elapsed time against the fraction
-	 * reached, and it divided by the wrong counter for years: the drain reports the
-	 * same running count in {@code filesFound} and {@code filesAnalyzed}, so
-	 * dividing by the first divided by the numerator and the remainder came out as
-	 * zero on every poll. The panel said "less than a minute" with a hundred
-	 * thousand files still to hash.
+	 * Delegated rather than worked out here from elapsed time against the fraction
+	 * reached, where the wrong counter is easy to pick: the drain reports the same
+	 * running count in {@code filesFound} and {@code filesAnalyzed}, so dividing by
+	 * the first divides by the numerator and the remainder comes out as zero on
+	 * every poll - the panel would say "less than a minute" with a hundred thousand
+	 * files still to hash.
 	 */
 	public EtaEstimate eta(ExecutionType type) {
 		return running(type).map(etaEstimator::estimate).orElse(EtaEstimate.notApplicable());

@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Guards the one banner that reports everything in flight. What is asserted
- * here is structure a Java test can see, because the properties that broke
- * before were structural: two pollers instead of one, a poller that stopped
- * asking, a banner that rendered as an empty bar.
+ * here is structure a Java test can see, because the properties that can break
+ * are structural: two pollers instead of one, a poller that stops asking, a
+ * banner that renders as an empty bar.
  */
 class ExecutionActivityBannerTest {
 
@@ -23,9 +23,9 @@ class ExecutionActivityBannerTest {
 	private static final Path BANNER = SCRIPTS.resolve("execution-activity.js");
 
 	/**
-	 * One poller, and it is this file. Two banners polling two endpoints is the
-	 * arrangement this replaced: they could each be right about their own question
-	 * and still leave the user unable to see what the machine was doing.
+	 * One poller, and it is this file. Two banners polling two endpoints could each
+	 * be right about their own question and still leave the user unable to see what
+	 * the machine is doing.
 	 */
 	@Test
 	void exactlyOneScriptAsksTheActivityEndpoint() throws Exception {
@@ -40,8 +40,8 @@ class ExecutionActivityBannerTest {
 
 	/**
 	 * The banner declares {@code display: grid}, and a declared display beats the
-	 * browser's own rule for [hidden]. Without the explicit override it rendered as
-	 * an empty bar whenever nothing was running - which is most of the time.
+	 * browser's own rule for [hidden]. Without the explicit override it renders as
+	 * an empty bar whenever nothing is running - which is most of the time.
 	 */
 	@Test
 	void theBannerIsActuallyHiddenWhenNothingIsHappening() throws Exception {
@@ -53,9 +53,9 @@ class ExecutionActivityBannerTest {
 
 	/**
 	 * An empty answer schedules the next question. This is the whole reason the
-	 * banner can show work that started after the page was drawn: the predecessor
-	 * followed one execution and stopped looking when it ended, so the next thing
-	 * to run was invisible until somebody pressed F5.
+	 * banner can show work that started after the page was drawn: a banner that
+	 * followed one execution and stopped looking when it ended would leave the next
+	 * thing to run invisible until somebody pressed F5.
 	 */
 	@Test
 	void anEmptyAnswerIsAReasonToKeepAskingRatherThanToStop() throws Exception {
@@ -64,13 +64,13 @@ class ExecutionActivityBannerTest {
 
 	/**
 	 * How many are behind the primary, and which ones. "Who is ahead of my geo
-	 * dataset update?" was a real question with no answer on any screen; the list
-	 * arrives in the order the worker would take it, so naming it costs nothing.
+	 * dataset update?" is a real question the banner answers; the list arrives in
+	 * the order the worker would take it, so naming it costs nothing.
 	 */
 	@Test
 	void theQueueBehindThePrimaryIsNamed() throws Exception {
-		// The count is not computed here any more: the sentence arrives written,
-		// because telling running from queued is a reading of the domain.
+		// The count is not computed here: the sentence arrives written, because telling
+		// running from queued is a reading of the domain.
 		assertThat(read()).contains("snapshot.others").contains("others.title")
 				.contains("snapshot.othersLabel").doesNotContain("totalActive");
 	}
@@ -97,13 +97,12 @@ class ExecutionActivityBannerTest {
 	 * its own on each - which is what {@code --progress-step} is for.
 	 *
 	 * <p>
-	 * This used to require {@code --accent-strong}, on the grounds that it inverts
-	 * between the themes. It does, but inverting is not the same as contrasting
-	 * with the bar above: on the light palette it is #1d4ed8 beside the overall
-	 * bar's #2563eb, two shades of one blue, measured at a contrast ratio of 1,30
-	 * - the two bars read as a single thick one. Requiring the token was pinning
-	 * the means; what has to hold is that the step bar has a value of its own,
-	 * stated for both themes.
+	 * {@code --accent-strong} would not do, even though it inverts between the
+	 * themes: inverting is not the same as contrasting with the bar above. On the
+	 * light palette it is #1d4ed8 beside the overall bar's #2563eb, two shades of
+	 * one blue, measured at a contrast ratio of 1,30 - the two bars read as a
+	 * single thick one. What has to hold is that the step bar has a value of its
+	 * own, stated for both themes.
 	 */
 	@Test
 	void theStepBarIsLegibleOnBothThemes() throws Exception {

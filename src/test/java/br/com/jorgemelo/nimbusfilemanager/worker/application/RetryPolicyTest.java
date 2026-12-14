@@ -11,11 +11,11 @@ import org.springframework.dao.DataIntegrityViolationException;
  * The line between a failure of the work and a failure of the moment.
  *
  * <p>
- * Everything used to end as an error, which reads the same in the history
- * whether the file was corrupt or the database was restarting - and only one of
- * those gets better by waiting. Permanent is the default on purpose: repeating a
- * bad input spends the attempt budget to arrive at the same answer, and the
- * budget is what stops a poison job taking a worker with it.
+ * Ending everything as an error would read the same in the history whether the
+ * file was corrupt or the database was restarting - and only one of those gets
+ * better by waiting. Permanent is the default on purpose: repeating a bad input
+ * spends the attempt budget to arrive at the same answer, and the budget is
+ * what stops a poison job taking a worker with it.
  */
 class RetryPolicyTest {
 

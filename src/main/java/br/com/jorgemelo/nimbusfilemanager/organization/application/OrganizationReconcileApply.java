@@ -17,11 +17,10 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * Split from the scan because the two are different capabilities and only one of
  * them belongs to the process serving the screen. The screen asks what a
- * reconcile <em>would</em> find - a read - and used to get its answer from a
- * class that also held the applier, which meant the application held the ability
- * to rewrite the catalog in order to answer a question that rewrites nothing.
- * Holding the applier here, where only a worker reaches it, is what removes that
- * rather than excusing it.
+ * reconcile <em>would</em> find - a read - and a class that also held the
+ * applier would give the application the ability to rewrite the catalog in
+ * order to answer a question that rewrites nothing. Holding the applier here,
+ * where only a worker reaches it, keeps that ability out of the application.
  *
  * <p>
  * Deliberately not {@code @Transactional}: the disk walk is minutes of pure I/O

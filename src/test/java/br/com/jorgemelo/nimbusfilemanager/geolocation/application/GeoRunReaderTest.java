@@ -30,12 +30,12 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.StatusMessage;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 /**
- * Where the geographic panel's answers come from now.
+ * Where the geographic panel's answers come from.
  *
  * <p>
- * Two runners used to hold them, which worked only while the work happened in
- * the process being asked. Read from the rows, the same panel reports a run
- * this application never started and keeps reporting it after a restart.
+ * Runners holding them would answer only while the work happens in the process
+ * being asked. Read from the rows, the panel reports a run this application
+ * never started and keeps reporting it after a restart.
  */
 class GeoRunReaderTest {
 
@@ -61,8 +61,8 @@ class GeoRunReaderTest {
 	}
 
 	/**
-	 * The panel's destructive actions asked two runners whether it was safe. One
-	 * question now, and it answers for either kind and for either process.
+	 * The panel's destructive actions ask one question whether it is safe, and it
+	 * answers for either kind and for either process.
 	 */
 	@Test
 	void eitherKindOfRunMakesTheSectionBusy() {
@@ -137,10 +137,9 @@ class GeoRunReaderTest {
 
 		execution.setPhase(ExecutionPhase.PROCESSING);
 		execution.setCurrentItemPercent(42);
-		// The level is the last segment of the code. It used to be the message's
-		// first argument, and when it moved this reader went on decoding an argument
-		// that was no longer there - handing the panel an empty key, which the page
-		// rendered as the missing-key marker.
+		// The level is the last segment of the code, not an argument: decoding an
+		// argument that is not there would hand the panel an empty key, which the
+		// page renders as the missing-key marker.
 		execution.setStatusMessage(StatusMessage.coded("backend.geodata.importing.municipality", null));
 
 		latest(ExecutionType.GEO_DATASET_UPDATE, execution);
@@ -259,10 +258,9 @@ class GeoRunReaderTest {
 	 * restart clears.
 	 *
 	 * <p>
-	 * The timer used to remember in memory that it had checked today, so the first
-	 * tick after every restart asked for another update - and with the old
-	 * behaviour that meant a second full reimport of every boundary minutes after
-	 * the first. A finished run already records that it finished, and when.
+	 * A timer remembering only in memory that it had checked today would make the
+	 * first tick after every restart ask for another update. A finished run already
+	 * records that it finished, and when.
 	 */
 	@Test
 	void aRunThatFinishedTodayDischargesTodaysObligation() {

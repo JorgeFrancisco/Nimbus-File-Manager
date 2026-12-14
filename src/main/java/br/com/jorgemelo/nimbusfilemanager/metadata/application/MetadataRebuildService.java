@@ -72,7 +72,7 @@ public class MetadataRebuildService {
 	 * and so each retry attempt - runs in a brand-new physical transaction with a
 	 * clean persistence context, re-reading the current entity versions. This is a
 	 * contract, not an implicit invariant: a future {@code @Transactional} on any
-	 * caller can no longer collapse the per-batch isolation nor defeat the retry.
+	 * caller cannot collapse the per-batch isolation nor defeat the retry.
 	 */
 	private final TransactionTemplate transactionTemplate;
 
@@ -453,9 +453,10 @@ public class MetadataRebuildService {
 		catalogFile.setModifiedAt(metadata.getModifiedAt());
 
 		// Reading a file says what it contains and nothing about whether the catalog
-		// should count it. Promoting it here let an analysis bring back a file the user
-		// had quarantined, on no evidence beyond the rebuild having reached it - the
-		// walk that meets a file, and the restore that puts one back, are what know.
+		// should count it. Promoting it here would let an analysis bring back a file
+		// the user has quarantined, on no evidence beyond the rebuild having reached it
+		// - the walk that meets a file, and the restore that puts one back, are what
+		// know.
 		catalogFile.setLastAnalysis(Instant.now(clock));
 		catalogFile.setAnalysisVersion("1");
 	}

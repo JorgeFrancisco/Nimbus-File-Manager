@@ -97,11 +97,10 @@ public class EmbeddedDatabaseBootstrap implements EnvironmentPostProcessor {
 
 		// After the context, not with it. Spring Boot runs these handlers once every
 		// context has been closed, so by the time the server is asked to stop, Tomcat
-		// has drained and the connection pool is shut. Stopping it from a
-		// ContextClosedEvent looked equivalent and was not: that event fires at the
-		// start of the close, and the first Ctrl+C proved it - PostgreSQL terminated
-		// live connections, and a normal shutdown printed a wall of stack traces from
-		// work that was still running.
+		// has drained and the connection pool is shut. A ContextClosedEvent is not
+		// equivalent: that event fires at the start of the close, so PostgreSQL would
+		// terminate live connections and a normal shutdown would print a wall of stack
+		// traces from work still running.
 		SpringApplication.getShutdownHandlers().add(EmbeddedDatabaseBootstrap::stopRunning);
 
 		environment.getPropertySources()
@@ -140,8 +139,8 @@ public class EmbeddedDatabaseBootstrap implements EnvironmentPostProcessor {
 	 * Asked as "am I a worker?" rather than "am I the application?" on purpose.
 	 * This runs more than once and, early on, runs before profiles are resolved -
 	 * so the application's absence is not evidence of anything, while the worker
-	 * profile's presence is. Getting that backwards made an ordinary start
-	 * announce, repeatedly, that it was not starting the database.
+	 * profile's presence is. Getting that backwards would make an ordinary start
+	 * announce, repeatedly, that it is not starting the database.
 	 */
 	private boolean isStandaloneWorker(ConfigurableEnvironment environment) {
 		return environment.acceptsProfiles(Profiles.of(NimbusProfiles.WORKER + " & !" + NimbusProfiles.APP));

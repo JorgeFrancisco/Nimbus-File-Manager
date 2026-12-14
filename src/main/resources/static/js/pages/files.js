@@ -356,8 +356,8 @@
 
 		/*
 		 * Closing on pointerdown rather than click, in the capture phase: pressing a card
-		 * starts a navigation and opens the lightbox, and the click that was supposed to
-		 * close the menu never arrived - so the menu sat there over the next screen.
+		 * starts a navigation and opens the lightbox, and the click that would close the
+		 * menu never arrives - so the menu would sit there over the next screen.
 		 */
 		document.addEventListener("pointerdown", function (event) {
 			if (!event.target.closest("#entryMenu") && !event.target.closest(".tile-menu-open")) {
@@ -425,7 +425,7 @@
 		});
 
 		// Navigating on the next frame: assigning the location straight away starts the
-		// request before the browser repaints, so the menu stayed visible on screen for
+		// request before the browser repaints, so the menu would stay visible on screen for
 		// the whole load even though it had already been hidden.
 		window.requestAnimationFrame(function () {
 			window.location.href = "/app/files?" + query.toString();

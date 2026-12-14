@@ -40,8 +40,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * The handoff across a real process boundary.
  *
  * <p>
- * Everything before this proved the decision inside one JVM. What the product
- * actually does is start a second one, and the only thing that crosses is the
+ * The other tests prove the decision inside one JVM. What the product actually
+ * does is start a second one, and the only thing that crosses is the
  * environment: the workspace. The worker has to find the database from that
  * alone - no URL on its command line, no password in its arguments, nothing
  * held in the application's memory.
@@ -63,7 +63,8 @@ class StandaloneWorkerHandoffIntegrationTest {
 	private static final int STARTUP_GUARD_SECONDS = 180;
 
 	/**
-	 * Long enough to cover the second in which it used to end, with room to spare.
+	 * Long enough to cover the second in which a worker with nothing holding its
+	 * JVM open would end, with room to spare.
 	 */
 	private static final int STAYS_UP_SECONDS = 20;
 
@@ -171,10 +172,10 @@ class StandaloneWorkerHandoffIntegrationTest {
 	 * A worker stays up after its main method returns, and that is not obvious: it
 	 * serves no port and installs no tray, its loop runs on virtual threads and
 	 * every executor it has is a daemon one. Without something holding the JVM
-	 * open, the last non-daemon thread was main itself - the installed worker
-	 * announced it was ready and ended, with status 0, about a second later, eight
-	 * times over, until the supervisor gave up and the product ran no background
-	 * work at all.
+	 * open, the last non-daemon thread would be main itself - the installed worker
+	 * would announce it was ready and end, with status 0, about a second later, on
+	 * every restart, until the supervisor would give up and the product would run
+	 * no background work at all.
 	 *
 	 * <p>
 	 * Asserted as "did not exit while we watched", after waiting for the worker to

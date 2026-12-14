@@ -25,13 +25,12 @@ import lombok.extern.slf4j.Slf4j;
  * How an organization run talks about its operations.
  *
  * <p>
- * It used to write the movement rows itself, after each file had already moved.
- * That role is gone: {@code MovementWriter} owns preparing and settling now, and
- * a row written after the effect could not have reserved the identity the fact
- * needs. What is left here is the part that is about <em>organizing</em> rather
- * than about movements - which operations an undo may still reverse, and the
- * fact that a failed one has to appear in the execution's error list as well as
- * on its own row.
+ * It does not write the movement rows: {@code MovementWriter} owns preparing
+ * and settling them, because a row written after the effect could not reserve
+ * the identity the fact needs. What is here is the part that is about
+ * <em>organizing</em> rather than about movements - which operations an undo
+ * may still reverse, and the fact that a failed one has to appear in the
+ * execution's error list as well as on its own row.
  *
  * <p>
  * Not a facade over the writer: every method here decides something the writer

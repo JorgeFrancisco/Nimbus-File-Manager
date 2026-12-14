@@ -21,23 +21,23 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.dto.PhaseSnapsho
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.dto.Snapshot;
 
 /**
- * What a shared accumulator could not tell apart.
+ * What a shared accumulator cannot tell apart.
  *
  * <p>
  * These cross the two places where executions really do meet: one
  * {@link ExternalToolGate}, whose permits are deliberately shared, and one
  * {@link ProcessingCoordinator}, whose pool is deliberately shared. Sharing
  * those is right - a second inventory must not double the ffmpeg processes on
- * the machine. What was wrong was sharing the <em>counting</em>: both used to
- * write into one Spring-managed {@code ProcessingMetrics}, so every assertion
- * below would have read the same number for both sides, and the whole file
- * would pass while measuring nothing.
+ * the machine. What must not be shared is the <em>counting</em>: were both to
+ * write into one Spring-managed {@code ProcessingMetrics}, every assertion
+ * below would read the same number for both sides, and the whole file would
+ * pass while measuring nothing.
  *
  * <p>
  * That is what makes each of these discriminating: they run concurrently
  * through one gate and one pool, and then require the two contexts to disagree.
- * Under the old singleton the two snapshots were literally the same object's
- * sum, so no arrangement of numbers could make them differ.
+ * Under a shared singleton the two snapshots would be the same object's sum, so
+ * no arrangement of numbers could make them differ.
  */
 class ExecutionMetricsIsolationTest {
 
@@ -151,7 +151,7 @@ class ExecutionMetricsIsolationTest {
 	}
 
 	/**
-	 * D: phase timings, which used to be the other shared singleton. Two runs
+	 * D: phase timings, the other accumulator that must not be shared. Two runs
 	 * measure the same phase with different amounts, and neither ends up holding
 	 * the other's milliseconds.
 	 */
@@ -179,8 +179,8 @@ class ExecutionMetricsIsolationTest {
 	/**
 	 * E: how a run ends is its own business. One cancels and one errors while both
 	 * are counting; neither outcome shows up in the other, and neither clears
-	 * anything - the clearing that used to happen at the start of a run is what
-	 * made a concurrent execution lose what it had measured.
+	 * anything - clearing at the start of a run is what would make a concurrent
+	 * execution lose what it had measured.
 	 */
 	@Test
 	void oneRunCancellingOrFailingLeavesWhatAnotherHasCountedAlone() {
@@ -205,8 +205,8 @@ class ExecutionMetricsIsolationTest {
 
 	/**
 	 * F: a run that starts while another is mid-flight begins at zero, and nothing
-	 * had to be cleared for that to be true. There is no clearing to call any more:
-	 * being new <em>is</em> being empty.
+	 * has to be cleared for that to be true. There is no clearing to call: being
+	 * new <em>is</em> being empty.
 	 */
 	@Test
 	void aRunStartingWhileAnotherIsUnderWayBeginsEmptyWithoutClearingIt() {

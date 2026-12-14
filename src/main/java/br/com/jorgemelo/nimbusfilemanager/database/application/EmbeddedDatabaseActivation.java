@@ -28,13 +28,13 @@ import br.com.jorgemelo.nimbusfilemanager.database.domain.enums.EmbeddedDatabase
  * </ol>
  *
  * <p>
- * The installation marker used to be the third signal, and a run without one
- * was assumed to be a developer machine with its own PostgreSQL. That
- * assumption is what made a fresh clone unable to start: it fell back to a
- * server nobody had installed. Now the two paths are the same one, which is
- * also the only way the packaged behaviour gets exercised before it is
- * packaged. The suite is the exception, and it says so explicitly rather than
- * being guessed at - every {@code @SpringBootTest} brings its own container.
+ * A clone and an installed copy take the same path. Assuming that a run without
+ * an installation marker is a developer machine with its own PostgreSQL would
+ * leave a fresh clone unable to start, falling back to a server nobody
+ * installed; one path for both is also the only way the packaged behaviour gets
+ * exercised before it is packaged. The suite is the exception, and it says so
+ * explicitly rather than being guessed at - every {@code @SpringBootTest}
+ * brings its own container.
  *
  * <p>
  * The resolved {@code spring.datasource.url} deliberately means nothing here.

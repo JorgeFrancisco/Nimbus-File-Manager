@@ -62,14 +62,14 @@ class UsnElevationTest {
 
 	/**
 	 * The volume question is asked last, and only once every other condition
-	 * already holds - which is what keeps it off the platforms that have no
-	 * volume to open. Answering it reaches into kernel32, and merely loading that
-	 * library away from Windows throws an {@code ExceptionInInitializerError}: an
-	 * {@code Error}, so the caller's own {@code catch} does not hold it either. It
-	 * used to be a {@code boolean} parameter, and the call therefore sat in the
-	 * caller's argument list, where Java runs it before this method can rule
-	 * anything out - so every Linux and macOS start died in {@code main}, before
-	 * Spring, and only the one test that boots a real JVM could see it.
+	 * already holds - which is what keeps it off the platforms that have no volume
+	 * to open. Answering it reaches into kernel32, and merely loading that library
+	 * away from Windows throws an {@code ExceptionInInitializerError}: an
+	 * {@code Error}, so the caller's own {@code catch} does not hold it either. As
+	 * a {@code boolean} parameter the call would sit in the caller's argument list,
+	 * where Java runs it before this method can rule anything out - so every Linux
+	 * and macOS start would die in {@code main}, before Spring, and only a test
+	 * that boots a real JVM could see it.
 	 */
 	@Test
 	void asksTheVolumeQuestionOnlyWhenEverythingElseAlreadyHolds() {

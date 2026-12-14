@@ -42,17 +42,17 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionMetrics
  * A file and where it was found are one write.
  *
  * <p>
- * The placement stopped travelling with the aggregate, so the pass that
- * catalogues a file now writes it and then writes where it is. That is two
- * statements, and what makes them one fact is the transaction around them - a
- * file on record at no place is not a lesser record, it is a file the catalog
- * cannot find, cannot organize and cannot tell you about.
+ * The placement does not travel with the aggregate, so the pass that catalogues
+ * a file writes it and then writes where it is. That is two statements, and
+ * what makes them one fact is the transaction around them - a file on record at
+ * no place is not a lesser record, it is a file the catalog cannot find, cannot
+ * organize and cannot tell you about.
  *
  * <p>
- * The single-file path had no transaction of its own until this was measured:
- * the file committed alone and the placement was written against a row from a
- * transaction that had already closed. It reached the product through
- * conversion, which catalogues its output one file at a time.
+ * The single-file path needs a transaction of its own too: without one, the
+ * file commits alone and the placement is written against a row from a
+ * transaction that has already closed. That path is reached through conversion,
+ * which catalogues its output one file at a time.
  *
  * <p>
  * Runs against a database of its own, because a rollback is only observable

@@ -32,10 +32,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.FilesystemIdentity
  * <p>
  * <b>Rename/move.</b> NTFS emits a {@code RENAME_OLD_NAME} then a
  * {@code RENAME_NEW_NAME} record for the same file reference, and this pairs
- * them back into one change that carries both ends. That pairing used to be
- * done here and then discarded, leaving two unrelated paths for a reconcile to
- * work out again by hashing content - which is why the pair, and the file
- * reference that proves it is one object, now travel out of here intact.
+ * them back into one change that carries both ends. The pair, and the file
+ * reference that proves it is one object, travel out of here intact -
+ * discarding them would leave two unrelated paths for a reconcile to work out
+ * again by hashing content.
  *
  * <p>
  * <b>Half a rename.</b> When only one end falls under the root - a file moved

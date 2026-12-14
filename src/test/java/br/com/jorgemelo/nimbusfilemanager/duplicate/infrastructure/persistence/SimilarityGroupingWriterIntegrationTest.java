@@ -129,7 +129,9 @@ class SimilarityGroupingWriterIntegrationTest {
 				.containsEntry("reason", "IDENTICAL_COPY");
 	}
 
-	/** A reason the analysis did not give stays null rather than becoming a word. */
+	/**
+	 * A reason the analysis did not give stays null rather than becoming a word.
+	 */
 	@Test
 	void aMemberWithoutAReasonIsStoredWithoutOne() {
 		writer.write(grouping, List.of(new AnalyzedGroup(90, 1L,

@@ -12,9 +12,9 @@ import org.springframework.stereotype.Repository;
  * The paths this product is writing, shared by every process that writes them.
  *
  * <p>
- * A table rather than a map because the writing and the watching stopped being
- * the same process. The worker moves a file and the application's watcher sees
- * it arrive; memory in either one answers only for itself, and the answer the
+ * A table rather than a map because the writing and the watching are not the
+ * same process. The worker moves a file and the application's watcher sees it
+ * arrive; memory in either one answers only for itself, and the answer the
  * watcher needs is about a write it did not make.
  *
  * <p>
@@ -28,8 +28,8 @@ import org.springframework.stereotype.Repository;
  * <b>Every statement here compares canonical spellings, and none of them
  * computes one.</b> {@code canonicalize_catalog_path} is what the catalog keys
  * its locations by, so the watcher asking "did we write this" and the catalog
- * asking "is this the file I know" cannot answer differently - which they did,
- * on POSIX, for as long as the key was a lowercased path.
+ * asking "is this the file I know" cannot answer differently - as they would,
+ * on POSIX, with a key computed here as a lowercased path.
  */
 @Repository
 public class SelfWrittenPathRepository {

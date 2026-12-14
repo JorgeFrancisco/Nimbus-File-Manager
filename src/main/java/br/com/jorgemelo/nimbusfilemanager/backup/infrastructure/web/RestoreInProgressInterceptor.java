@@ -20,9 +20,9 @@ import jakarta.servlet.http.HttpServletResponse;
  * <p>
  * {@code pg_restore --clean} drops each object before recreating it, so for a
  * few minutes any table can be momentarily absent. Anything rendering in that
- * window fails on a table that is about to exist again - which is exactly what
- * happened the first time a restore ran with a browser open on the page, and it
- * reads as a broken application rather than as work in progress.
+ * window would fail on a table that is about to exist again, and to a browser
+ * left open on the page that reads as a broken application rather than as work
+ * in progress.
  *
  * <p>
  * The reply is written here instead of rendered as a view: a view goes through

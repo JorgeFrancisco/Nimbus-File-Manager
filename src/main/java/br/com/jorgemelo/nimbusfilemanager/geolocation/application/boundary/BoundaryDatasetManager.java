@@ -18,11 +18,11 @@ import lombok.extern.slf4j.Slf4j;
  * <p>
  * <b>An update that finds nothing new does nothing.</b> The source says whether
  * any level actually changed, and when none did - and what is installed is
- * complete and has rows behind it - the run ends there. It used to parse roughly
- * a gigabyte of GeoJSON and replace every boundary in the database to arrive at
- * exactly the rows it started with, which cost the write-ahead log a full
- * rewrite of the table and stalled everything running beside it on the
- * checkpoints that followed.
+ * complete and has rows behind it - the run ends there. Without that, it would
+ * parse roughly a gigabyte of GeoJSON and replace every boundary in the
+ * database to arrive at exactly the rows it started with, costing the
+ * write-ahead log a full rewrite of the table and stalling everything running
+ * beside it on the checkpoints that follow.
  *
  * <p>
  * <b>Both conditions, never one.</b> Unchanged bytes say nothing about whether

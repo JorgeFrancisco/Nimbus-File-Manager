@@ -16,15 +16,16 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ExecutionTelemet
  *
  * <p>
  * One at a time, and in a slot of its own: a photo hash is CPU and a decode, a
- * video hash is ffmpeg and several seeks, and the two used to run side by side
- * on a pool of two threads. Separate types keep exactly that - neither waits for
- * the other, and neither runs twice.
+ * video hash is ffmpeg and several seeks. Separate types are what let the queue
+ * keep the two from running side by side, where each slows the other, and give
+ * the photos the right of way - see the reservation rule in
+ * {@code ExecutionQueue} - and neither runs twice.
  *
  * <p>
- * What is left here is the arrival side: a drain that produced hashes asks for
- * them to be incorporated into the answer on screen. Discarding what was derived
- * from a hash is no longer this class's business - it happens per file, in the
- * transaction that replaces that file's fingerprint.
+ * What this class adds is the arrival side: a drain that produced hashes asks
+ * for them to be incorporated into the answer on screen. Discarding what was
+ * derived from a hash is not this class's business - it happens per file, in
+ * the transaction that replaces that file's fingerprint.
  */
 @Component
 public class PhotoFingerprintJobHandler extends FingerprintBacklogJobHandler {

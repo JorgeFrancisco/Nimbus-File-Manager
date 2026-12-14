@@ -16,10 +16,10 @@ import lombok.extern.slf4j.Slf4j;
  * Where a file is, as a responsibility of its own.
  *
  * <p>
- * It used to be part of building the file itself, which is how the catalog ended
- * up with a path inside its identity. What a file <em>is</em> and where it
- * <em>happens to be</em> change for different reasons and at different moments,
- * so they are written by different code.
+ * What a file <em>is</em> and where it <em>happens to be</em> change for
+ * different reasons and at different moments, so they are written by different
+ * code. Building the location as part of the file itself would put a path
+ * inside the file's identity.
  *
  * <p>
  * Only two values are ever supplied here: the path and the rules it is spelled

@@ -23,8 +23,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * <b>Adding is equivalent.</b> The loop never revisits a decision, so the state
  * after visiting the first n candidates depends on those n alone. A photo whose
  * id is higher than every existing one is visited last, and the run that
- * includes it does exactly what the run without it did, then places it. Since the
- * order is {@code catalog_file.id ASC} and an incoming photo always gets a
+ * includes it does exactly what the run without it did, then places it. Since
+ * the order is {@code catalog_file.id ASC} and an incoming photo always gets a
  * higher id, that is the ordinary case rather than a lucky one.
  *
  * <p>
@@ -186,9 +186,9 @@ class SimilarityIncrementalEquivalenceTest {
 	 *
 	 * <p>
 	 * Compared against a rebuild that never saw the file - the matrix compacted and
-	 * the survivors renumbered - because that is the claim. An earlier version of
-	 * this test compared the survivors' grouping with itself, which passes for
-	 * every possible implementation and therefore says nothing.
+	 * the survivors renumbered - because that is the claim. Comparing the
+	 * survivors' grouping with itself would pass for every possible implementation
+	 * and therefore say nothing.
 	 *
 	 * <p>
 	 * The two agreeing is also what licenses loading only the files that take part

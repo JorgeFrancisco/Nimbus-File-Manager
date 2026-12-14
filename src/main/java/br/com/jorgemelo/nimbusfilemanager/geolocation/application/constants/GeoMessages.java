@@ -30,15 +30,15 @@ public final class GeoMessages {
 
 	/**
 	 * The stage, as the level being worked on rather than as a byte count: the
-	 * numbers live on the row, and what the sentence adds is which of the nine
-	 * stages the run is on.
+	 * numbers live on the row, and what the sentence adds is which stage the run is
+	 * on.
 	 *
 	 * <p>
-	 * The level is part of the <em>code</em> and not an argument. It used to be an
-	 * argument carrying the key of another message, on the belief that the read
-	 * side would resolve it - and nothing does: {@code MessageSource} resolves an
-	 * argument only when it is a {@code MessageSourceResolvable}, so a plain string
-	 * reaches {@code MessageFormat} verbatim and the screen read "Baixando
+	 * The level is part of the <em>code</em> and not an argument. An argument
+	 * carrying the key of another message is never resolved on the read side:
+	 * {@code MessageSource} resolves an argument only when it is a
+	 * {@code MessageSourceResolvable}, so a plain string reaches
+	 * {@code MessageFormat} verbatim and the screen would read "Baixando
 	 * settings.geo.step.country.". One code per level costs three lines a bundle
 	 * and needs no resolution that does not exist.
 	 *
@@ -46,8 +46,8 @@ public final class GeoMessages {
 	 * Written out whole rather than assembled from a prefix, because the build
 	 * reads these literals: {@code BackendMessageKeysTest} scans the source for
 	 * {@code backend.*} keys and fails when one is missing from a bundle, and a key
-	 * built by concatenation is a key it cannot see. Five methods of three lines buy
-	 * back that guarantee.
+	 * built by concatenation is a key it cannot see. A few methods of three lines
+	 * buy back that guarantee.
 	 */
 	public static ExecutionMessage downloading(AdminBoundaryKind kind) {
 		return of(switch (kind) {
@@ -60,7 +60,7 @@ public final class GeoMessages {
 	/**
 	 * The acquisition stage of a level whose file was already on disk. The stage
 	 * happened - there was simply nothing left for it to do - and saying so is what
-	 * keeps the nine-stage sequence readable when one of them costs no time.
+	 * keeps the fixed stage sequence readable when one of them costs no time.
 	 */
 	public static ExecutionMessage alreadyAvailable(AdminBoundaryKind kind) {
 		return of(switch (kind) {

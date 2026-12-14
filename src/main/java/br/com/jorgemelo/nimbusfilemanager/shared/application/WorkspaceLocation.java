@@ -26,9 +26,10 @@ import java.util.Optional;
  * from a build. An installation lives in a folder the user cannot write to, and
  * a workspace that cannot be created takes the application with it - but the
  * stronger reason is that one location means development exercises the very
- * layout that ships. While a build wrote beside the project instead, the
- * packaged copy was the only one that ever ran the installed layout, and it
- * took running it to find that it could not locate its own {@code pg_dump}.
+ * layout that ships. Were a build to write beside the project instead, the
+ * packaged copy would be the only one that ever ran the installed layout, and a
+ * bug in that layout - such as not locating its own {@code pg_dump} - would
+ * only show by running it.
  */
 public final class WorkspaceLocation {
 

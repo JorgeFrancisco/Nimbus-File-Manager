@@ -20,10 +20,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * Two targets are the same place under the rules of the file system they are on,
  * and that is asked of the file system itself: a {@link Path} compares the way
  * its own provider says paths compare, which is case-insensitively on Windows
- * and byte for byte on Linux. It used to be asked by lowercasing both, which is
- * the Windows answer given everywhere - so on Linux a plan that produced
- * {@code Foto.jpg} and {@code foto.JPG}, two files that can perfectly well
- * coexist, was rejected as a conflict with itself.
+ * and byte for byte on Linux. Lowercasing both would give the Windows answer
+ * everywhere - so on Linux a plan that produced {@code Foto.jpg} and
+ * {@code foto.JPG}, two files that can perfectly well coexist, would be
+ * rejected as a conflict with itself.
  */
 @Component
 public class OrganizationConflictDetector {

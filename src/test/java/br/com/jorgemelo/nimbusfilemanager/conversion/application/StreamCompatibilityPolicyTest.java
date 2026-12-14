@@ -20,8 +20,9 @@ class StreamCompatibilityPolicyTest {
 	/**
 	 * A GoPro carries telemetry and timecode tracks that reach ffmpeg with no codec
 	 * at all. The muxer refuses them before encoding a single frame, and the error
-	 * blames the video filter chain - so the file used to burn a full AAC attempt
-	 * and a full software attempt before failing for a reason neither could fix.
+	 * blames the video filter chain - so without this the file burns a full AAC
+	 * attempt and a full software attempt before failing for a reason neither can
+	 * fix.
 	 */
 	@Test
 	void dropsTheDataTracksWhenTheyAreWhatMp4RefusedNotTheAudio() {

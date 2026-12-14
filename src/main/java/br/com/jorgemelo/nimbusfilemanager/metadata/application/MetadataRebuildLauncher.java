@@ -24,7 +24,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * The application decides nothing about the work beyond what was asked for: it
  * validates the folder, writes the request and hands back the row to follow.
  * Reading the files, extracting their metadata and writing the catalog all
- * happen in the worker, which is where the exiftool processes belong.
+ * happen in the worker, which is where the ffprobe processes belong.
  */
 @Service
 public class MetadataRebuildLauncher {

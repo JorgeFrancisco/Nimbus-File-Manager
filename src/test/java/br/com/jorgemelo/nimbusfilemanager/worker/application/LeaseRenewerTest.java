@@ -26,12 +26,12 @@ import br.com.jorgemelo.nimbusfilemanager.execution.infrastructure.persistence.E
  * lapse every time that thread sat inside ffmpeg.
  *
  * <p>
- * And it renews only what is still owned. Renewing by id alone was the gap: the
- * lease is a row updated through the pool, the locks live in a session of their
- * own, and a session that died went on having its lease extended - the row
- * saying "mine, and healthy" about an execution holding nothing at all. Asking
- * the ownership closes that, and a lease left to lapse is exactly what recovery
- * is for.
+ * And it renews only what is still owned. Renewing by id alone would leave a
+ * gap: the lease is a row updated through the pool, the locks live in a session
+ * of their own, and a session that died would go on having its lease extended -
+ * the row saying "mine, and healthy" about an execution holding nothing at all.
+ * Asking the ownership closes that, and a lease left to lapse is exactly what
+ * recovery is for.
  */
 class LeaseRenewerTest {
 
@@ -73,9 +73,9 @@ class LeaseRenewerTest {
 	}
 
 	/**
-	 * The case the lease used to hide. Losing the session releases the advisory
-	 * locks and tells nobody; renewing anyway would keep the row claiming an
-	 * ownership that no longer exists, and nothing else would ever be allowed to
+	 * The case a lease renewed by id would hide. Losing the session releases the
+	 * advisory locks and tells nobody; renewing anyway would keep the row claiming
+	 * an ownership that no longer exists, and nothing else would ever be allowed to
 	 * take the work back.
 	 */
 	@Test

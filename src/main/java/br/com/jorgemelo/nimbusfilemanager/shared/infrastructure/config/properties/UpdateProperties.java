@@ -23,7 +23,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * be pointed at without a new version of the application. It is deliberately
  * not a setting on the screen - a value stored in the catalog travels inside a
  * backup and would land describing a machine it was never taken on, which is
- * exactly the bug the external tool paths were moved out of the catalog to fix.
+ * why the external tool paths are not kept in the catalog either.
  *
  * @param enabled whether the check may run at all (default true)
  * @param releaseUrl the endpoint answering with the most recent release

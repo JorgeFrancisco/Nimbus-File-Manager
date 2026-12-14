@@ -27,10 +27,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
  * otherwise carry only to close a row, and keeps the rows shaped alike.
  *
  * <p>
- * Nothing here opens one any more. Every quarantine operation now arrives
- * claimed from the queue, so the row exists before the work does - which is the
- * difference between an execution somebody can find while it runs and one that
- * appears only after it ended.
+ * Nothing here opens one. Every quarantine operation arrives claimed from the
+ * queue, so the row exists before the work does - which is the difference
+ * between an execution somebody can find while it runs and one that appears
+ * only after it ended.
  *
  * <p>
  * The row itself is written by {@link ExecutionProgressService}, under the

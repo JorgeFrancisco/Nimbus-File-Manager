@@ -143,7 +143,9 @@ class SimilarityCancellationIntegrationTest {
 		assertThat(terminal.getClaimCount()).isEqualTo(1);
 	}
 
-	/** Sorted, so that comparing two readings compares content and not row order. */
+	/**
+	 * Sorted, so that comparing two readings compares content and not row order.
+	 */
 	private List<Long> groupingsFor(FileType mediaType) {
 		return similarityGroupingRepository.findAll().stream().filter(row -> row.getMediaType() == mediaType)
 				.map(SimilarityGrouping::getId).sorted().toList();

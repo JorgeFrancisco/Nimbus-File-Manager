@@ -9,12 +9,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
  * Ownership of a set of paths, held for as long as this object is open.
  *
  * <p>
- * It used to carry the paths themselves and the logic deciding whether two sets
- * overlapped, because a map in memory had to answer that question on its own.
- * PostgreSQL answers it now: the ancestors are already part of the key chain,
- * so a lock on a folder and a lock on a file inside it collide without anyone
- * comparing strings. What remains is what the holder still needs - the session
- * the locks live in, so ownership can be re-verified, and the way to let go.
+ * It carries no logic deciding whether two sets of paths overlap: PostgreSQL
+ * answers that, because the ancestors are already part of the key chain, so a
+ * lock on a folder and a lock on a file inside it collide without anyone
+ * comparing strings. What it holds is what the holder needs - the session the
+ * locks live in, so ownership can be re-verified, and the way to let go.
  */
 public final class OperationLock implements AutoCloseable {
 

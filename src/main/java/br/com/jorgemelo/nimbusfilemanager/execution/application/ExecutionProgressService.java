@@ -184,8 +184,8 @@ public class ExecutionProgressService {
 	 * <p>
 	 * The one number a bar counting finished items cannot show, and the reason it
 	 * has to be persisted rather than remembered: a single video can occupy an
-	 * execution for hours, and the process encoding it is no longer the one drawing
-	 * the bar.
+	 * execution for hours, and the process encoding it is not the one drawing the
+	 * bar.
 	 *
 	 * <p>
 	 * Written far less often than it is reported. ffmpeg speaks every second or so
@@ -309,9 +309,9 @@ public class ExecutionProgressService {
 	 * the walk found on disk, and how many catalog entries it corrected.
 	 *
 	 * <p>
-	 * Separate from {@link #finish} because reconcile fills different counters -
-	 * it analyses nothing, hits no cache and moves no file - and passing zeros
-	 * through the general one is how those counters came to say nothing at all.
+	 * Separate from {@link #finish} because reconcile fills different counters - it
+	 * analyses nothing, hits no cache and moves no file - and passing zeros through
+	 * the general one would leave those counters saying nothing at all.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void finishReconcile(ExecutionOwnership ownership, int filesOnDisk, int repairedItems,
@@ -462,12 +462,12 @@ public class ExecutionProgressService {
 	 * status with a different sentence in it would not.
 	 *
 	 * <p>
-	 * Transactional like every sibling, and it was not: the entity comes back
-	 * detached, so without a transaction the status and the finish time were
-	 * changed on an object nobody would ever write. What did get written was the
-	 * step - {@code save} brings its own transaction - so the history showed the
-	 * execution being rejected over and over while the row stayed RUNNING, and a
-	 * request waiting behind it could never be claimed.
+	 * Transactional like every sibling: the entity comes back detached, so without
+	 * a transaction the status and the finish time are changed on an object nobody
+	 * will ever write. What does get written is the step - {@code save} brings its
+	 * own transaction - so the history shows the execution being rejected over and
+	 * over while the row stays RUNNING, and a request waiting behind it can never
+	 * be claimed.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void reject(ExecutionOwnership ownership, ExecutionMessage message) {
@@ -488,8 +488,7 @@ public class ExecutionProgressService {
 	}
 
 	/**
-	 * Same as {@link #reject}, and it was missing the transaction for the same
-	 * reason.
+	 * Same as {@link #reject}, and transactional for the same reason.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void fail(ExecutionOwnership ownership, ExecutionMessage message) {
@@ -534,7 +533,9 @@ public class ExecutionProgressService {
 		return endAbandoned(execution, ExecutionStatus.INTERRUPTED, ExecutionStepType.INTERRUPTED, message);
 	}
 
-	/** The abandoned execution an identical request is already waiting to replace. */
+	/**
+	 * The abandoned execution an identical request is already waiting to replace.
+	 */
 	@Transactional
 	public boolean rejectSuperseded(Execution execution, ExecutionMessage message) {
 		return endAbandoned(execution, ExecutionStatus.REJECTED, ExecutionStepType.REJECTED, message);

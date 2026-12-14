@@ -18,14 +18,13 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.StatusMessage;
  * Asking for the folder the Files screen just listed to be reconciled.
  *
  * <p>
- * This is what is left of the reconciliation the screen used to perform itself.
- * Listing a folder is the one moment this product looks at a place the watcher
- * never does - the explorer browses anywhere on disk, while the inventory and
- * the scheduled pass only ever see the monitored library - so what it notices
- * there is worth acting on. What it must not do is act on it: marking catalog
- * entries missing while rendering a page was a second reconciliation engine,
- * with its own idea of what missing means, running in the process that answers
- * requests.
+ * The screen asks; it does not reconcile anything itself. Listing a folder is
+ * the one moment this product looks at a place the watcher never does - the
+ * explorer browses anywhere on disk, while the inventory and the scheduled pass
+ * only ever see the monitored library - so what it notices there is worth
+ * acting on. What it must not do is act on it: marking catalog entries missing
+ * while rendering a page would be a second reconciliation engine, with its own
+ * idea of what missing means, running in the process that answers requests.
  *
  * <p>
  * So the screen reports and the worker repairs, through the one pass that
@@ -61,11 +60,11 @@ public class ExplorerReconcileLauncher {
 	 * asked to fix.
 	 *
 	 * <p>
-	 * The second listing used to break the page instead: the deduplication index
-	 * refused the duplicate, that marked this transaction rollback-only, and the
-	 * {@code UnexpectedRollbackException} surfaced on its commit. That is now
-	 * settled by asking before inserting and by the advisory lock behind it, rather
-	 * than by dropping the request.
+	 * Nor may a second listing break the page: were the deduplication index to
+	 * refuse the duplicate, it would mark this transaction rollback-only and the
+	 * {@code UnexpectedRollbackException} would surface on its commit. Asking
+	 * before inserting, with the advisory lock behind it, settles that without
+	 * dropping the request.
 	 */
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public void repairFolder(Path folder) {

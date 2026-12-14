@@ -98,7 +98,8 @@ public class MetadataRebuildJobHandler implements ExecutionJobHandler {
 	/**
 	 * A dry run writes no metadata and leaves what it found where the screen can
 	 * read it - which is the whole reason it is a run at all rather than an answer
-	 * to a request: it opens files with exiftool, and that belongs here.
+	 * to a request: it opens every file and runs ffprobe on the videos, and that
+	 * belongs here.
 	 */
 	private void simulate(Execution execution, ExecutionOwnership ownership, MetadataRebuildPayload payload) {
 		MetadataRebuildSimulationResult result = metadataRebuildService.simulate(payload.toRequest());

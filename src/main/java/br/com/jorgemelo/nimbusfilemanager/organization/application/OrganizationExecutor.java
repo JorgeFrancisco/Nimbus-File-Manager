@@ -334,10 +334,10 @@ public class OrganizationExecutor {
 	}
 
 	/**
-	 * Guard clause pulled out of the execute loop: aborts the run with the same
-	 * {@link ExecutionCancelledException} the loop used to throw inline, so the
-	 * cancellation path (and the partial counters carried into the catch block)
-	 * stays identical.
+	 * Guard clause for the execute loop: aborts the run with an
+	 * {@link ExecutionCancelledException}, so the cancellation path (and the
+	 * partial counters carried into the catch block) is the same wherever the loop
+	 * checks.
 	 */
 	private void ensureNotCancelled(Execution execution) {
 		if (executionCancellationService.isCancelled(execution.getId())) {
@@ -656,7 +656,7 @@ public class OrganizationExecutor {
 	 * Closes the row through the shared finisher, which loads it, checks the taking
 	 * and touches only the finish fields. Writing the caller's in-memory instance
 	 * instead would clobber columns set in other transactions - notably
-	 * {@code totalExpected} from {@code updateTotal}, which showed up as "Total
+	 * {@code totalExpected} from {@code updateTotal}, which would show up as "Total
 	 * estimado -" and a stuck "Preparando..." in the sidebar after a finished run.
 	 *
 	 * <p>

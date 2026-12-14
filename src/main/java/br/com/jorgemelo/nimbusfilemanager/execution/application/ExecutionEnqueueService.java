@@ -26,10 +26,9 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <p>
  * The row is written PENDING and that is the whole of it - whoever asked does
- * not run anything, and gets an execution id to poll straight away. What used
- * to be a background thread started here is now a worker claiming from the
- * queue, which is what lets the work outlive this process and happen in
- * another.
+ * not run anything, and gets an execution id to poll straight away. A worker
+ * claims the row from the queue, which is what lets the work outlive this
+ * process and happen in another.
  *
  * <p>
  * <b>Admission is what makes this safe inside somebody else's transaction.</b>
@@ -37,12 +36,11 @@ import lombok.extern.slf4j.Slf4j;
  * transaction is joined rather than wrapped - and a refusal there marks
  * <em>that</em> transaction rollback-only. The caller learns of it at its own
  * commit, far from any {@code catch}: an {@code UnexpectedRollbackException}
- * that broke the Files screen on a second listing, and an inventory batch that
- * lost every write it had made, in silence. Both were measured against a real
- * PostgreSQL before they were fixed.
+ * that breaks the Files screen on a second listing, or an inventory batch that
+ * loses every write it made, in silence.
  *
  * <p>
- * So a refusal is no longer part of the ordinary path. Every admission takes a
+ * So a refusal is not part of the ordinary path. Every admission takes a
  * transaction advisory lock on the identity first, then looks, then writes. A
  * second caller waits rather than races, and by the time it looks the first has
  * committed and there is something to find - which is the honest answer to
@@ -71,10 +69,10 @@ import lombok.extern.slf4j.Slf4j;
  * <b>The unique indexes remain the authority.</b> Nothing here defines what
  * makes two requests equivalent; the partial indexes do, and the catch below
  * stays for any path that somehow reaches them without having taken the lock.
- * What changed is that reaching them is no longer how deduplication works.
+ * Reaching them is not how deduplication works.
  *
  * <p>
- * That is also why the insert is still the entity's own. {@code INSERT ... ON
+ * That is also why the insert stays the entity's own. {@code INSERT ... ON
  * CONFLICT DO NOTHING} would have to be written by hand, and the insert it
  * replaces is generated from a mapping with thirty-odd columns, the defaults its
  * {@code @PrePersist} fills in, an embedded status message, a JSON column and a
@@ -86,8 +84,8 @@ import lombok.extern.slf4j.Slf4j;
  * <strong>A refusal, when one does happen, is logged by the persistence layer
  * before it can get here.</strong> Hibernate reports every {@code SQLException}
  * at error level on its way out, so nothing in this class can precede it: the
- * writing happens below the level any {@code catch} reaches. That is now a rare
- * event rather than the routine one it used to be.
+ * writing happens below the level any {@code catch} reaches. With the advisory
+ * lock taken first, that is a rare event rather than a routine one.
  */
 @Slf4j
 @Service
@@ -214,7 +212,7 @@ public class ExecutionEnqueueService {
 	 * The insert itself, with the refusal still caught.
 	 *
 	 * <p>
-	 * Unreachable in the ordinary case now, and kept anyway: the indexes are the
+	 * Unreachable in the ordinary case, and kept anyway: the indexes are the
 	 * authority, and a path that somehow reaches one without having taken the lock
 	 * must still be answered rather than thrown.
 	 */
@@ -279,8 +277,8 @@ public class ExecutionEnqueueService {
 	 * five minute tick - the 1 + 1 rule leaves one running and one always waiting,
 	 * and the queue never drains: every pass is immediately followed by the
 	 * successor the previous tick left, while the tick after that leaves another.
-	 * Observed as five reconciles in fifteen minutes over one library, two of them
-	 * ending in error having examined nothing.
+	 * Left unchecked, that is five reconciles in fifteen minutes over one library,
+	 * two of them ending in error having examined nothing.
 	 *
 	 * <p>
 	 * So a periodic request is admitted only while nothing equivalent is active.

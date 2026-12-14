@@ -52,10 +52,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * <p>
  * From the disk this is indistinguishable from a file that vanished: the place
  * the undo was going to take it from is empty, and something is sitting where
- * it was going to put it. Read that way it used to be an error, and the file
- * stayed catalogued at a path it had already left. What tells the two apart is
- * the reversal itself, written down before anything moved - and finishing it is
- * recording what happened, not doing it a second time.
+ * it was going to put it. Read that way it would be an error, and the file
+ * would stay catalogued at a path it had already left. What tells the two apart
+ * is the reversal itself, written down before anything moved - and finishing it
+ * is recording what happened, not doing it a second time.
  */
 @SpringBootTest
 @Testcontainers

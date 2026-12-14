@@ -181,8 +181,8 @@ class CatalogLocationWriterIntegrationTest extends SharedPostgresIntegrationTest
 
 	/**
 	 * A file that went missing keeps the path as the last thing known about it. It
-	 * is a memory, not an occupant, and refusing to write over it is how the
-	 * catalog used to end up unable to record a file that really was there.
+	 * is a memory, not an occupant, and refusing to write over it would leave the
+	 * catalog unable to record a file that really is there.
 	 */
 	@Test
 	void aFileMissingFromTheDestinationDoesNotBlockIt() {

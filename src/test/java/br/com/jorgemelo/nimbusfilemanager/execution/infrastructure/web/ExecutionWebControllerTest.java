@@ -80,8 +80,8 @@ class ExecutionWebControllerTest {
 
 	/**
 	 * The reversal is queued and followed on the progress screen, like every other
-	 * run that moves files. Re-rendering this page with a summary only worked while
-	 * the moving happened inside the request.
+	 * run that moves files. Re-rendering this page with a summary would only work
+	 * if the moving happened inside the request.
 	 */
 	@Test
 	void undoQueuesTheReversalAndFollowsItOnTheProgressScreen() {

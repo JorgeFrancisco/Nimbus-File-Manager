@@ -221,9 +221,9 @@ class ExecutionEnqueueRaceIntegrationTest {
 
 	/**
 	 * And one already running, which is the case the ordinary rule allows a
-	 * successor for and a timer must not. This is the reconcile incident exactly:
-	 * a pass longer than the interval, and a tick that used to leave a successor
-	 * behind on every turn.
+	 * successor for and a timer must not: a reconcile pass longer than the
+	 * interval, and a tick that would otherwise leave a successor behind on every
+	 * turn.
 	 */
 	@Test
 	void aPeriodicRequestIsRefusedWhileAnEquivalentOneRuns() {

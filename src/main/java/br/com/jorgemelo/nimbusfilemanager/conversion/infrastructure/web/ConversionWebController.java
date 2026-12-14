@@ -134,10 +134,10 @@ public class ConversionWebController extends LocalizedComponent {
 	}
 
 	/**
-	 * Starts the batch in the background and answers with the first progress
-	 * snapshot; the screen then polls {@link #progress()} until it finishes. The
-	 * chosen options are persisted here - the same request that acts on them - so
-	 * what the screen reopens with is exactly what was last used.
+	 * Queues the batch for the worker and answers with the first progress snapshot;
+	 * the screen then polls {@link #progress()} until it finishes. The chosen
+	 * options are persisted here - the same request that acts on them - so what the
+	 * screen reopens with is exactly what was last used.
 	 */
 	@PostMapping("/app/conversion/convert")
 	@ResponseBody
@@ -152,7 +152,7 @@ public class ConversionWebController extends LocalizedComponent {
 
 		// Queued, never started here. The encoding happens in the worker, so what this
 		// answers is the first snapshot of a batch that is now waiting - the screen
-		// polls from there exactly as it did when the batch ran in this process.
+		// polls from there until it finishes.
 		if (!ids.isEmpty()) {
 			conversionLauncherService.launch(ids, options);
 		}
@@ -163,9 +163,9 @@ public class ConversionWebController extends LocalizedComponent {
 	/**
 	 * Prunes the selection the browser kept: answers with the subset of {@code ids}
 	 * that is still convertible. The screen holds its selection across pagination,
-	 * so a batch that finished while it was closed left ids behind and the counter
-	 * announced files that no longer exist as candidates. The decision is the
-	 * server's; the screen only shows what comes back.
+	 * so a batch that finishes while it is closed leaves ids behind, and without
+	 * pruning the counter would announce files that are no longer candidates. The
+	 * decision is the server's; the screen only shows what comes back.
 	 */
 	@PostMapping("/app/conversion/selection")
 	@ResponseBody

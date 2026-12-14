@@ -27,8 +27,8 @@ import br.com.jorgemelo.nimbusfilemanager.shared.application.SelfWrittenPathRegi
 
 /**
  * The filter that keeps the watcher from reacting to the application's own
- * output - a single converted file used to answer with a full recursive
- * inventory of the whole library.
+ * output - without it, a single converted file would answer with a full
+ * recursive inventory of the whole library.
  */
 class SelfWriteAwareFileChangeSourceTest {
 

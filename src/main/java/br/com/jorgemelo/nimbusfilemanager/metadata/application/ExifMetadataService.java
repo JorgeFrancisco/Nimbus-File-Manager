@@ -22,10 +22,9 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.PhotoMetadata
 /**
  * Reads a photo's EXIF block into {@link PhotoMetadata}. Everything happens
  * in-process through metadata-extractor - no external binary is spawned, which
- * is why the class no longer carries the exiftool name it was born with: the
- * name promised a tool the code never called, and an unused
- * {@code tools.exiftool} path sat on the settings screen for anyone to edit
- * with no effect.
+ * is why neither the class name nor the settings screen names an external tool:
+ * a name promising a tool the code never calls, or a tool path anyone can edit
+ * with no effect, would only mislead.
  */
 @Service
 public class ExifMetadataService {

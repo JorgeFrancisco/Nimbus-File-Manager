@@ -97,7 +97,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
  * two rows. Video stops at the terminal status of the execution: making a video
  * pair relate takes frame and gate data whose shape is the subject of its own
  * tests, and asserting an empty result here would be asserting the absence of a
- * defect this test never characterised. What was missing for video was the
+ * defect this test never characterised. What video needs proven here is the
  * crossing itself, and that is what is asserted.
  *
  * <p>
@@ -277,9 +277,8 @@ class SimilarityExecutionEndToEndIntegrationTest {
 	 * queue, the worker, and a run that regroups rather than rebuilds.
 	 *
 	 * <p>
-	 * A test that built the payload by hand would have passed against the code as
-	 * it was before this wiring existed, when no production path could reach
-	 * REGROUP at all. That is the difference this asserts.
+	 * A test that built the payload by hand would pass even if no production path
+	 * could reach REGROUP at all. That is the difference this asserts.
 	 */
 	@Test
 	void excludingAFileTheWayTheScreenDoesEndsInARegroupThatKeepsTheRelations() {
@@ -397,8 +396,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 	 * request the worker claims. Each of the two has to produce its own regroup on
 	 * its own, and the second one is the reason this test exists: the event that
 	 * asks for it is published <em>inside the worker</em>, after a commit that
-	 * happened on a worker thread, which is a place nothing had ever been observed
-	 * publishing from.
+	 * happened on a worker thread.
 	 *
 	 * <p>
 	 * The relation is counted at every step and never changes. That is the claim a
@@ -575,7 +573,7 @@ class SimilarityExecutionEndToEndIntegrationTest {
 	 * <p>
 	 * Written through the lifecycle door alone, on purpose: the column itself
 	 * refuses any other writer, but the door announces nothing. It is the shape of
-	 * a caller that forgets to - the state this whole slice exists to remove, and
+	 * a caller that forgets to - the state the announcements exist to prevent, and
 	 * the one the digest has to survive if a future one is ever missed.
 	 */
 	@Test

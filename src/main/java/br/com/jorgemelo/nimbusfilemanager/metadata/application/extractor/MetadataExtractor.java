@@ -214,27 +214,6 @@ public class MetadataExtractor {
 				.audioChannelLayout(video.audioChannelLayout()).mediaInfoJson(video.mediaInfoJson());
 	}
 
-	/**
-	 * Decides the media type of a file, giving a <b>known extension precedence over
-	 * a misleading content-sniffed MIME</b>. Content detection can report an image
-	 * MIME for a non-image file that merely embeds image bytes (e.g. a Delphi
-	 * {@code .dfm} form), which previously made such files be cataloged as photos
-	 * and sent to ffmpeg for a perceptual hash that always failed (logging a WARN
-	 * per file).
-	 *
-	 * <p>
-	 * Rules:
-	 * <ul>
-	 * <li>a known extension (image, video, audio, document, archive) is
-	 * authoritative;</li>
-	 * <li>an unknown or missing extension must <b>not</b> be promoted to a media
-	 * type by the content sniff (the false-positive case): only a non-media MIME is
-	 * accepted, otherwise the file stays {@link FileType#OTHER} and never reaches
-	 * ffmpeg/EXIF.</li>
-	 * </ul>
-	 * Genuinely supported image formats keep working because their extensions are
-	 * in {@link FileType#PHOTO}.
-	 */
 	private Long getSize(Path file) {
 		try {
 			return Files.size(file);

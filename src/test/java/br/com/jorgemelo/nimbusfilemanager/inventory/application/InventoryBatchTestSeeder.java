@@ -28,13 +28,11 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepo
  * written.
  *
  * <p>
- * It used to assemble a synchronous Spring Batch {@code JobLauncher} by hand,
- * because the production path launched the job on an async executor and a test
- * cannot assert against work that has not happened yet. With the framework gone
- * the pass is an ordinary method call - {@link InventoryScanRunner} is
- * synchronous, and only the launcher's {@code @Async} wrapper makes it a
- * background task - so this calls exactly what production calls, with nothing
- * standing in for anything.
+ * The pass is an ordinary method call - {@link InventoryScanRunner} is
+ * synchronous, and only the queue makes it a background task, when a worker
+ * claims the execution and {@code InventoryJobHandler} calls the runner - so
+ * this calls exactly what production calls, with nothing standing in for
+ * anything, and a test never asserts against work that has not happened yet.
  */
 @TestComponent
 public class InventoryBatchTestSeeder {

@@ -30,13 +30,12 @@ import br.com.jorgemelo.nimbusfilemanager.worker.application.constants.WorkerCon
  * nothing else.
  *
  * <p>
- * Which of the two is decided by whether the worker's launcher is there, next to
- * the runtime this process is running on. That is a file that exists or does
- * not. It used to be decided by asking where this class had been loaded from,
- * and inside the packaged jar that question has no answer of the kind the code
- * expected: the location is a URI into a nested archive, which threw as the
- * application started and left the installed product showing a failure dialog
- * and nothing else.
+ * Which of the two is decided by whether the worker's launcher is there, next
+ * to the runtime this process is running on. That is a file that exists or does
+ * not. Asking where this class was loaded from instead would have no usable
+ * answer inside the packaged jar: the location is a URI into a nested archive,
+ * which throws as the application starts and leaves the installed product
+ * showing a failure dialog and nothing else.
  *
  * <p>
  * {@code ProcessBuilder} on the executable directly, never through a shell. The

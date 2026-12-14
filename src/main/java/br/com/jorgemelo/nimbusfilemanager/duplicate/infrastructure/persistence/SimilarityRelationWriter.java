@@ -192,13 +192,13 @@ public class SimilarityRelationWriter {
 	 * The batching itself, with no transaction of its own.
 	 *
 	 * <p>
-	 * {@link #replaceAll} used to reach it by calling {@link #save}, and that was a
-	 * transaction boundary that only appeared to exist: a call from inside the same
-	 * object never passes through the Spring proxy, so the annotation on
-	 * {@code save} did nothing there. It happened to be harmless - the caller was
-	 * already transactional and that is exactly the behaviour wanted, one delete and
-	 * every insert in one unit - but a guarantee that holds by accident holds until
-	 * somebody moves the call.
+	 * {@link #replaceAll} reaches it directly rather than by calling {@link #save},
+	 * because that would be a transaction boundary that only appears to exist: a
+	 * call from inside the same object never passes through the Spring proxy, so
+	 * the annotation on {@code save} would do nothing there. It would happen to be
+	 * harmless - the caller is already transactional and that is exactly the
+	 * behaviour wanted, one delete and every insert in one unit - but a guarantee
+	 * that holds by accident holds until somebody moves the call.
 	 *
 	 * <p>
 	 * So the shared work lives here, unannotated, and each public entry point
