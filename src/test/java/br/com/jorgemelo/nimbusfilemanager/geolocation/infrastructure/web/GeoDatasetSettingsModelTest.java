@@ -3,9 +3,11 @@ package br.com.jorgemelo.nimbusfilemanager.geolocation.infrastructure.web;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Map;
 
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.ui.ExtendedModelMap;
@@ -17,7 +19,9 @@ import br.com.jorgemelo.nimbusfilemanager.geolocation.application.MediaLocationS
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.OfflineGeoDataset;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.ReverseGeocodingStrategyRegistry;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.constants.GeolocationConstants;
+import br.com.jorgemelo.nimbusfilemanager.geolocation.application.dto.OfflineGeoDatasetStatus;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
 
 class GeoDatasetSettingsModelTest {
@@ -36,6 +40,11 @@ class GeoDatasetSettingsModelTest {
 			reverseGeocodingStrategyRegistry);
 	private final TestingAuthenticationToken authentication = new TestingAuthenticationToken("Admin@Example.com", "pw");
 
+	@BeforeEach
+	void noDatasetYet() {
+		when(offlineGeoDataset.status()).thenReturn(OfflineGeoDatasetStatus.unavailable("C:/geo"));
+	}
+
 	@Test
 	void shouldPreselectTheSavedLocationRebuildScope() {
 		when(preferences.find("Admin@Example.com", GeolocationConstants.GEO_PAGE_KEY))
@@ -46,6 +55,29 @@ class GeoDatasetSettingsModelTest {
 		model.addTo(view, authentication);
 
 		Assertions.assertThat(view).containsEntry("geoRebuildScope", "ALL");
+	}
+
+	/**
+	 * Every action on the dataset waits for the import, the rebuild and the
+	 * inventory; the ones that read it also need it to be there.
+	 */
+	@Test
+	void holdsTheDatasetActionsWhileAnythingUsesItAndOffersTheScopesInWords() {
+		ExtendedModelMap idle = new ExtendedModelMap();
+		ExtendedModelMap busy = new ExtendedModelMap();
+
+		model.addTo(idle, authentication);
+
+		when(geoRunReader.rebuildRunning()).thenReturn(true);
+
+		model.addTo(busy, authentication);
+
+		Assertions.assertThat(idle).containsEntry("geoCanChange", true)
+				.as("no dataset to rebuild from or remove").containsEntry("geoCanUseDataset", false);
+		Assertions.assertThat(busy).containsEntry("geoCanChange", false).containsEntry("geoCanUseDataset", false);
+		Assertions.assertThat(idle.get("geoRebuildScopes")).isEqualTo(List.of(
+				new ChoiceOption("PENDING", "Apenas pendentes"), new ChoiceOption("LOW_CONFIDENCE", "Baixa confiança"),
+				new ChoiceOption("ALL", "Todas")));
 	}
 
 	@Test

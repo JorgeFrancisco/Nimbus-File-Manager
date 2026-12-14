@@ -126,7 +126,7 @@
 	// the orderly way in; the catch above is the one for a server that stopped
 	// answering without having said so.
 	function waitForRestartAfterUpdate() {
-		if (document.querySelector('[data-update-phase="STARTING"]')) enterRestartWait();
+		if (document.querySelector('[data-update-restarting="true"]')) enterRestartWait();
 	}
 
 	// An update is the one operation that takes the server down with it: the

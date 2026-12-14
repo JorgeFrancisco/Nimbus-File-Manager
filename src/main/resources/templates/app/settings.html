@@ -161,7 +161,7 @@
 								th:data-confirm="#{settings.backup.restoreConfirm}">
 							<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 							<input type="hidden" name="name" th:value="${backup.name()}">
-							<button type="submit" class="secondary" th:disabled="${inventoryRunning or backupRunning}"
+							<button type="submit" class="secondary" th:disabled="${!backupCanRestore}"
 									th:text="#{settings.backup.restore}"></button>
 						</form>
 						<form th:action="@{/app/settings/backup/delete}" method="post"
@@ -213,7 +213,7 @@
 			<div class="panel-actions" th:if="${toolStatus.installable()}">
 				<form th:action="@{/app/settings/tools/install}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-					<button type="submit" th:disabled="${toolInstallRunning or inventoryRunning}"
+					<button type="submit" th:disabled="${!toolCanInstall}"
 						th:text="${toolStatus.complete()} ? #{settings.tools.update} : #{settings.tools.install}"></button>
 				</form>
 			</div>
@@ -242,7 +242,7 @@
 		</section>
 		<section id="update-admin" class="panel section" data-operation-panel="update"
 				th:attr="data-operation-running=${updateProgress.running()},
-					data-update-phase=${updateProgress.phase().name()}">
+					data-update-restarting=${updateRestarting}">
 			<h2 th:text="#{settings.update.title}"></h2>
 			<p class="muted" th:text="#{settings.update.intro}"></p>
 
@@ -258,29 +258,19 @@
 					: #{settings.update.neverChecked}"></dd></div>
 			</dl>
 
-			<div th:if="${updateStatus.canInstall() and not updateProgress.running()}" class="alert" role="status"
+			<div th:if="${updateCanInstall}" class="alert" role="status"
 				th:text="#{settings.update.installWarning}"></div>
 
-			<div th:if="${updateProgress.running()}" class="alert" role="status">
-				<span th:if="${updateProgress.phase().name() == 'DOWNLOADING'}"
-					th:text="${updateProgress.percent() >= 0}
-						? #{settings.update.downloading(${#numbers.formatDecimal(updateProgress.percent(), 1, 0)})}
-						: #{settings.update.downloadingUnknown}"></span>
-				<span th:if="${updateProgress.phase().name() == 'VERIFYING'}"
-					th:text="#{settings.update.verifying}"></span>
-				<span th:if="${updateProgress.phase().name() == 'STARTING'}"
-					th:text="#{settings.update.starting}"></span>
-			</div>
+			<div th:if="${updatePhaseLabel != null}" class="alert" role="status" th:text="${updatePhaseLabel}"></div>
 
-			<div th:if="${updateProgress.phase().name() == 'FAILED' and updateProgress.message() != null}"
-				class="alert error" role="alert" th:text="${updateProgress.message()}"></div>
+			<div th:if="${updateFailure != null}" class="alert error" role="alert" th:text="${updateFailure}"></div>
 
 			<div class="panel-actions">
 				<form th:if="${updateStatus.canCheck()}" th:action="@{/app/settings/update/check}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 					<button type="submit" class="button secondary" th:text="#{settings.update.check}"></button>
 				</form>
-				<form th:if="${updateStatus.canInstall() and not updateProgress.running()}"
+				<form th:if="${updateCanInstall}"
 					th:action="@{/app/settings/update/install}" method="post">
 					<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 					<button type="submit" th:attr="data-confirm=#{settings.update.confirm}"
@@ -352,31 +342,30 @@
 					<label for="geoRebuildScope" th:text="#{settings.geo.rebuildLabel}"></label>
 					<div class="geo-rebuild-controls">
 						<select id="geoRebuildScope" name="scope">
-							<option value="PENDING" th:selected="${geoRebuildScope == 'PENDING'}" th:text="#{settings.geo.scopePending}"></option>
-							<option value="LOW_CONFIDENCE" th:selected="${geoRebuildScope == 'LOW_CONFIDENCE'}" th:text="#{settings.geo.scopeLowConfidence}"></option>
-							<option value="ALL" th:selected="${geoRebuildScope == 'ALL'}" th:text="#{settings.geo.scopeAll}"></option>
+							<option th:each="scope : ${geoRebuildScopes}" th:value="${scope.value()}"
+									th:selected="${scope.value() == geoRebuildScope}" th:text="${scope.label()}"></option>
 						</select>
-						<button type="submit" th:disabled="${geoRebuildRunning or geoImportRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.rebuild}"></button>
+						<button type="submit" th:disabled="${!geoCanUseDataset}" th:text="#{settings.geo.rebuild}"></button>
 					</div>
 				</form>
 				<div class="panel-actions">
 					<form th:unless="${geoEnabled}" th:action="@{/app/settings/geodata/enable}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
+						<button type="submit" th:disabled="${!geoCanChange}"
 								th:text="#{settings.geo.enable}"></button>
 					</form>
 					<button type="button" class="secondary" id="geoDisableOpen" th:if="${geoEnabled}"
-							th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
+							th:disabled="${!geoCanChange}"
 							th:text="#{settings.geo.disable}"></button>
 					<form th:action="@{/app/settings/geodata/download}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}"
+						<button type="submit" th:disabled="${!geoCanChange}"
 								th:text="${geoStatus.available()} ? #{settings.geo.update} : #{settings.geo.download}"></button>
 					</form>
 					<form th:action="@{/app/settings/geodata/remove}" method="post"
 							th:data-confirm="#{settings.geo.removeConfirm}">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning or !geoStatus.available()}" th:text="#{settings.geo.remove}"></button>
+						<button type="submit" class="secondary" th:disabled="${!geoCanUseDataset}" th:text="#{settings.geo.remove}"></button>
 					</form>
 					<!--
 						Disabling asks about the data in the same breath, because that is the moment it
@@ -405,7 +394,7 @@
 					</div>
 					<form th:action="@{/app/settings/geodata/clear-cache}" method="post">
 						<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-						<button type="submit" class="secondary" th:disabled="${geoImportRunning or geoRebuildRunning or inventoryRunning}" th:text="#{settings.geo.clearCache}"></button>
+						<button type="submit" class="secondary" th:disabled="${!geoCanChange}" th:text="#{settings.geo.clearCache}"></button>
 					</form>
 				</div>
 			</div>
@@ -504,7 +493,7 @@
 				<small class="muted section" th:text="#{settings.metadata.perRunLimit(${#numbers.formatInteger(metadataRebuildLimit, 1, 'POINT')})}"></small>
 
 				<div class="actions">
-					<button type="submit" th:disabled="${metadataRebuildRunning or inventoryRunning}" th:text="#{settings.metadata.rebuild}"></button>
+					<button type="submit" th:disabled="${!metadataRebuildCanStart}" th:text="#{settings.metadata.rebuild}"></button>
 				</div>
 			</form>
 		</section>

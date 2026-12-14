@@ -1,16 +1,17 @@
 package br.com.jorgemelo.nimbusfilemanager.settings.infrastructure.web;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
-import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ToolInstallSnapshot;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolInstallAsyncRunner;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolInstaller;
+import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ToolInstallSnapshot;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.SettingsSectionModel;
 
 /**
@@ -26,20 +27,25 @@ public class ExternalToolSettingsModel implements SettingsSectionModel {
 	private final ExternalToolInstaller externalToolInstaller;
 	private final ExternalToolInstallAsyncRunner installAsyncRunner;
 	private final EtaLabels etaLabels;
+	private final InventoryRunningState inventoryRunningState;
 
 	@Autowired
 	public ExternalToolSettingsModel(ExternalToolInstaller externalToolInstaller,
-			ExternalToolInstallAsyncRunner installAsyncRunner,
-			EtaLabels etaLabels) {
+			ExternalToolInstallAsyncRunner installAsyncRunner, EtaLabels etaLabels,
+			InventoryRunningState inventoryRunningState) {
 		this.externalToolInstaller = externalToolInstaller;
 		this.installAsyncRunner = installAsyncRunner;
 		this.etaLabels = etaLabels;
+		this.inventoryRunningState = inventoryRunningState;
 	}
 
 	@Override
 	public void addTo(Model model, Authentication authentication) {
 		model.addAttribute("toolStatus", externalToolInstaller.status());
 		model.addAttribute("toolInstallRunning", installAsyncRunner.isRunning());
+
+		// An inventory is using the tools being replaced, so the install waits for it.
+		model.addAttribute("toolCanInstall", !installAsyncRunner.isRunning() && !inventoryRunningState.isRunning());
 		model.addAttribute("toolInstallError", installAsyncRunner.lastError());
 		model.addAttribute("toolInstallResult", installAsyncRunner.lastResult());
 		// Read once: it is live progress, so two reads are two different moments -

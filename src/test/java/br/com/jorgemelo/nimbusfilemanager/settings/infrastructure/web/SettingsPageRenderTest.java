@@ -25,28 +25,26 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.ui.Model;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncRunner;
-import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.dto.BackupSnapshot;
 import br.com.jorgemelo.nimbusfilemanager.backup.domain.enums.BackupPhase;
 import br.com.jorgemelo.nimbusfilemanager.backup.infrastructure.web.BackupSettingsModel;
 import br.com.jorgemelo.nimbusfilemanager.database.application.dto.EmbeddedDatabaseStatus;
 import br.com.jorgemelo.nimbusfilemanager.database.infrastructure.web.EmbeddedDatabaseSettingsModel;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.DuplicateExclusionService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionRetentionPreferences;
-import br.com.jorgemelo.nimbusfilemanager.inventory.application.watch.InventoryWatchService;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.dto.OfflineGeoDatasetStatus;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.LocationProvider;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.LocationRebuildScope;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.infrastructure.web.GeoDatasetSettingsModel;
+import br.com.jorgemelo.nimbusfilemanager.inventory.application.watch.InventoryWatchService;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRebuildLauncher;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRunReader;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.security.domain.repository.AppUserRepository;
-import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.QuarantineFolderPolicy;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.constants.SettingsConstants;
@@ -54,9 +52,12 @@ import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ExternalToolS
 import br.com.jorgemelo.nimbusfilemanager.settings.application.dto.ToolInstallSnapshot;
 import br.com.jorgemelo.nimbusfilemanager.settings.domain.enums.ToolInstallPhase;
 import br.com.jorgemelo.nimbusfilemanager.settings.domain.model.AppSetting;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.BackgroundWorkGate;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.LocaleConfig;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WebMvcConfig;
+import br.com.jorgemelo.nimbusfilemanager.update.application.UpdateCheckService;
 import br.com.jorgemelo.nimbusfilemanager.update.application.dto.UpdateInstallSnapshot;
 import br.com.jorgemelo.nimbusfilemanager.update.application.dto.UpdateStatus;
 import br.com.jorgemelo.nimbusfilemanager.update.domain.enums.UpdatePhase;
@@ -166,7 +167,10 @@ class SettingsPageRenderTest {
 			model.addAttribute("geoCacheSize", 0);
 			model.addAttribute("geoResolvedCount", 0L);
 			model.addAttribute("geoPendingCount", 0L);
-			model.addAttribute("geoRebuildScopes", LocationRebuildScope.values());
+			model.addAttribute("geoRebuildScopes", List.of(new ChoiceOption("PENDING", "Apenas pendentes"),
+					new ChoiceOption("ALL", "Todas")));
+			model.addAttribute("geoCanChange", true);
+			model.addAttribute("geoCanUseDataset", false);
 			model.addAttribute("geoRebuildScope", LocationRebuildScope.PENDING.name());
 			model.addAttribute("locationProviders", List.of(LocationProvider.ADMIN_BOUNDARIES));
 
@@ -178,6 +182,7 @@ class SettingsPageRenderTest {
 
 			model.addAttribute("toolStatus", MISSING_TOOLS);
 			model.addAttribute("toolInstallRunning", false);
+			model.addAttribute("toolCanInstall", true);
 			model.addAttribute("toolInstallProgress",
 					new ToolInstallSnapshot(ToolInstallPhase.IDLE, 0, -1, -1, EtaEstimate.notApplicable()));
 
@@ -190,6 +195,7 @@ class SettingsPageRenderTest {
 			model.addAttribute("backups", List.of());
 			model.addAttribute("backupFolder", "C:/app/workspace/backup");
 			model.addAttribute("backupRunning", false);
+			model.addAttribute("backupCanRestore", true);
 			model.addAttribute("backupProgress", new BackupSnapshot(BackupPhase.IDLE, 0));
 
 			return null;

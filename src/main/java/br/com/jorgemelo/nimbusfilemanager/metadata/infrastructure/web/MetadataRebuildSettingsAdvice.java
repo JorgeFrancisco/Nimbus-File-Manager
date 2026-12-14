@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRunReader;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.MetadataRebuildPreferences;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.MetadataRebuildRequest;
@@ -49,17 +50,23 @@ public class MetadataRebuildSettingsAdvice {
 	private final MetadataRunReader metadataRunReader;
 	private final EtaLabels etaLabels;
 	private final UserPagePreferenceService userPagePreferenceService;
+	private final InventoryRunningState inventoryRunningState;
 
 	public MetadataRebuildSettingsAdvice(EtaLabels etaLabels, MetadataRunReader metadataRunReader,
-			UserPagePreferenceService userPagePreferenceService) {
+			UserPagePreferenceService userPagePreferenceService, InventoryRunningState inventoryRunningState) {
 		this.metadataRunReader = metadataRunReader;
 		this.etaLabels = etaLabels;
 		this.userPagePreferenceService = userPagePreferenceService;
+		this.inventoryRunningState = inventoryRunningState;
 	}
 
 	@ModelAttribute
 	public void addTo(Model model, Authentication authentication) {
 		model.addAttribute("metadataRebuildRunning", metadataRunReader.isRunning());
+
+		// The rebuild rewrites what an inventory is writing, so it waits for it.
+		model.addAttribute("metadataRebuildCanStart",
+				!metadataRunReader.isRunning() && !inventoryRunningState.isRunning());
 		model.addAttribute("metadataRebuildProcessed", metadataRunReader.processed());
 		model.addAttribute("metadataRebuildTotal", metadataRunReader.total());
 		model.addAttribute("metadataRebuildPercent", metadataRunReader.percent());

@@ -1,5 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.geolocation.infrastructure.web;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +18,8 @@ import br.com.jorgemelo.nimbusfilemanager.geolocation.application.ReverseGeocodi
 import br.com.jorgemelo.nimbusfilemanager.geolocation.application.constants.GeolocationConstants;
 import br.com.jorgemelo.nimbusfilemanager.geolocation.domain.enums.LocationRebuildScope;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.SettingsSectionModel;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.EnumUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
@@ -28,7 +32,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
  * matching write actions live in {@link SettingsGeodataWebController}.
  */
 @Component
-public class GeoDatasetSettingsModel implements SettingsSectionModel {
+public class GeoDatasetSettingsModel extends LocalizedComponent implements SettingsSectionModel {
 
 	private final OfflineGeoDataset offlineGeoDataset;
 	private final MediaLocationService mediaLocationService;
@@ -73,7 +77,16 @@ public class GeoDatasetSettingsModel implements SettingsSectionModel {
 		model.addAttribute("geoRebuildEta", etaLabels.label(geoRunReader.rebuildEta()));
 		model.addAttribute("geoRebuildError", geoRunReader.rebuildError());
 		model.addAttribute("geoRebuildResult", geoRunReader.lastRebuildResult());
-		model.addAttribute("geoRebuildScopes", LocationRebuildScope.values());
+		model.addAttribute("geoRebuildScopes", scopeOptions());
+
+		// The dataset is shared by the import, the rebuild and the inventory, so any
+		// of them running holds every action on it; the ones that read the dataset
+		// also need it to be there.
+		boolean canChange = !geoRunReader.importRunning() && !geoRunReader.rebuildRunning()
+				&& !inventoryRunningState.isRunning();
+
+		model.addAttribute("geoCanChange", canChange);
+		model.addAttribute("geoCanUseDataset", canChange && offlineGeoDataset.status().available());
 
 		// Feeds the provider dropdown of the location settings row: an implemented
 		// provider is the only value that resolves anything, and a free-text field let
@@ -85,6 +98,19 @@ public class GeoDatasetSettingsModel implements SettingsSectionModel {
 
 		model.addAttribute("geoRebuildScope",
 				parseScope(geoPreferences.get(GeolocationConstants.GEO_REBUILD_SCOPE_KEY)).name());
+	}
+
+	private List<ChoiceOption> scopeOptions() {
+		return Arrays.stream(LocationRebuildScope.values())
+				.map(scope -> new ChoiceOption(scope.name(), scopeLabel(scope))).toList();
+	}
+
+	private String scopeLabel(LocationRebuildScope scope) {
+		return switch (scope) {
+		case PENDING -> message("settings.geo.scopePending");
+		case LOW_CONFIDENCE -> message("settings.geo.scopeLowConfidence");
+		case ALL -> message("settings.geo.scopeAll");
+		};
 	}
 
 	private LocationRebuildScope parseScope(String value) {

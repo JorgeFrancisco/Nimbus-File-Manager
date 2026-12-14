@@ -1,16 +1,17 @@
 package br.com.jorgemelo.nimbusfilemanager.backup.infrastructure.web;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import org.springframework.ui.Model;
 
-import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.BackupFolderResolver;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupAsyncRunner;
-import br.com.jorgemelo.nimbusfilemanager.backup.application.RestoreNotice;
 import br.com.jorgemelo.nimbusfilemanager.backup.application.CatalogBackupService;
+import br.com.jorgemelo.nimbusfilemanager.backup.application.RestoreNotice;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.NimbusProfiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web.SettingsSectionModel;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 
@@ -28,14 +29,17 @@ public class BackupSettingsModel implements SettingsSectionModel {
 	private final BackupFolderResolver backupFolderResolver;
 	private final CatalogBackupAsyncRunner asyncRunner;
 	private final RestoreNotice restoreNotice;
+	private final InventoryRunningState inventoryRunningState;
 
 	@Autowired
 	public BackupSettingsModel(CatalogBackupService catalogBackupService, BackupFolderResolver backupFolderResolver,
-			CatalogBackupAsyncRunner asyncRunner, RestoreNotice restoreNotice) {
+			CatalogBackupAsyncRunner asyncRunner, RestoreNotice restoreNotice,
+			InventoryRunningState inventoryRunningState) {
 		this.catalogBackupService = catalogBackupService;
 		this.backupFolderResolver = backupFolderResolver;
 		this.asyncRunner = asyncRunner;
 		this.restoreNotice = restoreNotice;
+		this.inventoryRunningState = inventoryRunningState;
 	}
 
 	@Override
@@ -43,6 +47,10 @@ public class BackupSettingsModel implements SettingsSectionModel {
 		model.addAttribute("backups", catalogBackupService.list());
 		model.addAttribute("backupFolder", PathUtils.normalize(backupFolderResolver.folder()));
 		model.addAttribute("backupRunning", asyncRunner.isRunning());
+
+		// A restore replaces the catalog an inventory is writing to, so it waits for
+		// both the inventory and any other backup work.
+		model.addAttribute("backupCanRestore", !asyncRunner.isRunning() && !inventoryRunningState.isRunning());
 		model.addAttribute("backupProgress", asyncRunner.progress());
 		model.addAttribute("backupError", asyncRunner.lastError());
 		model.addAttribute("backupResult", asyncRunner.lastResult());

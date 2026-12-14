@@ -13,10 +13,10 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionRetentionPreferences;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionTypeOption;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.settings.infrastructure.web.SettingsWebController;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.EnumUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.SecurityUtils;
@@ -57,12 +57,12 @@ public class ExecutionRetentionSettingsAdvice {
 	}
 
 	/** Every kind, in the order its name reads in the user's language. */
-	private List<ExecutionTypeOption> options() {
+	private List<ChoiceOption> options() {
 		Collator collator = Collator.getInstance(LocaleContextHolder.getLocale());
 
 		return Arrays.stream(ExecutionType.values())
-				.map(type -> new ExecutionTypeOption(type.name(), executionLabels.type(type)))
-				.sorted(Comparator.comparing(ExecutionTypeOption::label, collator)).toList();
+				.map(type -> new ChoiceOption(type.name(), executionLabels.type(type)))
+				.sorted(Comparator.comparing(ChoiceOption::label, collator)).toList();
 	}
 
 	/**

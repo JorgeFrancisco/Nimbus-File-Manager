@@ -14,8 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
 
-import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.MetadataRunReader;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.MetadataRebuildPreferences;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.MetadataRebuildRequest;
@@ -32,8 +33,26 @@ class MetadataRebuildSettingsAdviceTest {
 	private final UserPagePreferenceService userPagePreferenceService = mock(UserPagePreferenceService.class);
 	private final EtaLabels etaLabels = mock(EtaLabels.class);
 
+	private final InventoryRunningState inventoryRunningState = mock(InventoryRunningState.class);
+
 	private final MetadataRebuildSettingsAdvice advice = new MetadataRebuildSettingsAdvice(etaLabels, runner,
-			userPagePreferenceService);
+			userPagePreferenceService, inventoryRunningState);
+
+	/** The rebuild waits for itself and for an inventory. */
+	@Test
+	void offersTheRebuildOnlyWhileNeitherItNorAnInventoryRuns() {
+		Model idle = new ConcurrentModel();
+		Model inventory = new ConcurrentModel();
+
+		advice.addTo(idle, null);
+
+		when(inventoryRunningState.isRunning()).thenReturn(true);
+
+		advice.addTo(inventory, null);
+
+		Assertions.assertThat(idle.getAttribute("metadataRebuildCanStart")).isEqualTo(true);
+		Assertions.assertThat(inventory.getAttribute("metadataRebuildCanStart")).isEqualTo(false);
+	}
 
 	@Test
 	void publishesTheProgressOfTheRunningRebuild() {
@@ -49,6 +68,7 @@ class MetadataRebuildSettingsAdviceTest {
 		advice.addTo(model, null);
 
 		Assertions.assertThat(model.getAttribute("metadataRebuildRunning")).isEqualTo(true);
+		Assertions.assertThat(model.getAttribute("metadataRebuildCanStart")).isEqualTo(false);
 		Assertions.assertThat(model.getAttribute("metadataRebuildProcessed")).isEqualTo(30L);
 		Assertions.assertThat(model.getAttribute("metadataRebuildTotal")).isEqualTo(100L);
 		Assertions.assertThat(model.getAttribute("metadataRebuildPercent")).isEqualTo(30.0);

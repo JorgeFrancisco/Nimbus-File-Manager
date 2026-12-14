@@ -9,6 +9,7 @@ import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.EtaLabels;
+import br.com.jorgemelo.nimbusfilemanager.execution.application.InventoryRunningState;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolInstallAsyncRunner;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolInstaller;
@@ -29,11 +30,15 @@ class ExternalToolSettingsModelTest {
 	private final ExternalToolInstaller installer = mock(ExternalToolInstaller.class);
 	private final ExternalToolInstallAsyncRunner runner = mock(ExternalToolInstallAsyncRunner.class);
 
-	private final ExternalToolSettingsModel model = new ExternalToolSettingsModel(installer, runner, mock(EtaLabels.class));
+	private final InventoryRunningState inventoryRunningState = mock(InventoryRunningState.class);
+
+	private final ExternalToolSettingsModel model = new ExternalToolSettingsModel(installer, runner,
+			mock(EtaLabels.class), inventoryRunningState);
 
 	@Test
 	void publishesTheStatusAndTheProgressOfTheInstallation() {
-		ToolInstallSnapshot snapshot = new ToolInstallSnapshot(ToolInstallPhase.DOWNLOADING, 10, 100, 10D, EtaEstimate.of(300));
+		ToolInstallSnapshot snapshot = new ToolInstallSnapshot(ToolInstallPhase.DOWNLOADING, 10, 100, 10D,
+				EtaEstimate.of(300));
 
 		when(installer.status()).thenReturn(STATUS);
 		when(runner.isRunning()).thenReturn(true);
@@ -44,7 +49,28 @@ class ExternalToolSettingsModelTest {
 		model.addTo(attributes, null);
 
 		Assertions.assertThat(attributes.asMap()).containsEntry("toolStatus", STATUS)
-				.containsEntry("toolInstallRunning", true).containsEntry("toolInstallProgress", snapshot);
+				.containsEntry("toolInstallRunning", true).containsEntry("toolInstallProgress", snapshot)
+				.containsEntry("toolCanInstall", false);
+	}
+
+	/** An inventory is using the tools, so the install waits for it too. */
+	@Test
+	void offersTheInstallOnlyWhileNoInventoryRuns() {
+		when(installer.status()).thenReturn(STATUS);
+		when(runner.progress()).thenReturn(new ToolInstallSnapshot(ToolInstallPhase.IDLE, 0, -1, -1,
+				EtaEstimate.notApplicable()));
+
+		Model idle = new ExtendedModelMap();
+		Model inventory = new ExtendedModelMap();
+
+		model.addTo(idle, null);
+
+		when(inventoryRunningState.isRunning()).thenReturn(true);
+
+		model.addTo(inventory, null);
+
+		Assertions.assertThat(idle.getAttribute("toolCanInstall")).isEqualTo(true);
+		Assertions.assertThat(inventory.getAttribute("toolCanInstall")).isEqualTo(false);
 	}
 
 	/**

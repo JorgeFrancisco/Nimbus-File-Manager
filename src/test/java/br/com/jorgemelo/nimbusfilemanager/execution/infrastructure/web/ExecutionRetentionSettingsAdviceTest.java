@@ -14,9 +14,9 @@ import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
 
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionRetentionPreferences;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionTypeOption;
 import br.com.jorgemelo.nimbusfilemanager.preferences.application.UserPagePreferenceService;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.ChoiceOption;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 
 /** Read side of the execution history cleanup: the types and the choices. */
@@ -33,11 +33,11 @@ class ExecutionRetentionSettingsAdviceTest {
 		advice.addTo(model, null);
 
 		@SuppressWarnings("unchecked")
-		List<ExecutionTypeOption> options = (List<ExecutionTypeOption>) model.getAttribute("executionRetentionTypes");
+		List<ChoiceOption> options = (List<ChoiceOption>) model.getAttribute("executionRetentionTypes");
 
 		Assertions.assertThat(options).hasSize(ExecutionType.values().length)
-				.contains(new ExecutionTypeOption("ORGANIZATION_PREVIEW", "Prévia de organização"));
-		Assertions.assertThat(options).extracting(ExecutionTypeOption::label)
+				.contains(new ChoiceOption("ORGANIZATION_PREVIEW", "Prévia de organização"));
+		Assertions.assertThat(options).extracting(ChoiceOption::label)
 				.isSortedAccordingTo(Collator.getInstance(LocaleContextHolder.getLocale()));
 	}
 

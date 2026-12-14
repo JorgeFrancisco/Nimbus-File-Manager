@@ -68,6 +68,49 @@ class UpdateSettingsModelTest {
 		Assertions.assertThat(status.canInstall()).isTrue();
 	}
 
+	/**
+	 * The install is offered only while nothing is installing, the running phase
+	 * arrives in words, and a failure only with its message.
+	 */
+	@Test
+	void wordsThePhaseAndOffersTheInstallOnlyWhileNothingInstalls() {
+		when(updateCheckService.available()).thenReturn(Optional.of(update()));
+		when(updateInstallService.canInstall()).thenReturn(true);
+
+		UpdateInstallProgress progress = new UpdateInstallProgress();
+		Model idle = render(progress);
+
+		progress.start();
+		progress.startDownload(-1);
+
+		Model downloading = render(progress);
+
+		progress.starting();
+
+		Model starting = render(progress);
+
+		progress.failed("checksum mismatch");
+
+		Model failed = render(progress);
+
+		Assertions.assertThat(idle.getAttribute("updateCanInstall")).isEqualTo(true);
+		Assertions.assertThat(idle.getAttribute("updatePhaseLabel")).isNull();
+		Assertions.assertThat(downloading.getAttribute("updateCanInstall")).isEqualTo(false);
+		Assertions.assertThat(downloading.getAttribute("updatePhaseLabel")).isNotNull();
+		Assertions.assertThat(starting.getAttribute("updateRestarting")).isEqualTo(true);
+		Assertions.assertThat(failed.getAttribute("updateFailure")).isEqualTo("checksum mismatch");
+		Assertions.assertThat(failed.getAttribute("updateRestarting")).isEqualTo(false);
+	}
+
+	private Model render(UpdateInstallProgress progress) {
+		Model model = new ConcurrentModel();
+
+		new UpdateSettingsModel(updateCheckService, updateInstallService, properties(true), progress).addTo(model,
+				null);
+
+		return model;
+	}
+
 	private static UpdateProperties properties(boolean enabled) {
 		return new UpdateProperties(enabled, "https://example.invalid", Duration.ofMinutes(15));
 	}
