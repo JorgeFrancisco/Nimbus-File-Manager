@@ -30,6 +30,16 @@ public class ExecutionDetailLabels extends LocalizedComponent {
 		};
 	}
 
+	/** How a movement status is shown: done, skipped, failed or anything else. */
+	public String movementStatusTone(MovementStatus status) {
+		return switch (status) {
+		case MOVED -> "ok";
+		case SKIPPED -> "warn";
+		case ERROR -> "error";
+		case PENDING, UNDONE -> "info";
+		};
+	}
+
 	public String movementReason(MovementReason reason) {
 		return switch (reason) {
 		case NONE -> message("backend.movement.reason.none");
@@ -74,6 +84,17 @@ public class ExecutionDetailLabels extends LocalizedComponent {
 		}
 
 		return labels;
+	}
+
+	/** Every movement status tone by enum name, beside its label. */
+	public Map<String, String> movementStatusTones() {
+		Map<String, String> tones = new HashMap<>();
+
+		for (MovementStatus status : MovementStatus.values()) {
+			tones.put(status.name(), movementStatusTone(status));
+		}
+
+		return tones;
 	}
 
 	/** Every movement reason label by enum name, for the integrity summary. */

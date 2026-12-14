@@ -20,7 +20,7 @@
 					<td th:text="${execution.executionId()}"></td>
 					<td th:text="${execution.typeLabel()}"></td>
 					<td th:text="${execution.triggerLabel()}"></td>
-					<td><span class="badge" th:classappend="${execution.status() == 'FINISHED' ? 'ok' : ((execution.status() == 'FINISHED_WITH_ERRORS' or execution.status() == 'REJECTED') ? 'warn' : ((execution.status() == 'PENDING' or execution.status() == 'RUNNING') ? 'info' : 'error'))}" th:text="${execution.statusLabel()}"></span></td>
+					<td><span class="badge" th:classappend="${execution.statusTone()}" th:text="${execution.statusLabel()}"></span></td>
 					<td th:text="${execution.startedAtLabel()}"></td>
 					<td class="path" th:text="${execution.sourcePath()}"></td>
 					<td th:text="${execution.errors()}"></td>

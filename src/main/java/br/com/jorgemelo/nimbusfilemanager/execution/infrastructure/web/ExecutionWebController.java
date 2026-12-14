@@ -16,6 +16,7 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.Execut
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionStatusNames;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionResponse;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.OrganizationService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionStatus;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
@@ -38,12 +39,14 @@ public class ExecutionWebController extends LocalizedComponent {
 	private final ExecutionQueryService executionQueryService;
 	private final OrganizationService organizationService;
 	private final ExecutionDetailLabels detailLabels;
+	private final ExecutionLabels executionLabels;
 
 	public ExecutionWebController(ExecutionQueryService executionQueryService, OrganizationService organizationService,
-			ExecutionDetailLabels detailLabels) {
+			ExecutionDetailLabels detailLabels, ExecutionLabels executionLabels) {
 		this.executionQueryService = executionQueryService;
 		this.organizationService = organizationService;
 		this.detailLabels = detailLabels;
+		this.executionLabels = executionLabels;
 	}
 
 	@GetMapping("/app/executions/{id}")
@@ -65,6 +68,12 @@ public class ExecutionWebController extends LocalizedComponent {
 
 		addPermissions(model, execution);
 		addLabels(model);
+		model.addAttribute("executionMessageTone",
+				executionLabels.messageTone(ExecutionStatus.valueOf(execution.status())));
+
+		// Where "back" leads when there is no history to go back to: the screen this
+		// kind of run is started from.
+		model.addAttribute("backUrl", ORGANIZATION.equals(execution.executionType()) ? "/app/organization" : "/app");
 
 		return VIEW_EXECUTION_DETAIL;
 	}
@@ -94,6 +103,7 @@ public class ExecutionWebController extends LocalizedComponent {
 	 */
 	private void addLabels(Model model) {
 		model.addAttribute("movementStatusLabels", detailLabels.movementStatuses());
+		model.addAttribute("movementStatusTones", detailLabels.movementStatusTones());
 		model.addAttribute("movementReasonLabels", detailLabels.movementReasons());
 		model.addAttribute("executionErrorTypeLabels", detailLabels.executionErrorTypes());
 	}

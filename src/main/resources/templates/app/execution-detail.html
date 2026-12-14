@@ -8,7 +8,7 @@
 	     a fallback for when there is no history. This page is reached from the executions list and from
 	     the progress screen, so a fixed target would be wrong for one of them. -->
 	<a class="button secondary back-link" data-history-back
-			th:href="${execution.executionType() == 'ORGANIZATION'} ? @{/app/organization} : @{/app}">
+			th:href="@{${backUrl}}">
 		<i class="bi bi-arrow-left"></i><span th:text="#{action.back}"></span></a>
 	<div class="panel">
 		<div class="grid">
@@ -25,9 +25,7 @@
 		<p class="path" th:text="${execution.sourcePath()}"></p>
 		<p class="path" th:text="${execution.targetPath()}"></p>
 		<div class="alert section" th:if="${execution.message() != null and !execution.message().isEmpty()}"
-				th:classappend="${execution.status() == 'ERROR' or execution.status() == 'FINISHED_WITH_ERRORS' or execution.status() == 'INTERRUPTED'} ? 'error'
-						: (${execution.status() == 'REJECTED'} ? 'warn'
-						: (${execution.status() == 'CANCELLED'} ? '' : 'ok'))"
+				th:classappend="${executionMessageTone}"
 				role="status" th:text="${execution.message()}"></div>
 		<div class="execution-actions">
 			<!-- Reprocessar: an interrupted/failed/cancelled organization is only partially done (no
@@ -50,7 +48,7 @@
 				<thead><tr><th th:text="#{common.status}"></th><th th:text="#{common.reason}"></th><th th:text="#{common.quantity}"></th></tr></thead>
 				<tbody>
 				<tr th:each="row : ${movementSummary}">
-					<td><span class="badge" th:classappend="${row.status() == 'MOVED' ? 'ok' : (row.status() == 'SKIPPED' ? 'warn' : ((row.status() == 'ERROR' or row.status() == 'UNDO_ERROR') ? 'error' : 'info'))}" th:text="${movementStatusLabels.get(row.status())}"></span></td>
+					<td><span class="badge" th:classappend="${movementStatusTones.get(row.status())}" th:text="${movementStatusLabels.get(row.status())}"></span></td>
 					<td th:text="${row.reason() != null ? movementReasonLabels.get(row.reason()) :'-'}"></td>
 					<td th:text="${row.count()}"></td>
 				</tr>

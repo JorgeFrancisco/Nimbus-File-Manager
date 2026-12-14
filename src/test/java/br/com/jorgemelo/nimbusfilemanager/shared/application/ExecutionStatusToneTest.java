@@ -17,5 +17,13 @@ class ExecutionStatusToneTest {
 			"PENDING, info", "RUNNING, info", "CANCELLED, info", "ERROR, error" })
 	void everyStatusHasOneTone(ExecutionStatus status, String tone) {
 		Assertions.assertThat(new ExecutionLabels().statusTone(status)).isEqualTo(tone);
+		Assertions.assertThat(new ExecutionLabels().statusTones()).containsEntry(status, tone);
+	}
+
+	@ParameterizedTest
+	@CsvSource(value = { "ERROR, error", "FINISHED_WITH_ERRORS, error", "INTERRUPTED, error", "REJECTED, warn",
+			"CANCELLED, ''", "FINISHED, ok", "RUNNING, ok", "PENDING, ok" })
+	void theMessageOfARunReadsByHowItEnded(ExecutionStatus status, String tone) {
+		Assertions.assertThat(new ExecutionLabels().messageTone(status)).isEqualTo(tone);
 	}
 }

@@ -61,6 +61,7 @@ public class StatisticsWebController {
 	private void addExecutionLabels(Model model) {
 		model.addAttribute("executionTypeLabels", executionLabels.types());
 		model.addAttribute("executionStatusLabels", executionLabels.statuses());
+		model.addAttribute("executionStatusTones", executionLabels.statusTones());
 		model.addAttribute("phaseLabels", executionLabels.phases());
 		model.addAttribute("categoryLabels", executionLabels.externalToolCategories());
 	}

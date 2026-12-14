@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.springframework.ui.ExtendedModelMap;
 
@@ -15,6 +16,7 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionDetailL
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionQueryService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionResponse;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.OrganizationService;
+import br.com.jorgemelo.nimbusfilemanager.shared.application.ExecutionLabels;
 
 /**
  * The public UUID-based endpoints of the execution controller: detail
@@ -29,7 +31,7 @@ class ExecutionWebControllerTest {
 	private final ExecutionQueryService executionQueryService = mock(ExecutionQueryService.class);
 	private final OrganizationService organizationService = mock(OrganizationService.class);
 	private final ExecutionWebController controller = new ExecutionWebController(executionQueryService,
-			organizationService, new ExecutionDetailLabels());
+			organizationService, new ExecutionDetailLabels(), new ExecutionLabels());
 
 	@Test
 	void executionRendersDetailWhenFinished() {
@@ -46,7 +48,10 @@ class ExecutionWebControllerTest {
 		Assertions.assertThat(model.get("execution")).isNotNull();
 		Assertions.assertThat(model).containsKeys("steps", "errors", "movements").containsEntry("canUndo", false)
 				.containsEntry("canReprocess", false)
-				.containsKeys("movementStatusLabels", "movementReasonLabels", "executionErrorTypeLabels");
+				.containsKeys("movementStatusLabels", "movementReasonLabels", "executionErrorTypeLabels")
+				.containsEntry("executionMessageTone", "ok").containsEntry("backUrl", "/app");
+		Assertions.assertThat(model.get("movementStatusTones")).asInstanceOf(InstanceOfAssertFactories.MAP)
+				.containsEntry("MOVED", "ok").containsEntry("SKIPPED", "warn").containsEntry("ERROR", "error").containsEntry("UNDONE", "info");
 	}
 
 	@Test
@@ -98,7 +103,8 @@ class ExecutionWebControllerTest {
 
 		controller.execution(ID, model);
 
-		Assertions.assertThat(model).containsEntry("canUndo", true).containsEntry("canReprocess", true);
+		Assertions.assertThat(model).containsEntry("canUndo", true).containsEntry("canReprocess", true)
+				.containsEntry("executionMessageTone", "error").containsEntry("backUrl", "/app/organization");
 	}
 
 	/**

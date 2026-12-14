@@ -122,7 +122,7 @@
 							<td th:text="${row.applicationVersion()}"></td>
 							<td th:text="${executionTypeLabels.get(row.executionType())}"></td>
 							<td><span class="badge"
-									th:classappend="${row.status().name() == 'FINISHED' ? 'ok' : (row.status().name() == 'FINISHED_WITH_ERRORS' ? 'warn' : (row.status().name() == 'CANCELLED' ? 'info' : 'error'))}"
+									th:classappend="${executionStatusTones.get(row.status())}"
 									th:text="${executionStatusLabels.get(row.status())}"></span></td>
 							<td th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM/yyyy HH:mm') : '-'}"></td>
 							<td th:text="${row.durationMillis() != null ? #numbers.formatDecimal(row.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}"></td>

@@ -72,6 +72,8 @@ class StatisticsWebControllerTest {
 		// Localized enum labels the telemetry views render instead of raw enum names.
 		Assertions.assertThat(model.containsAttribute("executionTypeLabels")).isTrue();
 		Assertions.assertThat(model.containsAttribute("executionStatusLabels")).isTrue();
+		Assertions.assertThat(model.getAttribute("executionStatusTones"))
+				.isEqualTo(new ExecutionLabels().statusTones());
 		Assertions.assertThat(phaseLabels(model)).containsEntry(ExecutionPhaseType.EXTRACTION, "Extração de metadados")
 				.containsEntry(ExecutionPhaseType.SCAN_COUNT, "Contagem de arquivos").hasSize(7);
 	}

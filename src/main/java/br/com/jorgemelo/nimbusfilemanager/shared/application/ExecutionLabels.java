@@ -138,6 +138,31 @@ public class ExecutionLabels extends LocalizedComponent {
 		return labels;
 	}
 
+	/**
+	 * How the message of a finished run is shown: a run that ended with errors or
+	 * was cut short reads as an error, a refused one as a warning, a cancelled one
+	 * plainly, and anything else as done.
+	 */
+	public String messageTone(ExecutionStatus status) {
+		return switch (status) {
+		case ERROR, FINISHED_WITH_ERRORS, INTERRUPTED -> "error";
+		case REJECTED -> "warn";
+		case CANCELLED -> "";
+		case PENDING, RUNNING, FINISHED -> "ok";
+		};
+	}
+
+	/** Every status tone by enum, beside {@link #statuses()} for the same rows. */
+	public Map<ExecutionStatus, String> statusTones() {
+		Map<ExecutionStatus, String> tones = new EnumMap<>(ExecutionStatus.class);
+
+		for (ExecutionStatus status : ExecutionStatus.values()) {
+			tones.put(status, statusTone(status));
+		}
+
+		return tones;
+	}
+
 	/** Every status label by enum, for views that render raw telemetry rows. */
 	public Map<ExecutionStatus, String> statuses() {
 		Map<ExecutionStatus, String> labels = new EnumMap<>(ExecutionStatus.class);
