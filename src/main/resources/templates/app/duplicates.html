@@ -385,7 +385,7 @@
 			th:if="${phashPending> 0}" role="status"
 			th:attr="data-backlog-url=${backlogUrl}">
 		<h2 th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos} : #{duplicates.fingerprint.calculating}">Calculando impressões digitais das fotos…</h2>
-		<p class="muted"><span th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos.description} : #{duplicates.fingerprint.calculating.description}">A comparação por semelhança fica disponível quando todas as fotos tiverem sua impressão digital.</span><span th:if="${phashBlocking}" th:text="#{duplicates.fingerprint.calculating.refresh}"> Este painel se atualiza automaticamente a cada 4 segundos.</span></p>
+		<p class="muted"><span th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.calculatingVideos.description} : #{duplicates.fingerprint.calculating.description}">A comparação por semelhança fica disponível quando todas as fotos tiverem sua impressão digital.</span> <span th:if="${phashBlocking}" th:text="#{duplicates.fingerprint.calculating.refresh}">Este painel se atualiza automaticamente a cada 4 segundos.</span></p>
 		<p class="progress-text"><strong data-backlog-percent th:text="${#numbers.formatPercent(phashPercent / 100.0, 1, 2)}">0%</strong>
 			<span data-backlog-eta th:text="${phashEtaLabel}">· tempo estimado</span>
 		</p>

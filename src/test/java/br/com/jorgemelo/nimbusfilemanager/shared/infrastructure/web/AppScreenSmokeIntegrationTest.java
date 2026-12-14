@@ -1,11 +1,14 @@
 package br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.web;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -197,6 +200,41 @@ class AppScreenSmokeIntegrationTest {
 
 		Assertions.assertThat(page).contains("/js/pages/settings-").contains("/css/components-")
 				.doesNotContain("\"/js/pages/settings.js\"").doesNotContain("\"/css/components.css\"");
+	}
+
+	/**
+	 * The minimum confidence reads as one phrase per option: the suffix is a
+	 * message that takes the level as its argument, since a bundle value cannot
+	 * start with the space that would separate it from a text put before it.
+	 */
+	@Test
+	@WithMockUser(username = ADMIN, roles = { "ADMIN", "USER" })
+	void theMinimumConfidenceOptionsReadAsOnePhrase() throws Exception {
+		String page = mockMvc.perform(get("/app/organization").locale(Locale.forLanguageTag("pt-BR")))
+				.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+		Assertions.assertThat(page).contains(">Alta ou superior<").contains(">Muito baixa ou superior<")
+				.contains(">Muito alta<").doesNotContain("Altaou");
+	}
+
+	/**
+	 * The organization form as a browser sends it, with a box left unchecked. A
+	 * browser sends nothing for an unchecked box, which a true/false field cannot
+	 * be built from once another box is sent, and the preview answered 400; the
+	 * page's marker fields stand for the boxes and make an absent one false.
+	 */
+	@Test
+	@WithMockUser(username = ADMIN, roles = { "ADMIN", "USER" })
+	void thePreviewAcceptsAFormWithABoxUnchecked() throws Exception {
+		MvcResult result = mockMvc.perform(post("/app/organization/preview").with(csrf()).param("sourcePath", "")
+				.param("targetPath", "").param("layout", "YEAR_MONTH_DAY_SUBCATEGORY_FILE_TYPE")
+				.param("locationSubdivision", "NONE").param("locationMinConfidence", "")
+				.param("locationFallback", "IGNORE").param("limit", "1000").param("size", "50").param("page", "0")
+				.param("_recursive", "on").param("recursive", "on").param("_allowConflicts", "on")
+				.param("_overwriteExisting", "on")).andReturn();
+
+		Assertions.assertThat(result.getResolvedException()).isNull();
+		Assertions.assertThat(result.getResponse().getStatus()).isEqualTo(200);
 	}
 
 	/**

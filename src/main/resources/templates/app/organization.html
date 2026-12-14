@@ -45,7 +45,8 @@
 					<option value="" th:selected="${locationMinConfidenceValue == null}" th:text="#{org.anyConfidence}">Qualquer</option>
 					<option th:each="option : ${locationConfidences}" th:value="${option}"
 							th:selected="${option == locationMinConfidenceValue}"
-							th:text="${#messages.msg('enum.locationConfidence.' + option.name())} + (${option.name() != 'VERY_HIGH'} ? #{org.orHigher} : '')"></option>
+							th:with="label=${#messages.msg('enum.locationConfidence.' + option.name())}"
+							th:text="${option.name() != 'VERY_HIGH'} ? #{org.orHigher(${label})} : ${label}"></option>
 				</select>
 			</label>
 			<label><span th:text="#{org.noReliableLocation}">Sem localização confiável</span>
@@ -66,11 +67,11 @@
 		</div>
 		<input type="hidden" name="page" value="0">
 		<div class="checks">
-			<label th:title="#{org.recursiveTitle}" title="Inclui também as subpastas da origem."><input type="checkbox" name="recursive" th:checked="${recursive == null || recursive}"> <span th:text="#{organization.recursive}">Recursivo</span></label>
-			<label th:title="#{org.allowConflictsTitle}" title="Conflito = o arquivo já existe no destino, ou dois arquivos iriam para o mesmo lugar. Desmarcado, a organização é cancelada se houver qualquer conflito. Marcado, ela continua e trata cada conflito (pula, ou sobrescreve se 'Sobrescrever existentes' estiver marcado)."><input type="checkbox" name="allowConflicts" th:checked="${allowConflicts}"> <span th:text="#{organization.allowConflicts}">Continuar mesmo com conflitos</span></label>
-			<label th:title="#{org.overwriteTitle}" title="Ao encontrar um arquivo já existente no destino, substitui pelo novo. Desmarcado, o arquivo em conflito é apenas pulado (fica onde está). Só tem efeito junto com 'Continuar mesmo com conflitos'."><input type="checkbox" name="overwriteExisting" th:checked="${overwriteExisting}"> <span th:text="#{organization.overwrite}">Sobrescrever existentes</span></label>
+			<label th:title="#{org.recursiveTitle}" title="Inclui também as subpastas da origem."><input type="hidden" name="_recursive" value="on"><input type="checkbox" name="recursive" th:checked="${recursive == null || recursive}"> <span th:text="#{organization.recursive}">Recursivo</span></label>
+			<label th:title="#{org.allowConflictsTitle}" title="Conflito = o arquivo já existe no destino, ou dois arquivos iriam para o mesmo lugar. Desmarcado, a organização é cancelada se houver qualquer conflito. Marcado, ela continua e trata cada conflito (pula, ou sobrescreve se 'Sobrescrever existentes' estiver marcado)."><input type="hidden" name="_allowConflicts" value="on"><input type="checkbox" name="allowConflicts" th:checked="${allowConflicts}"> <span th:text="#{organization.allowConflicts}">Continuar mesmo com conflitos</span></label>
+			<label th:title="#{org.overwriteTitle}" title="Ao encontrar um arquivo já existente no destino, substitui pelo novo. Desmarcado, o arquivo em conflito é apenas pulado (fica onde está). Só tem efeito junto com 'Continuar mesmo com conflitos'."><input type="hidden" name="_overwriteExisting" value="on"><input type="checkbox" name="overwriteExisting" th:checked="${overwriteExisting}"> <span th:text="#{organization.overwrite}">Sobrescrever existentes</span></label>
 		</div>
-		<p class="muted" th:text="#{org.conflictNote}">Conflitoé quando o arquivo já existe no destino ou dois iriam para o mesmo lugar. Sem "Continuar mesmo com conflitos", a organização é cancelada se houver algum. Com ele, ela segue: pula os conflitos - ou os substitui, se "Sobrescrever existentes" estiver marcado.</p>
+		<p class="muted" th:text="#{org.conflictNote}">Conflito é quando o arquivo já existe no destino ou dois iriam para o mesmo lugar. Sem "Continuar mesmo com conflitos", a organização é cancelada se houver algum. Com ele, ela segue: pula os conflitos - ou os substitui, se "Sobrescrever existentes" estiver marcado.</p>
 		<div class="actions">
 			<button type="submit" th:formaction="@{/app/organization/preview}" th:text="#{org.preview}">Preview</button>
 			<button class="secondary" type="submit" th:formaction="@{/app/organization/execute}"
