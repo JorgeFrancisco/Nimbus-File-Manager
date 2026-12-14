@@ -227,8 +227,10 @@ public class ExplorerRenameService {
 		log.info("Execution {} renamed a folder and moved {} catalogued file(s) with it", execution.getId(),
 				repointed);
 
-		if (repointed > 0 && eligibilityAnnouncer.repointCanChangeEligibility(PathUtils.normalize(source),
-				PathUtils.normalize(target))) {
+		// The published analysis records the folder of each file it compared, so
+		// files under a renamed folder leave it outdated until the regroup this asks
+		// for.
+		if (repointed > 0) {
 			eligibilityAnnouncer.announce("explorer folder rename");
 		}
 	}

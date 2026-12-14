@@ -7,7 +7,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
@@ -29,7 +28,6 @@ import br.com.jorgemelo.nimbusfilemanager.organization.application.constants.Org
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.MoveBaseline;
 import br.com.jorgemelo.nimbusfilemanager.organization.application.dto.UndoResult;
 import br.com.jorgemelo.nimbusfilemanager.organization.domain.enums.UndoStatus;
-import br.com.jorgemelo.nimbusfilemanager.quarantine.application.constants.QuarantineConstants;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.MovementRecovery;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventEvidence;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.constants.CatalogEventSources;
@@ -174,7 +172,7 @@ public class OrganizationUndoService extends LocalizedComponent {
 		} finally {
 			executionCancellationService.forget(undoExecution.getId());
 
-			announceEligibility(reversed, movements, undone);
+			announceEligibility(undone);
 		}
 	}
 
@@ -183,31 +181,18 @@ public class OrganizationUndoService extends LocalizedComponent {
 	 * stopped halfway still put back everything it put back.
 	 *
 	 * <p>
-	 * The same reversal undoes two very different forward operations, and they
-	 * change eligibility for different reasons. Reversing a quarantine flips files
-	 * from DELETED back to ACTIVE, which puts them in the analysed set again
-	 * whatever folder they land in - so the reasons on the rows being undone decide
-	 * it outright. Reversing an organization move only sends files back where they
-	 * came from, which matters only when one of the two ends is a folder the
-	 * exclusion list has an opinion about.
+	 * Whatever it undid changes what the published analysis read. Reversing a
+	 * quarantine puts files back in the analysed set; reversing an organization
+	 * move puts them in other folders, and the analysis records the folder of each
+	 * file it compared, since that is what an exclusion is decided on.
 	 *
 	 * <p>
 	 * What is deliberately not recomputed is the comparison: a file coming back is
 	 * the case the stored relations were kept for, and what was already decided
 	 * about how alike it is to another file is still true.
 	 */
-	private void announceEligibility(Execution reversed, List<Movement> movements, long undone) {
-		if (undone == 0) {
-			return;
-		}
-
-		// An organization movement carries no reason at all, and the set is
-		// null-hostile - so the null is filtered rather than asked about.
-		boolean restoresLifecycle = movements.stream().map(Movement::getReason).filter(Objects::nonNull)
-				.anyMatch(QuarantineConstants.QUARANTINED_REASONS::contains);
-
-		if (restoresLifecycle || eligibilityAnnouncer.repointCanChangeEligibility(reversed.getSourcePath(),
-				reversed.getTargetPath())) {
+	private void announceEligibility(long undone) {
+		if (undone > 0) {
 			eligibilityAnnouncer.announce("organization undo");
 		}
 	}

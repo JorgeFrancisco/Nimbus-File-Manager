@@ -230,29 +230,16 @@ class OrganizationExecutorTest {
 	}
 
 	/**
-	 * A run that moved files says so once, and only when the exclusion list has
-	 * something to say about the two trees. Announcing per file would ask for the
-	 * same regroup a hundred thousand times over a library the first request
-	 * already described.
+	 * A run that moved files says so once: the analysis records the folder of
+	 * every file, so the files in their new folders leave it outdated until the
+	 * regroup this asks for. Announcing per file would ask for the same regroup a
+	 * hundred thousand times.
 	 */
 	@Test
-	void aRunThatCrossedAnExclusionBoundaryAsksForOneRegroup() throws Exception {
-		when(eligibilityAnnouncer.repointCanChangeEligibility(any(), any())).thenReturn(true);
-
+	void aRunThatMovedFilesAsksForOneRegroup() throws Exception {
 		moveOneFile();
 
 		verify(eligibilityAnnouncer).announce("organization move");
-	}
-
-	/**
-	 * The same run over a library with nothing hidden: the folder of every file
-	 * changed and the answer would not, so nothing is asked for.
-	 */
-	@Test
-	void aRunThatNoExclusionCaresAboutAsksForNothing() throws Exception {
-		moveOneFile();
-
-		verify(eligibilityAnnouncer, never()).announce(any());
 	}
 
 	/**

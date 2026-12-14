@@ -52,7 +52,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
 class ExplorerRenameServiceTest {
 
 	private static final long EXECUTION_ID = 42L;
-	/** The run that ordered the rename, which is not what any fact is named after. */
+	/**
+	 * The run that ordered the rename, which is not what any fact is named after.
+	 */
 	private static final UUID EXECUTION_PUBLIC_ID = UUID.fromString("0199c0de-0000-7000-8000-000000000042");
 
 	private final ExplorerDeletionGuard guard = mock(ExplorerDeletionGuard.class);
@@ -219,19 +221,16 @@ class ExplorerRenameServiceTest {
 	}
 
 	/**
-	 * A folder rename does move every file under it, and whether that matters is a
-	 * question about the exclusion list - asked once for the operation, not once
-	 * per file.
+	 * A folder rename moves every file under it to a new folder, which the
+	 * published analysis records: one regroup for the operation, not one per file.
 	 */
 	@Test
-	void renamingAFolderAcrossAnExcludedOneAsksForOneRegroup(@TempDir Path parent) throws IOException {
+	void renamingAFolderAsksForOneRegroup(@TempDir Path parent) throws IOException {
 		Path folder = Files.createDirectory(parent.resolve("album"));
 		Path renamed = parent.resolve("viagem");
 
 		when(guard.refusal(any())).thenReturn(Optional.empty());
 		when(catalogMutations.repointFolder(any(), any(), anyList(), anyList(), any())).thenReturn(12);
-		when(eligibilityAnnouncer.repointCanChangeEligibility(PathUtils.normalize(folder),
-				PathUtils.normalize(renamed))).thenReturn(true);
 
 		doAnswer(invocation -> {
 			Files.move(invocation.getArgument(0), invocation.getArgument(1));
@@ -242,29 +241,6 @@ class ExplorerRenameServiceTest {
 		service().execute(rename(folder, renamed), ownership);
 
 		verify(eligibilityAnnouncer).announce("explorer folder rename");
-	}
-
-	/**
-	 * The same rename with nothing hidden anywhere near it: a hundred thousand
-	 * files change folder and not one of them changes whether it may be compared.
-	 */
-	@Test
-	void renamingAFolderNoExclusionCaresAboutAsksForNothing(@TempDir Path parent) throws IOException {
-		Path folder = Files.createDirectory(parent.resolve("album"));
-		Path renamed = parent.resolve("viagem");
-
-		when(guard.refusal(any())).thenReturn(Optional.empty());
-		when(catalogMutations.repointFolder(any(), any(), anyList(), anyList(), any())).thenReturn(12);
-
-		doAnswer(invocation -> {
-			Files.move(invocation.getArgument(0), invocation.getArgument(1));
-
-			return null;
-		}).when(libraryFileMutations).renameDirectory(any(), any(), any());
-
-		service().execute(rename(folder, renamed), ownership);
-
-		verify(eligibilityAnnouncer, never()).announce(any());
 	}
 
 	/**

@@ -254,7 +254,7 @@ public class OrganizationExecutor {
 		} finally {
 			executionCancellationService.forget(execution.getId());
 
-			announceEligibility(dryRun, moved, request);
+			announceEligibility(dryRun, moved);
 		}
 	}
 
@@ -265,25 +265,21 @@ public class OrganizationExecutor {
 	 * final status says.
 	 *
 	 * <p>
-	 * A move changes exactly one thing a duplicate analysis reads: the folder the
-	 * file is in, which matters only because folders can be excluded from the
-	 * comparison. So an organization of a hundred thousand files over a library
-	 * with no excluded folder announces nothing at all - there is no answer that
-	 * would come out different - and one that crosses that line announces once,
-	 * never once per file.
+	 * Every move is announced, not only one that crosses an excluded folder: the
+	 * published analysis records the folder of each file it compared, since that
+	 * is what an exclusion is decided on, so a file in a new folder leaves it
+	 * reading as outdated until a regroup over the stored relations - seconds, not
+	 * a comparison - brings it up to date. Once per run, never once per file.
 	 *
 	 * <p>
 	 * A dry run has moved nothing and says nothing, however many moves it counted.
 	 */
-	private void announceEligibility(boolean dryRun, long moved, OrganizationExecuteRequest request) {
+	private void announceEligibility(boolean dryRun, long moved) {
 		if (dryRun || moved == 0) {
 			return;
 		}
 
-		if (eligibilityAnnouncer.repointCanChangeEligibility(PathUtils.normalize(request.source()),
-				PathUtils.normalize(request.target()))) {
-			eligibilityAnnouncer.announce("organization move");
-		}
+		eligibilityAnnouncer.announce("organization move");
 	}
 
 	private void reportExecuteProgress(ExecutionOwnership ownership, int processed, long moved, long skipped,

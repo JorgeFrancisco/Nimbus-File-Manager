@@ -78,7 +78,9 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
 class OrganizationUndoServiceTest {
 
 	private final SelfWrittenPathRegistry pathRegistry = new SelfWriteOff();
-	/** What each file's reversal turned out to be, keyed the way the run keys it. */
+	/**
+	 * What each file's reversal turned out to be, keyed the way the run keys it.
+	 */
 	private final Map<Long, PreparedMovement> reserved = new LinkedHashMap<>();
 
 	@TempDir
@@ -597,12 +599,11 @@ class OrganizationUndoServiceTest {
 	}
 
 	/**
-	 * The reversal of an ordinary organization move carries no reason and changes
-	 * no lifecycle: files go back to a folder, and whether that matters is a
-	 * question for the exclusion list, which here has nothing to say.
+	 * The reversal of an ordinary organization move changes no lifecycle, but it
+	 * puts files back in other folders, which the analysis records: one regroup.
 	 */
 	@Test
-	void undoingAnOrganizationMoveNoExclusionCaresAboutAsksForNothing() throws Exception {
+	void undoingAnOrganizationMoveAsksForOneRegroup() throws Exception {
 		Path sourceFolder = Files.createDirectory(tempDir.resolve("source"));
 		Path targetFolder = Files.createDirectory(tempDir.resolve("target"));
 		Path source = sourceFolder.resolve("photo.jpg");
@@ -619,7 +620,7 @@ class OrganizationUndoServiceTest {
 
 		Assertions.assertThat(undo(service(), 1L).moved()).isEqualTo(1);
 
-		verify(eligibilityAnnouncer, never()).announce(any());
+		verify(eligibilityAnnouncer).announce("organization undo");
 	}
 
 	private ExecutionCounts undo(OrganizationUndoService service, long undoneExecutionId) {
@@ -703,8 +704,8 @@ class OrganizationUndoServiceTest {
 
 		Movement movement = Movement.builder().id(100L).execution(dedup).catalogFile(catalogFile)
 				.requestedSourcePath(original.toAbsolutePath().normalize().toString())
-				.requestedTargetPath(quarantineCopy.toAbsolutePath().normalize().toString()).status(MovementStatus.MOVED)
-				.build();
+				.requestedTargetPath(quarantineCopy.toAbsolutePath().normalize().toString())
+				.status(MovementStatus.MOVED).build();
 
 		OperationLockService lockService = mock(OperationLockService.class);
 
