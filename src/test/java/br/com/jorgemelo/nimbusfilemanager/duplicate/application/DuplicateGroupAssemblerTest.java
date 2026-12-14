@@ -85,7 +85,9 @@ class DuplicateGroupAssemblerTest {
 				.doesNotContain(parts.keep().id());
 	}
 
-	/** An empty group has nothing to keep, and says so rather than returning null. */
+	/**
+	 * An empty group has nothing to keep, and says so rather than returning null.
+	 */
 	@Test
 	void refusesToAssembleAGroupWithNoFiles() {
 		List<DuplicateFileResponse> none = List.of();
@@ -109,6 +111,36 @@ class DuplicateGroupAssemblerTest {
 		Assertions.assertThat(parts.keep().height()).isNull();
 		Assertions.assertThat(parts.keep().captureDate()).isNull();
 		Assertions.assertThat(parts.keep().dateSource()).isNull();
+	}
+
+	/**
+	 * A similar group leaves every other file for review, and those are what the
+	 * suggested selection marks: they count as recoverable, so the group does not
+	 * read as having nothing to free.
+	 */
+	@Test
+	void countsTheReviewCandidatesAsRecoverable() {
+		DuplicateFileResponse first = file("a.jpg", 2_000);
+		DuplicateFileResponse second = file("b.jpg", 1_000);
+		DuplicateFileResponse third = file("c.jpg", 500);
+
+		GroupParts parts = assembler.assemble(List.of(first, second, third), Map.of(), false);
+
+		Assertions.assertThat(parts.reviewCandidates()).isNotEmpty();
+		Assertions.assertThat(parts.wastedBytes()).isEqualTo(3_500 - sizeOf(parts.keep().id(), first, second, third));
+	}
+
+	/** The kept file alone frees nothing. */
+	@Test
+	void aGroupLeftWithOnlyTheKeptFileHasNothingToRecover() {
+		GroupParts parts = assembler.assemble(List.of(file("a.jpg", 2_000)), Map.of(), false);
+
+		Assertions.assertThat(parts.wastedBytes()).isZero();
+	}
+
+	private long sizeOf(UUID id, DuplicateFileResponse... files) {
+		return List.of(files).stream().filter(file -> file.id().equals(id)).mapToLong(file -> file.size().bytes())
+				.sum();
 	}
 
 	private MediaQuality quality(UUID id, int width) {

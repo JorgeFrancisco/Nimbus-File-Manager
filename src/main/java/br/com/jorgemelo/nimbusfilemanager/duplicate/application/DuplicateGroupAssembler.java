@@ -58,6 +58,12 @@ public class DuplicateGroupAssembler {
 	 * Applies the keep policy and partitions {@code files} into the kept file, the
 	 * deletion candidates and the review candidates, plus the recoverable bytes.
 	 *
+	 * <p>
+	 * The recoverable bytes are those of every file but the kept one, review
+	 * candidates included: that is what the suggested selection marks, and a
+	 * similar group, whose members are all left for review, would otherwise
+	 * always show nothing to recover.
+	 *
 	 * @param exactGroup {@code true} for byte-identical (SHA-256) groups,
 	 * {@code false} for similar-photo groups
 	 */
@@ -81,7 +87,8 @@ public class DuplicateGroupAssembler {
 		List<DuplicateFileResponse> reviewCandidates = files.stream().filter(f -> !f.id().equals(keepFile.id())
 				&& decisions.containsKey(f.id()) && decisions.get(f.id()).verdict() == Verdict.REVIEW).toList();
 
-		long wastedBytes = deleteCandidates.stream().mapToLong(file -> file.size().bytes()).sum();
+		long wastedBytes = files.stream().filter(file -> !file.id().equals(keepFile.id()))
+				.mapToLong(file -> file.size().bytes()).sum();
 
 		return new GroupParts(toCandidateFile(keepFile, decisions.get(keepFile.id()), quality.get(keepFile.id())),
 				deleteCandidates.stream().map(f -> toCandidateFile(f, decisions.get(f.id()), quality.get(f.id())))
