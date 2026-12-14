@@ -9,6 +9,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DuplicateDel
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.ExecutionType;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.model.Execution;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.repository.ExecutionRepository;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.NumberUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.ProgressMath;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
@@ -24,10 +25,10 @@ import br.com.jorgemelo.nimbusfilemanager.shared.util.UuidV7;
  * the final report is those same counters with the message beside them.
  */
 @Service
-public class DuplicateDeletionProgressService {
+public class DuplicateDeletionProgressService extends LocalizedComponent {
 
 	/** Nothing was ever asked for, so nothing runs and there is nothing to show. */
-	private static final DuplicateDeletionProgress IDLE = new DuplicateDeletionProgress(false, 0, 0, 0, null);
+	private static final DuplicateDeletionProgress IDLE = new DuplicateDeletionProgress(false, 0, 0, 0, null, null);
 
 	private final ExecutionRepository executionRepository;
 
@@ -53,11 +54,24 @@ public class DuplicateDeletionProgressService {
 		int processed = NumberUtils.toInt(execution.getFilesAnalyzed());
 
 		if (execution.getStatus().isTerminal()) {
-			return new DuplicateDeletionProgress(false, processed, total, 100, reportOf(execution, total));
+			return new DuplicateDeletionProgress(false, processed, total, 100, reportOf(execution, total),
+					noticeOf(execution));
 		}
 
 		return new DuplicateDeletionProgress(true, processed, total,
-				ProgressMath.round(ProgressMath.percent(processed, total)), null);
+				ProgressMath.round(ProgressMath.percent(processed, total)), null, null);
+	}
+
+	/**
+	 * A file the worker skipped had left the library between the page being drawn
+	 * and the click - already in quarantine, deleted, or gone from disk - so it was
+	 * not moved. Said in a sentence, because the counters alone read as a batch
+	 * that went through.
+	 */
+	private String noticeOf(Execution execution) {
+		int skipped = NumberUtils.toInt(execution.getCacheHits());
+
+		return skipped > 0 ? message("backend.duplicates.notInLibrary", skipped) : null;
 	}
 
 	private DuplicateDeletionResult reportOf(Execution execution, int total) {

@@ -1,4 +1,4 @@
-# ADR 0004 — `Execution` como protocolo durável de comando e execução
+# ADR 0004 - `Execution` como protocolo durável de comando e execução
 
 ## Status
 
@@ -18,7 +18,7 @@ concorrentes do mesmo trabalho e nenhuma resposta única para "isto rodou?".
 ## Decisão
 
 **Uma linha de `execution` é ao mesmo tempo o comando e o histórico dele.** O pedido, o que foi feito
-e o que resultou são colunas da mesma linha. Não existe segundo modelo persistente de job — o Spring
+e o que resultou são colunas da mesma linha. Não existe segundo modelo persistente de job - o Spring
 Batch saiu inteiro, dependência e tabelas.
 
 **O que a linha carrega:**
@@ -30,17 +30,17 @@ Batch saiu inteiro, dependência e tabelas.
 - **caminhos** (`source_path`, `target_path`), que são o recurso sobre o qual a execução se exclui
   ([ADR 0006](0006-concorrencia-de-mutacao-do-filesystem.md));
 - **chave de deduplicação** (`dedup_key`);
-- **estado do ciclo de vida** — status, posse, lease, tentativas ([ADR 0005](0005-claim-lease-e-recuperacao.md));
-- **progresso e resultado** — contadores, fase, percentual do item corrente e uma mensagem.
+- **estado do ciclo de vida** - status, posse, lease, tentativas ([ADR 0005](0005-claim-lease-e-recuperacao.md));
+- **progresso e resultado** - contadores, fase, percentual do item corrente e uma mensagem.
 
 **Um payload de esquema desconhecido é recusado, não lido pela metade.** O handler compara o
 `schemaVersion` e falha alto se não for o seu. Ler pela metade um pedido de outra versão é como
-descartar todas as impressões digitais do catálogo por causa de um booleano interpretado errado — que
+descartar todas as impressões digitais do catálogo por causa de um booleano interpretado errado - que
 é literalmente o caso que a regra existe para evitar. A versão só muda quando o significado do
 payload muda; acrescentar um campo opcional não é mudança de esquema.
 
 **Pedir duas vezes a mesma coisa devolve a linha que já existe.** São **dois** índices únicos
-parciais sobre `(execution_type, dedup_key)` — um restrito a `PENDING`, outro a `RUNNING` — e o banco
+parciais sobre `(execution_type, dedup_key)` - um restrito a `PENDING`, outro a `RUNNING` - e o banco
 recusa o duplicado; o serviço de enfileiramento devolve a execução que já está a caminho. Dois, e não
 um sobre os dois estados, porque um único índice proibiria exatamente o caso legítimo: **um pedido
 esperando enquanto um idêntico roda**. O que entra na chave é o que distingue dois pedidos de
@@ -50,13 +50,13 @@ só.
 **O que espera não é reivindicado enquanto o idêntico roda.** É o outro lado da regra 1 + 1, e é
 condição do próprio claim, não só do índice: tomar a linha que espera escreveria `RUNNING` uma
 segunda vez para a mesma chave, que é o que o índice recusa. Deixada só para o índice, a recusa
-chega como violação de integridade levantada de dentro do claim — e o loop a repete a cada rodada
+chega como violação de integridade levantada de dentro do claim - e o loop a repete a cada rodada
 enquanto a linha em execução continuar em execução. É o único ponto em que a fila filtra por algo
 além de estado, disponibilidade e orçamento, e entra porque é uma coisa que a consulta consegue ver.
 
 **A mensagem viaja como código e argumentos, nunca como texto.** Quem escreve é um processo sem
 requisição atrás de si e, portanto, sem idioma; quem lê resolve no idioma de quem está olhando. Vale
-para qualquer valor que a tela vá redigir — um enum guardado como enum, nunca como a frase que ele
+para qualquer valor que a tela vá redigir - um enum guardado como enum, nunca como a frase que ele
 vira.
 
 **Progresso é da linha.** Contadores por lote, percentual do item corrente com escrita estrangulada,
@@ -70,7 +70,7 @@ e fase. Um `PENDING` sobrevive a qualquer reinício: é justamente o estado que 
   acompanhar, em vez de segurar a requisição pelo tempo do trabalho.
 - **Um contador que ninguém mostra não vira coluna.** O que a tela não exibe fica na linha de log que
   a execução já escreve; o que ela exibe está na linha ou na mensagem.
-- **Resultado que não cabe em contadores tem casa própria**, pendurada na execução —
+- **Resultado que não cabe em contadores tem casa própria**, pendurada na execução -
   [ADR 0007](0007-resultados-derivados-duraveis.md).
 - **Mudar o significado de um payload exige subir a versão**, e execuções antigas na fila falham alto
   em vez de rodar errado.

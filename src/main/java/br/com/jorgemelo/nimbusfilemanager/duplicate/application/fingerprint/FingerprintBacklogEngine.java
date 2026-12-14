@@ -19,6 +19,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DrainResult;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.FingerprintBacklogStatus;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionStatusNames;
@@ -147,13 +148,31 @@ class FingerprintBacklogEngine {
 	 * asked.
 	 */
 	public FingerprintBacklogStatus status(FingerprintProducer<?, ?> producer) {
-		long done = mediaFingerprintRepository.countFingerprintedCatalogFiles(producer.kind(), producer.algorithm());
+		long done = mediaFingerprintRepository.countSettledCatalogFiles(producer.kind(), producer.algorithm());
 
-		long failed = producer.countExhaustedFailures();
+		// A file the comparison leaves out for a known limit is not an error, and a
+		// terminal reason is not something a retry can change: the panel offers the
+		// button only for what pressing it would actually return to the queue.
+		long failed = 0;
+		long leftOut = 0;
+		long retryable = 0;
+
+		for (FingerprintFailureCount count : producer.exhaustedFailureCounts()) {
+			if (count.reason().error()) {
+				failed += count.count();
+			} else {
+				leftOut += count.count();
+			}
+
+			if (!count.reason().terminal()) {
+				retryable += count.count();
+			}
+		}
 
 		long owed = fingerprintRebuildTaskRepository.countByKindAndAlgorithm(producer.kind(), producer.algorithm());
 
-		return new FingerprintBacklogStatus(owed > 0 ? owed : producer.countPending(), done, failed);
+		return new FingerprintBacklogStatus(owed > 0 ? owed : producer.countPending(), done, failed, leftOut,
+				retryable);
 	}
 
 	public List<FingerprintFailureDetail> failures(FingerprintProducer<?, ?> producer) {
@@ -409,9 +428,13 @@ class FingerprintBacklogEngine {
 
 				done++;
 			} else if (outcome.failed()) {
-				failureLedger.record(producer, item, outcome.error(), executionId);
-
-				failed++;
+				// A file left out for a known limit is handled, not failed: it moves the
+				// run forward like a fingerprinted one and adds nothing to its errors.
+				if (failureLedger.record(producer, item, outcome.error(), executionId)) {
+					failed++;
+				} else {
+					done++;
+				}
 			}
 			// CANCELLED: left pending, picked up by the next run.
 		}

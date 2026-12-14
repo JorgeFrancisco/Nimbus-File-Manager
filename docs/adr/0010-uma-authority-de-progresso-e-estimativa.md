@@ -1,4 +1,4 @@
-# ADR 0010 — Uma authority de progresso e de estimativa
+# ADR 0010 - Uma authority de progresso e de estimativa
 
 ## Status
 
@@ -21,7 +21,7 @@ ordem difere por workload:
 | GEO_DATASET_UPDATE | etapas concluídas |
 
 Isso era sobrevivível enquanto cada leitor pertencia a um workload. Deixou de ser quando surgiram
-leitores genéricos — a tela de progresso, o banner de atividade e a estimativa servem todos os tipos
+leitores genéricos - a tela de progresso, o banner de atividade e a estimativa servem todos os tipos
 ao mesmo tempo. Eles tiveram que **adivinhar**, e adivinharam o mesmo campo:
 
 - o rebuild de metadados ficava em **0% o run inteiro** na tela de execuções, enquanto a tela de
@@ -34,7 +34,7 @@ ao mesmo tempo. Eles tiveram que **adivinhar**, e adivinharam o mesmo campo:
 Havia ainda **dois estimadores independentes**: uma média cumulativa em Java e uma janela deslizante
 de ~25 s em JavaScript, sobre campos diferentes. A mesma execução lia diferente em duas telas, e
 descobrir qual era qual exigia rastrear se o número vinha do Java ou do navegador. Somavam-se quatro
-vocabulários de apresentação, um deles sem forma em horas — anunciava um backlog de cinco horas em
+vocabulários de apresentação, um deles sem forma em horas - anunciava um backlog de cinco horas em
 minutos.
 
 ## Decisão
@@ -43,7 +43,7 @@ minutos.
 
 1. `ExecutionProgressModels` declara, por `ExecutionType`: qual contador é *done*, qual é a unidade
    (arquivos, itens, centésimos, etapas) e **se um ETA é honesto**. Um tipo ausente da tabela mantém
-   o comportamento histórico — silêncio significa "não auditado", nunca "auditado e comum".
+   o comportamento histórico - silêncio significa "não auditado", nunca "auditado e comum".
 2. `ExecutionProgressReader` responde *done*, *total* e percentual a partir dessa declaração.
    `EtaEstimator` responde o tempo restante a partir dela. **Percentual e ETA passam a ser duas
    vistas da mesma medição**, e não duas opiniões.
@@ -64,19 +64,19 @@ Medido sobre um run real de 169 chunks de fingerprint, sem nada concorrendo:
 | janela de um ciclo de interferência | **+0,1%** |
 
 A interferência dominante era o checkpoint periódico do próprio banco: ~65 s a cada ~5 min, **18% do
-tempo de parede vindo de duas ocorrências**. Ela **recorre**, então não é anomalia a descartar — e é
+tempo de parede vindo de duas ocorrências**. Ela **recorre**, então não é anomalia a descartar - e é
 exatamente isso que toda janela curta faz, prometendo um fim que não chega. A média cumulativa erra
 do outro lado: nunca esquece, e uma interferência no início de um run de cinco horas ainda inflava a
 estimativa horas depois.
 
 ### Por que duas marcas, e não uma âncora
 
-Uma âncora só, rolada quando envelhece, **zera o span medido a cada rolagem** — a estimativa cairia
+Uma âncora só, rolada quando envelhece, **zera o span medido a cada rolagem** - a estimativa cairia
 para "calculando" uma vez por janela, para sempre. Com uma marca velha e uma nova, a nova é promovida
 quando envelhece e o span nunca cai abaixo de uma janela.
 
 O estado mora na **linha**, não na memória do worker, por duas razões: a tela renderiza no processo
-App enquanto o trabalho corre no Worker, e um reclaim precisa poder **descartar** a medição — uma
+App enquanto o trabalho corre no Worker, e um reclaim precisa poder **descartar** a medição - uma
 tentativa nova refaz o trabalho, e herdar a taxa anterior descreveria trabalho que está sendo
 repetido.
 
@@ -91,7 +91,7 @@ ambiente*. Outra máquina, outro ciclo, outro valor.
 Não é o total do catálogo, e **muda entre execuções**: observado caindo de 113.084 para 105.384 entre
 dois runs do mesmo fingerprint, porque o backlog pendente diminuiu. Dentro de um run ele é estável,
 já que cada run o semeia uma vez no início. Se algum dia um run passar a absorver itens novos no
-meio, esse campo precisa ser reescrito junto — do contrário a barra e o ETA passam a dividir por uma
+meio, esse campo precisa ser reescrito junto - do contrário a barra e o ETA passam a dividir por uma
 população que deixou de existir.
 
 ## Consequências
@@ -102,5 +102,5 @@ população que deixou de existir.
   geográfico mede etapas de custos entre segundos e minutos, e a análise de semelhantes cresce com os
   pares comparados, não com os arquivos percorridos. Ambos respondem `NOT_APPLICABLE`.
 - A precisão anunciada é limitada no backend, porque é afirmação sobre a medição e não sobre o
-  idioma: o erro medido do melhor estimador foi de 20–25%, então horas arredondam para a hora.
+  idioma: o erro medido do melhor estimador foi de 20-25%, então horas arredondam para a hora.
 - Um segundo estimador em JavaScript deixa de existir; a busca global que prova isso é teste.

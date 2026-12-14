@@ -1,4 +1,4 @@
-# ADR 0012 — A capacidade de processamento sai da máquina
+# ADR 0012 - A capacidade de processamento sai da máquina
 
 ## Status
 
@@ -17,7 +17,7 @@ biblioteca real, com o Nimbus instalado:
 
 | Configuração | Fotos/s | CPU da máquina | ffmpeg vivos (média / máx.) |
 | --- | --- | --- | --- |
-| 4 workers, limite 3 | ~30 | — | — |
+| 4 workers, limite 3 | ~30 | - | - |
 | 16 workers, limite 12 | ~26 | 47% | 5,1 / 8, e zero em 13% das amostras |
 
 Mais limite não trouxe mais vazão, e a amostragem dos processos explicava por quê. Havia três custos
@@ -44,15 +44,15 @@ Medido em 400 JPEGs da biblioteca, com o comando de grupo do produto:
 
 | Decodificação | Fotos/s (3 processos) | Fotos/s (24 processos) | Distância do hash ao anterior (mediana / p99 / máx.) |
 | --- | --- | --- | --- |
-| inteira | 39,6 | 105 | — |
-| 1/2 | — | 104 | 2 / 16 / 38 |
+| inteira | 39,6 | 105 | - |
+| 1/2 | - | 104 | 2 / 16 / 38 |
 | **1/4** | **72,5** | **216** | **4 / 20 / 50** |
-| 1/8 | — | 142 | 4 / 24 / 94 |
+| 1/8 | - | 142 | 4 / 24 / 94 |
 
 1/4 fica com quase todo o ganho de 1/8 e com metade da cauda. Os casos de maior distância são prints
 de tela e documentos quase brancos: com pouco contraste, quase todos os coeficientes ficam colados à
 mediana, e qualquer diferença na amostra vira muitos bits. Pequeno, mas não nulo; por isso é
-`FFMPEG_LANCZOS_PHASH_256_V2`, e não o V1 mais rápido — a mesma regra que fez do vídeo por seek o
+`FFMPEG_LANCZOS_PHASH_256_V2`, e não o V1 mais rápido - a mesma regra que fez do vídeo por seek o
 `FRAMES_V2`. As linhas V1 ficam como estão (a V60 é só aditiva), V1 e V2 nunca se comparam, e as fotos
 voltam a pendentes até o backlog refazê-las.
 
@@ -88,7 +88,7 @@ Sem variável de ambiente, `ProcessingCapacity` deriva os valores de
 | ffmpeg de vídeo | máx(4, p/4) | 4 | 6 |
 
 As fórmulas foram escolhidas para devolver, na máquina de 8 processadores onde os limites foram
-medidos, exatamente os valores medidos lá — quem tem uma máquina parecida não vê diferença — e para
+medidos, exatamente os valores medidos lá - quem tem uma máquina parecida não vê diferença - e para
 crescer a partir dali, deixando cerca de metade da máquina para quem a está usando. As variáveis
 `NIMBUS_FILE_MANAGER_PROCESSING_WORKERS`, `NIMBUS_FILE_MANAGER_FFMPEG_PHOTO_HASH_LIMIT` e
 `NIMBUS_FILE_MANAGER_FFMPEG_VIDEO_FRAME_LIMIT` continuam valendo por cima do cálculo.
@@ -107,7 +107,7 @@ RTX 5070, em 24 vídeos HEVC da biblioteca (5 quadros cada):
 | --- | --- | --- |
 | CPU | 2,51 | 2,88 |
 | CUDA | 1,81 | 1,71 |
-| D3D11VA | 1,46 | — |
+| D3D11VA | 1,46 | - |
 
 A GPU fica mais lenta. Cada quadro é um ffmpeg curto que decodifica um quadro só, e abrir o contexto
 do decodificador de hardware custa mais do que decodificar esse quadro na CPU. Os pixels saíram

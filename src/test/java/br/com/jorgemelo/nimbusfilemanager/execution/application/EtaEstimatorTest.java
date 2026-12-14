@@ -176,14 +176,21 @@ class EtaEstimatorTest {
 	 *
 	 * <p>
 	 * Measured against the real run, the best estimator predicted the next few
-	 * minutes to within 20-25%. A figure of hours therefore lands on the hour, and
-	 * one of minutes on the minute: announcing "4 h 56 min" over that error claims
-	 * a precision the number does not have.
+	 * minutes to within 20-25%. A figure of hours therefore lands on a quarter of
+	 * an hour, and one of minutes on the minute: announcing "4 h 56 min" over that
+	 * error claims a precision the number does not have.
 	 */
 	@Test
 	void theAnswerIsNotMorePreciseThanTheMeasurement() {
+		// Sixty files a minute, so every file left is one second.
+		Assertions.assertThat(estimate(8_700, 600, 10).remainingSeconds())
+				.as("2 h 15 min is already on a quarter").isEqualTo(8_100);
+		Assertions.assertThat(estimate(21_060, 600, 10).remainingSeconds())
+				.as("5 h 41 min rounds to 5 h 45 min").isEqualTo(20_700);
+		Assertions.assertThat(estimate(7_380, 600, 10).remainingSeconds())
+				.as("1 h 53 min rounds to the hour").isEqualTo(7_200);
 		Assertions.assertThat(estimate(113_084, 3_675, 10).remainingSeconds())
-				.as("hours land on the hour").isEqualTo(18_000);
+				.as("even a long backlog keeps the quarter").isEqualTo(18_000);
 
 		Assertions.assertThat(estimate(1_000, 300, 10).remainingSeconds() % 300)
 				.as("under an hour lands on five minutes").isZero();

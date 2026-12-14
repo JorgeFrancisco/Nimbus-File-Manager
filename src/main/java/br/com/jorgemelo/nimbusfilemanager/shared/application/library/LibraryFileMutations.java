@@ -84,6 +84,14 @@ public interface LibraryFileMutations {
 	void deleteEmptyDirectory(Path path, Long executionId) throws IOException;
 
 	/**
+	 * Deletes a folder that the last file was just taken out of - the
+	 * {@code exec-<id>} folder of a quarantine, once its files were purged or
+	 * restored. Best effort: a folder that still holds something, is already gone,
+	 * or cannot be removed is left as it is, because what mattered was the file.
+	 */
+	void deleteFolderIfLeftEmpty(Path folder, Long executionId);
+
+	/**
 	 * Carries a timestamp onto a file already in place. It is the one mutation
 	 * here that changes no bytes and moves nothing, and it is here for the same
 	 * reason as the others: the watcher sees it, and a converted video that

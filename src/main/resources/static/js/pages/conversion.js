@@ -329,7 +329,7 @@
 			outcome.appendChild(badge);
 
 			const saved = document.createElement('td');
-			saved.textContent = item.outcome === 'CONVERTED' ? item.savedLabel : '—';
+			saved.textContent = item.outcome === 'CONVERTED' ? item.savedLabel : '-';
 
 			const detail = document.createElement('td');
 			detail.textContent = [

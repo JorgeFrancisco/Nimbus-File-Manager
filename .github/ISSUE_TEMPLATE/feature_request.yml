@@ -8,7 +8,7 @@ body:
       label: What you are trying to do
       description: |
         The situation, not the solution. What you were doing with your files when the application
-        got in the way is more useful than a described button — it usually leads somewhere better.
+        got in the way is more useful than a described button - it usually leads somewhere better.
     validations:
       required: true
 

@@ -152,7 +152,11 @@ public class EtaEstimator {
 	 * whole figure is untrustworthy - which it is, at that precision.
 	 *
 	 * <p>
-	 * Each band keeps roughly a tenth of its horizon, half the measured error.
+	 * Under an hour each band keeps roughly a tenth of its horizon, half the
+	 * measured error. From an hour on the step stays at a quarter of an hour: finer
+	 * than the error over a long backlog, but a figure that moves in steps people
+	 * read at a glance, where whole hours made a five-hour run sit at the same
+	 * number for most of an hour and then jump.
 	 */
 	private long rounded(long seconds) {
 		if (seconds < 60) {
@@ -167,7 +171,7 @@ public class EtaEstimator {
 			return round(seconds, 300);
 		}
 
-		return seconds < 14_400 ? round(seconds, 1_800) : round(seconds, 3_600);
+		return round(seconds, 900);
 	}
 
 	private long round(long seconds, long step) {

@@ -102,6 +102,33 @@ class SecureLibraryFilesTest {
 		assertThat(album).exists();
 	}
 
+	/** The folder the last file left goes, through the door that announces it. */
+	@Test
+	void removesAFolderItsLastFileLeft(@TempDir Path folder) throws IOException {
+		Path emptied = Files.createDirectory(folder.resolve("exec-1"));
+
+		libraryFiles.deleteFolderIfLeftEmpty(emptied, 7L);
+
+		assertThat(emptied).doesNotExist();
+		verify(registry).vacate(eq(7L), any(), eq(emptied));
+	}
+
+	/** One that still holds a file is left alone, and so is one already gone. */
+	@Test
+	void leavesAFolderThatStillHoldsSomethingOrIsAlreadyGone(@TempDir Path folder) throws IOException {
+		Path stillUsed = Files.createDirectory(folder.resolve("exec-1"));
+		Path gone = folder.resolve("exec-2");
+
+		Files.writeString(stillUsed.resolve("10__a.jpg"), "bytes");
+
+		libraryFiles.deleteFolderIfLeftEmpty(stillUsed, 7L);
+		libraryFiles.deleteFolderIfLeftEmpty(gone, 7L);
+		libraryFiles.deleteFolderIfLeftEmpty(null, 7L);
+
+		assertThat(stillUsed).exists();
+		assertThat(gone).doesNotExist();
+	}
+
 	@Test
 	void renamesADirectoryAndAnnouncesBothNames(@TempDir Path folder) throws IOException {
 		Path album = Files.createDirectory(folder.resolve("album"));

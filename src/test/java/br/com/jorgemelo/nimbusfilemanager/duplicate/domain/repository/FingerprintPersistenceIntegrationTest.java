@@ -13,6 +13,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFail
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.FingerprintFailure;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
@@ -108,12 +109,56 @@ class FingerprintPersistenceIntegrationTest extends SharedPostgresIntegrationTes
 				});
 	}
 
+	/**
+	 * The panel's counts, per reason: only exhausted failures of active files of
+	 * the medium asked for. A failure still below its attempt budget is pending, a
+	 * removed file is not the library's, and a video never counts on the photo
+	 * tab nor the other way round.
+	 */
+	@Test
+	void exhaustedFailuresAreCountedPerReasonForActiveFilesOfTheMedium() {
+		String algorithm = "count-" + System.nanoTime();
+
+		failure(persistCatalogFile("refused-a"), algorithm, 3, FingerprintFailureReason.DECODER_REFUSED);
+		failure(persistCatalogFile("refused-b"), algorithm, 3, FingerprintFailureReason.DECODER_REFUSED);
+		failure(persistCatalogFile("unknown"), algorithm, 3, FingerprintFailureReason.UNKNOWN);
+		failure(persistCatalogFile("still-pending"), algorithm, 2, FingerprintFailureReason.UNKNOWN);
+
+		CatalogFile removed = persistCatalogFile("removed");
+
+		failure(removed, algorithm, 3, FingerprintFailureReason.UNKNOWN);
+		CatalogFiles.removedSince(catalogLifecycleWriter, removed, Instant.now());
+
+		failure(persistCatalogFile("short", FileType.VIDEO), algorithm, 3,
+				FingerprintFailureReason.TOO_SHORT_TO_COMPARE);
+
+		Assertions
+				.assertThat(fingerprintFailureRepository.countExhaustedByReason(FingerprintKind.PHOTO_PHASH,
+						algorithm, 3))
+				.containsExactlyInAnyOrder(new FingerprintFailureCount(FingerprintFailureReason.DECODER_REFUSED, 2),
+						new FingerprintFailureCount(FingerprintFailureReason.UNKNOWN, 1));
+		Assertions
+				.assertThat(fingerprintFailureRepository.countExhaustedVideoByReason(FingerprintKind.PHOTO_PHASH,
+						algorithm, 3))
+				.containsExactly(new FingerprintFailureCount(FingerprintFailureReason.TOO_SHORT_TO_COMPARE, 1));
+	}
+
+	private void failure(CatalogFile file, String algorithm, int attempts, FingerprintFailureReason reason) {
+		fingerprintFailureRepository.saveAndFlush(FingerprintFailure.builder().catalogFileId(file.getId())
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(algorithm).attempts(attempts).reason(reason)
+				.lastError("failed").build());
+	}
+
 	private CatalogFile persistCatalogFile(String key) {
+		return persistCatalogFile(key, FileType.PHOTO);
+	}
+
+	private CatalogFile persistCatalogFile(String key, FileType type) {
 		String path = "C:/test/" + key + "-" + System.nanoTime() + ".jpg";
 
 		CatalogFile file = CatalogFile.builder()
 				.extension("jpg").sizeBytes(1L).modifiedAt(Instant.now())
-				.fileType(FileType.PHOTO).build();
+				.fileType(type).build();
 		file.setLocation(CatalogFileLocation.builder().catalogFile(file).currentPath(path).currentFolder("C:/test")
 				.pathFlavor(PathFlavor.WINDOWS).build());
 

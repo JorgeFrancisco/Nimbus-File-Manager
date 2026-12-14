@@ -112,7 +112,7 @@ class DuplicatesWebControllerTest {
 	@Test
 	void showsTheProcessingStateWhenNothingWasEverPublished() {
 		when(fixture.similarityView.photos(anyInt(), any()))
-				.thenReturn(new SimilarityView(Page.empty(), false, true, 120, 0, 8000, false));
+				.thenReturn(new SimilarityView(Page.empty(), false, true, 120, 0, 8000, false, null));
 
 		ExtendedModelMap model = new ExtendedModelMap();
 
@@ -131,7 +131,7 @@ class DuplicatesWebControllerTest {
 	@Test
 	void publishesTheRealCoverageOfTheAnalysis() {
 		when(fixture.similarityView.photos(anyInt(), any()))
-				.thenReturn(new SimilarityView(published(), true, false, 98000, 8000, 8000, false));
+				.thenReturn(new SimilarityView(published(), true, false, 98000, 8000, 8000, false, null));
 
 		ExtendedModelMap model = new ExtendedModelMap();
 
@@ -141,6 +141,25 @@ class DuplicatesWebControllerTest {
 		Assertions.assertThat(model.getAttribute("similarityAnalyzed")).isEqualTo(8000);
 		Assertions.assertThat(model.getAttribute("similarityCandidateLimit")).isEqualTo(8000);
 		Assertions.assertThat(model.getAttribute("similarityCoverageComplete")).isEqualTo(false);
+		Assertions.assertThat(model.getAttribute("selectionScope")).isEqualTo("");
+	}
+
+	/**
+	 * The page names the analysis its groups come from, so a selection stored
+	 * against an earlier one is dropped instead of carried over.
+	 */
+	@Test
+	void namesThePublishedAnalysisAsTheScopeOfTheSelection() {
+		UUID resultId = UUID.randomUUID();
+
+		when(fixture.similarityView.photos(anyInt(), any()))
+				.thenReturn(new SimilarityView(published(), true, false, 2, 2, 8000, true, resultId));
+
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.duplicates(request("similar"), null, model);
+
+		Assertions.assertThat(model.getAttribute("selectionScope")).isEqualTo(resultId.toString());
 	}
 
 	/**
@@ -237,7 +256,7 @@ class DuplicatesWebControllerTest {
 	/** Nothing is grouped while the fingerprints those groups need are missing. */
 	@Test
 	void doesNotShowGroupsWhileFingerprintsAreStillBeingComputed() {
-		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(50, 10, 0));
+		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(50, 10, 0, 0, 0));
 		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(view(published(), true, false));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -293,17 +312,19 @@ class DuplicatesWebControllerTest {
 	void deleteQueuesTheMoveAndAnswersWithTheCurrentProgress() {
 		UUID id = UUID.randomUUID();
 
-		when(fixture.deletionProgress.snapshot()).thenReturn(new DuplicateDeletionProgress(true, 1, 2, 50.0, null));
+		when(fixture.deletionProgress.snapshot())
+				.thenReturn(new DuplicateDeletionProgress(true, 1, 2, 50.0, null, null));
 
 		Assertions.assertThat(controller.delete(new DuplicateDeleteRequest(List.of(id))).getBody())
-				.isEqualTo(new DuplicateDeletionProgress(true, 1, 2, 50.0, null));
+				.isEqualTo(new DuplicateDeletionProgress(true, 1, 2, 50.0, null, null));
 
 		verify(fixture.deletionLauncher).launch(List.of(id));
 	}
 
 	@Test
 	void deleteQueuesNothingWhenNoFileWasNamed() {
-		when(fixture.deletionProgress.snapshot()).thenReturn(new DuplicateDeletionProgress(false, 0, 0, 0.0, null));
+		when(fixture.deletionProgress.snapshot())
+				.thenReturn(new DuplicateDeletionProgress(false, 0, 0, 0.0, null, null));
 
 		controller.delete(new DuplicateDeleteRequest(List.of()));
 
@@ -335,7 +356,7 @@ class DuplicatesWebControllerTest {
 	}
 
 	private SimilarityView view(Page<PublishedGroup> groups, boolean published, boolean analyzing) {
-		return new SimilarityView(groups, published, analyzing, 2, 2, 8000, true);
+		return new SimilarityView(groups, published, analyzing, 2, 2, 8000, true, null);
 	}
 
 	private Page<PublishedGroup> published() {
@@ -371,7 +392,7 @@ class DuplicatesWebControllerTest {
 	 */
 	@Test
 	void aCompleteAnalysisOverAnIncompleteLibraryIsNotAFinalVerdict() {
-		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(5_360, 500, 0));
+		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(5_360, 500, 0, 0, 0));
 		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(analysed(500, 500));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -384,10 +405,12 @@ class DuplicatesWebControllerTest {
 				.as("but the library is 500 of 5.860 fingerprinted").isEqualTo(false);
 	}
 
-	/** With every fingerprint in place and the analysis complete, it is a verdict. */
+	/**
+	 * With every fingerprint in place and the analysis complete, it is a verdict.
+	 */
 	@Test
 	void aCompleteAnalysisOverACompleteLibraryIsAFinalVerdict() {
-		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(0, 5_860, 0));
+		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(0, 5_860, 0, 0, 0));
 		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(analysed(5_860, 5_860));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -404,7 +427,7 @@ class DuplicatesWebControllerTest {
 	 */
 	@Test
 	void exhaustedFailuresKeepTheLibraryFromCountingAsFullyExamined() {
-		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(0, 5_858, 2));
+		when(fixture.phash.status()).thenReturn(new FingerprintBacklogStatus(0, 5_858, 2, 0, 2));
 		when(fixture.similarityView.photos(anyInt(), any())).thenReturn(analysed(5_858, 5_858));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -417,7 +440,7 @@ class DuplicatesWebControllerTest {
 	/** The same rule for videos, which is where it was first seen going wrong. */
 	@Test
 	void theVideoTabIsHeldToTheSameRule() {
-		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(5_672, 188, 0));
+		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(5_672, 188, 0, 0, 0));
 		when(fixture.similarityView.videos(anyInt(), any())).thenReturn(analysed(188, 188));
 
 		ExtendedModelMap model = new ExtendedModelMap();
@@ -429,15 +452,36 @@ class DuplicatesWebControllerTest {
 	}
 
 	/**
+	 * Clips too short to compare are told apart from failures, and no retry is
+	 * offered for them: pressing it would clear nothing, and the button would stay
+	 * on screen forever.
+	 */
+	@Test
+	void videosLeftOutOfTheComparisonAreNeitherFailuresNorRetried() {
+		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 5_824, 0, 2, 0));
+		when(fixture.similarityView.videos(anyInt(), any())).thenReturn(analysed(5_824, 5_824));
+
+		ExtendedModelMap model = new ExtendedModelMap();
+
+		controller.duplicates(request("videos"), null, model);
+
+		Assertions.assertThat(model.getAttribute("phashFailed")).isEqualTo(0L);
+		Assertions.assertThat(model.getAttribute("phashLeftOut")).isEqualTo(2L);
+		Assertions.assertThat(model.getAttribute("phashRetryable")).isEqualTo(0L);
+		Assertions.assertThat(model.getAttribute("similarityLibraryComplete"))
+				.as("a clip left out for a known limit does not hold the library back").isEqualTo(true);
+	}
+
+	/**
 	 * Groups already found stay on screen while the rest of the library is still
 	 * being fingerprinted: a partial answer is worth working with, and hiding it
 	 * would turn an incomplete backlog into a blocked screen.
 	 */
 	@Test
 	void groupsAlreadyFoundSurviveAnIncompleteLibrary() {
-		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 188, 0));
+		when(fixture.videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 188, 0, 0, 0));
 		when(fixture.similarityView.videos(anyInt(), any()))
-				.thenReturn(new SimilarityView(published(), true, false, 188, 188, 8000, true));
+				.thenReturn(new SimilarityView(published(), true, false, 188, 188, 8000, true, null));
 
 		ExtendedModelMap model = new ExtendedModelMap();
 
@@ -448,6 +492,6 @@ class DuplicatesWebControllerTest {
 
 	/** An analysis of one eligible population, with no groups in it. */
 	private SimilarityView analysed(int eligible, int analyzed) {
-		return new SimilarityView(Page.empty(), true, false, eligible, analyzed, 8000, true);
+		return new SimilarityView(Page.empty(), true, false, eligible, analyzed, 8000, true, null);
 	}
 }

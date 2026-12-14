@@ -5,7 +5,9 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.List;
 
 import javax.sql.DataSource;
@@ -49,6 +51,10 @@ public class AdvisoryPathLockRepository {
 	private static final String TRY_LOCK_SHARED = "SELECT pg_try_advisory_lock_shared(?)";
 
 	private static final String UNLOCK_ALL = "SELECT pg_advisory_unlock_all()";
+
+	private static final String UNLOCK_EXCLUSIVE = "SELECT pg_advisory_unlock(?)";
+
+	private static final String UNLOCK_SHARED = "SELECT pg_advisory_unlock_shared(?)";
 
 	/** How PostgreSQL names the two advisory modes in {@code pg_locks}. */
 	private static final String EXCLUSIVE_MODE = "ExclusiveLock";
@@ -111,16 +117,31 @@ public class AdvisoryPathLockRepository {
 	 *
 	 * <p>
 	 * Returns false as soon as one key is unavailable, having released the ones
-	 * already taken: holding half a chain would exclude nothing while still
+	 * this call took: holding half a chain would exclude nothing while still
 	 * blocking others.
+	 *
+	 * <p>
+	 * Only those, and one by one. The session can already hold locks of an
+	 * enclosing operation - a quarantine restore takes each file's paths inside
+	 * the session that holds the whole run - and advisory locks count, so giving
+	 * back exactly what was taken leaves the enclosing ones as they were. It used
+	 * to release everything the session held: one file whose folder an inventory
+	 * was scanning cost the run its own locks, and it stopped without trying the
+	 * files after it.
 	 */
 	public boolean tryLockAll(Connection connection, Collection<PathLockKey> keys) throws SQLException {
+		Deque<PathLockKey> taken = new ArrayDeque<>();
+
 		for (PathLockKey key : keys) {
 			if (!tryLock(connection, key)) {
-				unlockAll(connection);
+				while (!taken.isEmpty()) {
+					unlock(connection, taken.pop());
+				}
 
 				return false;
 			}
+
+			taken.push(key);
 		}
 
 		return true;
@@ -181,6 +202,23 @@ public class AdvisoryPathLockRepository {
 
 	private List<Long> numbersOf(Collection<PathLockKey> keys, boolean exclusive) {
 		return keys.stream().filter(key -> key.exclusive() == exclusive).map(PathLockKey::key).toList();
+	}
+
+	private void unlock(Connection connection, PathLockKey key) throws SQLException {
+		// Literal statements for the same reason as in tryLock below.
+		if (key.exclusive()) {
+			try (PreparedStatement statement = connection.prepareStatement(UNLOCK_EXCLUSIVE)) {
+				statement.setLong(1, key.key());
+				statement.execute();
+			}
+
+			return;
+		}
+
+		try (PreparedStatement statement = connection.prepareStatement(UNLOCK_SHARED)) {
+			statement.setLong(1, key.key());
+			statement.execute();
+		}
 	}
 
 	private boolean tryLock(Connection connection, PathLockKey key) throws SQLException {

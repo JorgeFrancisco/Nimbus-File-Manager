@@ -31,6 +31,9 @@ public final class ConversionMessages {
 		return of("backend.execution.operationFailed", detail);
 	}
 
+	public static ExecutionMessage quarantineNotConfigured() {
+		return of("backend.conversion.quarantineNotConfigured");
+	}
 
 	private static ExecutionMessage of(String code, Object... args) {
 		return new ExecutionMessage(code, List.of(args));

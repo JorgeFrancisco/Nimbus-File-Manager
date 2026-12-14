@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFailureReason;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.FingerprintFailure;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 
 /**
@@ -25,17 +26,22 @@ public interface FingerprintFailureRepository extends JpaRepository<FingerprintF
 			String algorithm);
 
 	/**
-	 * Exhausted processing errors, excluding known unsupported physical formats.
+	 * Exhausted failures of active photos, counted per reason: an error, a file
+	 * left out of the comparison and one a retry can still change are told apart
+	 * by what the reason means, not by the query.
 	 */
 	@Query("""
-			SELECT count(fe) FROM FingerprintFailure fe
+			SELECT new br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount(
+				fe.reason, count(fe))
+			FROM FingerprintFailure fe
 			JOIN CatalogFile m ON m.id = fe.catalogFileId
 			WHERE fe.kind = :kind AND fe.algorithm = :algorithm AND fe.attempts >= :attempts
 			  AND m.fileType = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType.PHOTO
 			  AND m.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			GROUP BY fe.reason
 			""")
-	long countExhaustedFailures(@Param("kind") FingerprintKind kind, @Param("algorithm") String algorithm,
-			@Param("attempts") int attempts);
+	List<FingerprintFailureCount> countExhaustedByReason(@Param("kind") FingerprintKind kind,
+			@Param("algorithm") String algorithm, @Param("attempts") int attempts);
 
 	/**
 	 * Exhausted failures with their current physical path for the UI details modal.
@@ -55,16 +61,19 @@ public interface FingerprintFailureRepository extends JpaRepository<FingerprintF
 	List<FingerprintFailureDetail> findExhaustedWithPath(@Param("kind") FingerprintKind kind,
 			@Param("algorithm") String algorithm, @Param("attempts") int attempts);
 
-	/** Video counterpart of {@link #countExhaustedFailures}, filtered to videos. */
+	/** Video counterpart of {@link #countExhaustedByReason}, filtered to videos. */
 	@Query("""
-			SELECT count(fe) FROM FingerprintFailure fe
+			SELECT new br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount(
+				fe.reason, count(fe))
+			FROM FingerprintFailure fe
 			JOIN CatalogFile m ON m.id = fe.catalogFileId
 			WHERE fe.kind = :kind AND fe.algorithm = :algorithm AND fe.attempts >= :attempts
 			  AND m.fileType = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType.VIDEO
 			  AND m.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			GROUP BY fe.reason
 			""")
-	long countExhaustedVideoFailures(@Param("kind") FingerprintKind kind, @Param("algorithm") String algorithm,
-			@Param("attempts") int attempts);
+	List<FingerprintFailureCount> countExhaustedVideoByReason(@Param("kind") FingerprintKind kind,
+			@Param("algorithm") String algorithm, @Param("attempts") int attempts);
 
 	/** Video counterpart of {@link #findExhaustedWithPath}, filtered to videos. */
 	@Transactional(readOnly = true)

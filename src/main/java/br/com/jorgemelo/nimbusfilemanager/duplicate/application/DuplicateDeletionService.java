@@ -15,7 +15,6 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto.DuplicateDel
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockException;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionMessages;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionCounts;
@@ -106,14 +105,12 @@ public class DuplicateDeletionService extends LocalizedComponent {
 
 		// The files are scattered across the library and no column could name them, so
 		// the worker holds the quarantine root and these join the same session here.
+		// A path somebody else holds is refused up to the dispatcher, which puts the
+		// request back on the queue to be taken again once the path is free. Answering
+		// it here left the execution running at zero until its lease ran out, moving
+		// nothing and telling nobody.
 		try (var _ = operationLockService.acquire(ExecutionType.DEDUP_DELETE, lockedPaths)) {
 			return deleteLocked(publicIds, files, quarantineRoot, execution, ownership);
-		} catch (OperationLockException lockError) {
-			log.warn("Duplicate deletion blocked because another operation is using one of its paths: {}",
-					lockError.getMessage());
-
-			return new DuplicateDeletionResult(true, publicIds.size(), 0, 0, publicIds.size(), null,
-					message("backend.duplicates.deletionLocked"));
 		}
 	}
 

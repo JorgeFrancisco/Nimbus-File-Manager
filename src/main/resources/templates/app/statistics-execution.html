@@ -14,19 +14,19 @@
 			<div class="grid">
 				<div class="panel"><div class="metric" th:text="#{common.status}">Status</div><div class="value" th:text="${executionStatusLabels.get(execution.status())}">FINISHED</div></div>
 				<div class="panel"><div class="metric" th:text="#{statistics.duration}">Duração</div><div class="value"
-						th:text="${execution.durationMillis() != null ? #numbers.formatDecimal(execution.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '—'}">— s</div></div>
+						th:text="${execution.durationMillis() != null ? #numbers.formatDecimal(execution.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}">- s</div></div>
 				<div class="panel"><div class="metric" th:text="#{statistics.filesPerSec}">Arquivos/s</div><div class="value"
-						th:text="${execution.filesPerSecond() != null ? #numbers.formatDecimal(execution.filesPerSecond(), 1, 1, 'COMMA') : '—'}">—</div></div>
+						th:text="${execution.filesPerSecond() != null ? #numbers.formatDecimal(execution.filesPerSecond(), 1, 1, 'COMMA') : '-'}">-</div></div>
 				<div class="panel"><div class="metric" th:text="#{category.files}">Arquivos</div><div class="value" th:text="${execution.filesFound()}">0</div></div>
 				<div class="panel"><div class="metric" th:text="#{common.errors}">Erros</div><div class="value" th:text="${execution.errors()}">0</div></div>
 			</div>
 			<dl class="status-grid">
-				<div><dt th:text="#{common.start}">Início</dt><dd th:text="${execution.startedAt() != null ? #temporals.format(execution.startedAt(), 'dd/MM/yyyy HH:mm:ss') : '—'}">—</dd></div>
-				<div><dt th:text="#{common.end}">Fim</dt><dd th:text="${execution.finishedAt() != null ? #temporals.format(execution.finishedAt(), 'dd/MM/yyyy HH:mm:ss') : '—'}">—</dd></div>
-				<div><dt th:text="#{statistics.workers}">Workers</dt><dd th:text="${execution.workers() != null ? execution.workers() : '—'}">—</dd></div>
-				<div><dt th:text="#{statistics.chunk}">Chunk</dt><dd th:text="${execution.chunkSize() != null ? execution.chunkSize() : '—'}">—</dd></div>
-				<div><dt th:text="#{statistics.ffmpegLimit}">Limite ffmpeg (foto)</dt><dd th:text="${execution.ffmpegPhotoHashLimit() != null ? execution.ffmpegPhotoHashLimit() : '—'}">—</dd></div>
-				<div><dt th:text="#{statistics.ffprobeLimit}">Limite ffprobe (vídeo)</dt><dd th:text="${execution.ffprobeVideoLimit() != null ? execution.ffprobeVideoLimit() : '—'}">—</dd></div>
+				<div><dt th:text="#{common.start}">Início</dt><dd th:text="${execution.startedAt() != null ? #temporals.format(execution.startedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}">-</dd></div>
+				<div><dt th:text="#{common.end}">Fim</dt><dd th:text="${execution.finishedAt() != null ? #temporals.format(execution.finishedAt(), 'dd/MM/yyyy HH:mm:ss') : '-'}">-</dd></div>
+				<div><dt th:text="#{statistics.workers}">Workers</dt><dd th:text="${execution.workers() != null ? execution.workers() : '-'}">-</dd></div>
+				<div><dt th:text="#{statistics.chunk}">Chunk</dt><dd th:text="${execution.chunkSize() != null ? execution.chunkSize() : '-'}">-</dd></div>
+				<div><dt th:text="#{statistics.ffmpegLimit}">Limite ffmpeg (foto)</dt><dd th:text="${execution.ffmpegPhotoHashLimit() != null ? execution.ffmpegPhotoHashLimit() : '-'}">-</dd></div>
+				<div><dt th:text="#{statistics.ffprobeLimit}">Limite ffprobe (vídeo)</dt><dd th:text="${execution.ffprobeVideoLimit() != null ? execution.ffprobeVideoLimit() : '-'}">-</dd></div>
 			</dl>
 		</section>
 
@@ -46,7 +46,7 @@
 					<tr th:each="phase : ${phases}">
 						<td th:text="${phaseLabels.get(phase.phase)}">EXTRACTION</td>
 						<td th:text="${#numbers.formatDecimal(phase.durationMillis / 1000.0, 1, 2, 'COMMA')} + ' s'">0 s</td>
-						<td th:text="${totalPhaseMillis> 0 ? #numbers.formatDecimal(phase.durationMillis * 100.0 / totalPhaseMillis, 1, 1, 'COMMA') + '%' : '—'}">—</td>
+						<td th:text="${totalPhaseMillis> 0 ? #numbers.formatDecimal(phase.durationMillis * 100.0 / totalPhaseMillis, 1, 1, 'COMMA') + '%' : '-'}">-</td>
 						<td th:text="${phase.items}">0</td>
 					</tr>
 					<tr th:if="${phases.isEmpty()}"><td colspan="4" th:text="#{statistics.noPhasesExec}">Sem fases registradas para esta execução.</td></tr>

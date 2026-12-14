@@ -89,8 +89,8 @@ class FingerprintBacklogQueueTest {
 
 	@BeforeEach
 	void thereIsWorkAndTheQueueAcceptsIt() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(120, 0, 0));
-		when(videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(30, 0, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(120, 0, 0, 0, 0));
+		when(videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(30, 0, 0, 0, 0));
 
 		doAnswer(call -> {
 			Execution queued = call.getArgument(0);
@@ -171,7 +171,7 @@ class FingerprintBacklogQueueTest {
 	 */
 	@Test
 	void anEmptyBacklogIsNotWorthARow() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 900, 3));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 900, 3, 0, 3));
 
 		Assertions.assertThat(launcher.launch(ExecutionType.FINGERPRINT_PHOTO, false)).isEmpty();
 
@@ -181,7 +181,7 @@ class FingerprintBacklogQueueTest {
 	/** A rebuild is exempt: it makes the work it is asking about. */
 	@Test
 	void aRebuildIsAskedForEvenWithNothingPending() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 900, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 900, 0, 0, 0));
 
 		Assertions.assertThat(launcher.launch(ExecutionType.FINGERPRINT_PHOTO, true)).isPresent();
 	}
@@ -459,7 +459,7 @@ class FingerprintBacklogQueueTest {
 	 */
 	@Test
 	void progressIsReportedAgainstTheRow() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(120, 0, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(120, 0, 0, 0, 0));
 		when(photoBacklog.drainPending(any(), any(), any(), any())).thenAnswer(call -> {
 			ProgressListener progress = call.getArgument(1);
 
@@ -487,7 +487,7 @@ class FingerprintBacklogQueueTest {
 	void whetherToKeepGoingIsAskedOfTheDatabaseDuringTheDrain() {
 		List<Boolean> answers = new ArrayList<>();
 
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(10, 0, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(10, 0, 0, 0, 0));
 		when(photoBacklog.drainPending(any(), any(), any(), any())).thenAnswer(call -> {
 			BooleanSupplier stop = call.getArgument(0);
 
@@ -518,7 +518,8 @@ class FingerprintBacklogQueueTest {
 	}
 
 	private void whenDraining(FingerprintBacklog backlog, DrainResult result) {
-		when(backlog.status()).thenReturn(new FingerprintBacklogStatus(result.processed() + result.failed(), 0, 0));
+		when(backlog.status())
+				.thenReturn(new FingerprintBacklogStatus(result.processed() + result.failed(), 0, 0, 0, 0));
 		when(backlog.drainPending(any(), any(), any(), any())).thenReturn(result);
 		// A rebuild that was asked for is a rebuild that ran: what a refused one does
 		// is the subject of the fencing tests, against a real database.
@@ -543,7 +544,7 @@ class FingerprintBacklogQueueTest {
 	 */
 	@Test
 	void aDrainThatFailedWritesItsOwnOutcomeAndStillRecordsWhatItCost() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(1, 0, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(1, 0, 0, 0, 0));
 		when(photoBacklog.drainPending(any(), any(), any(), any()))
 				.thenThrow(new IllegalStateException("the decoder died"));
 
@@ -563,7 +564,7 @@ class FingerprintBacklogQueueTest {
 	 */
 	@Test
 	void losingTheLocksIsHandedBackRatherThanRecordedAsAFailure() {
-		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(1, 0, 0));
+		when(photoBacklog.status()).thenReturn(new FingerprintBacklogStatus(1, 0, 0, 0, 0));
 		when(photoBacklog.drainPending(any(), any(), any(), any()))
 				.thenThrow(new OwnershipLostException("the session went"));
 

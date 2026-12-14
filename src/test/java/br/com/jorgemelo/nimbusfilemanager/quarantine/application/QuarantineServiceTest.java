@@ -88,7 +88,8 @@ class QuarantineServiceTest {
 	/** Distinct per file, so a batch of several never collides on one key. */
 	private long nextCatalogFileId = 10L;
 
-	private final QuarantineService service = new QuarantineService(movementRepository, movementWriter, new FileHashService(), persistence,
+	private final QuarantineService service = new QuarantineService(movementRepository, movementWriter,
+			new FileHashService(), persistence,
 			new SecureLibraryFiles(new SecureFileMove(new OrganizationMoveVerifier(new FileHashService()),
 					pathRegistry), pathRegistry),
 			GrantingOperationLocks.granting(), executionStopReason, restoreLog, eligibilityAnnouncer);
@@ -111,15 +112,17 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(origin.resolve("a.jpg"), quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.total()).isEqualTo(1);
 		Assertions.assertThat(result.restored()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(origin.resolve("a.jpg"))).isTrue();
 		Assertions.assertThat(Files.exists(quarantine)).isFalse();
+		Assertions.assertThat(quarantine.getParent()).doesNotExist();
 
 		verify(persistence).persistRestore(anyLong(), any(), any(), any(), any(), any());
 	}
@@ -139,7 +142,8 @@ class QuarantineServiceTest {
 
 		Path decided = elsewhere.resolve("a (1).jpg");
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
 		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), decided,
 				claimedRow(), owning());
@@ -165,8 +169,8 @@ class QuarantineServiceTest {
 		when(movementRepository.findByMovementPublicId(free.getMovementPublicId())).thenReturn(Optional.of(free));
 		when(movementRepository.findByMovementPublicId(taken.getMovementPublicId())).thenReturn(Optional.of(taken));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(free.getMovementPublicId(), taken.getMovementPublicId()),
-				null, claimedRow(), owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(
+				List.of(free.getMovementPublicId(), taken.getMovementPublicId()), null, claimedRow(), owning());
 
 		Assertions.assertThat(result.total()).isEqualTo(2);
 		Assertions.assertThat(result.restored()).isEqualTo(1);
@@ -174,6 +178,7 @@ class QuarantineServiceTest {
 		Assertions.assertThat(Files.exists(freeOriginal)).isTrue();
 		Assertions.assertThat(Files.readString(takenOriginal)).isEqualTo("existing");
 		Assertions.assertThat(Files.exists(takenQuarantine)).isTrue();
+		Assertions.assertThat(takenQuarantine.getParent()).isDirectory();
 	}
 
 	/**
@@ -189,10 +194,11 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(origin.resolve("a.jpg"), quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), taken, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), taken,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.conflicts()).isEqualTo(1);
 		Assertions.assertThat(Files.readString(taken)).isEqualTo("somebody else's");
@@ -205,10 +211,11 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(tmp.resolve("gone").resolve("a.jpg"), quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.originMissing()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(quarantine)).isTrue();
@@ -226,10 +233,11 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(tmp.getRoot(), quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 		Assertions.assertThat(result.items().get(0).message()).isNotBlank();
@@ -248,9 +256,11 @@ class QuarantineServiceTest {
 
 		Execution row = claimedRow();
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, row, owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, row,
+				owning());
 
 		Assertions.assertThat(result.items().get(0).outcome())
 				.isEqualTo(RestoreOutcome.MISSING_IN_QUARANTINE.name());
@@ -336,10 +346,11 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(origin.resolve("a.lnk"), quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(quarantine)).isTrue();
@@ -402,10 +413,11 @@ class QuarantineServiceTest {
 
 		movement.setStatus(MovementStatus.UNDONE);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 
@@ -427,10 +439,11 @@ class QuarantineServiceTest {
 
 		movement.setReason(MovementReason.NONE);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 	}
@@ -443,12 +456,13 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(original, quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 		doThrow(new IllegalStateException("db down")).when(persistence).persistRestore(anyLong(), any(), any(), any(),
 				any(), any());
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(quarantine)).isTrue();
@@ -463,7 +477,8 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(original, quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 		// The catalog update fails AND re-creates the quarantine copy, so the physical
 		// roll-back (which never overwrites) cannot move the file back to quarantine.
 		doAnswer(_ -> {
@@ -472,8 +487,8 @@ class QuarantineServiceTest {
 			throw new IllegalStateException("db down");
 		}).when(persistence).persistRestore(anyLong(), any(), any(), any(), any(), any());
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 
@@ -497,17 +512,19 @@ class QuarantineServiceTest {
 
 		OperationLockService lockService = mock(OperationLockService.class);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 		when(lockService.acquire(any(ExecutionType.class), any(Path.class), any(Path.class)))
 				.thenThrow(new OperationLockException("busy"));
 
-		QuarantineService locked = new QuarantineService(movementRepository, movementWriter, new FileHashService(), persistence,
+		QuarantineService locked = new QuarantineService(movementRepository, movementWriter, new FileHashService(),
+				persistence,
 				new SecureLibraryFiles(new SecureFileMove(new OrganizationMoveVerifier(new FileHashService()),
 						pathRegistry), pathRegistry),
 				lockService, executionStopReason, restoreLog, eligibilityAnnouncer);
 
-		QuarantineRestoreBatchResult result = locked.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = locked.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.items().get(0).outcome()).isEqualTo(RestoreOutcome.LOCKED.name());
 		Assertions.assertThat(Files.exists(quarantine)).isTrue();
@@ -522,14 +539,16 @@ class QuarantineServiceTest {
 
 		LibraryFileMutations failingMove = mock(LibraryFileMutations.class);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 		doThrow(new IOException("disk full")).when(failingMove).move(any(), any(), anyBoolean(), any());
 
-		QuarantineService failing = new QuarantineService(movementRepository, movementWriter, new FileHashService(), persistence, failingMove,
+		QuarantineService failing = new QuarantineService(movementRepository, movementWriter, new FileHashService(),
+				persistence, failingMove,
 				GrantingOperationLocks.granting(), executionStopReason, restoreLog, eligibilityAnnouncer);
 
-		QuarantineRestoreBatchResult result = failing.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(),
-				owning());
+		QuarantineRestoreBatchResult result = failing.restoreMany(List.of(movement.getMovementPublicId()), null,
+				claimedRow(), owning());
 
 		Assertions.assertThat(result.errors()).isEqualTo(1);
 
@@ -550,7 +569,8 @@ class QuarantineServiceTest {
 
 		LibraryFileMutations failing = mock(LibraryFileMutations.class);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 		doAnswer(_ -> {
 			// The move physically happened and then failed its verify.
 			Files.move(quarantine, origin.resolve("a.jpg"));
@@ -559,7 +579,8 @@ class QuarantineServiceTest {
 		}).when(failing).move(any(), any(), anyBoolean(), any());
 		when(failing.rollback(any(), any())).thenReturn(false);
 
-		QuarantineService orphaning = new QuarantineService(movementRepository, movementWriter, new FileHashService(), persistence, failing,
+		QuarantineService orphaning = new QuarantineService(movementRepository, movementWriter, new FileHashService(),
+				persistence, failing,
 				GrantingOperationLocks.granting(), executionStopReason, restoreLog, eligibilityAnnouncer);
 
 		QuarantineRestoreBatchResult result = orphaning.restoreMany(List.of(movement.getMovementPublicId()), null,
@@ -594,11 +615,12 @@ class QuarantineServiceTest {
 
 		UUID unknown = UUID.randomUUID();
 
-		when(movementRepository.findByMovementPublicId(originGone.getMovementPublicId())).thenReturn(Optional.of(originGone));
+		when(movementRepository.findByMovementPublicId(originGone.getMovementPublicId()))
+				.thenReturn(Optional.of(originGone));
 		when(movementRepository.findByMovementPublicId(unknown)).thenReturn(Optional.empty());
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(originGone.getMovementPublicId(), unknown), null,
-				claimedRow(), owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(originGone.getMovementPublicId(), unknown),
+				null, claimedRow(), owning());
 
 		Assertions.assertThat(result.total()).isEqualTo(2);
 		Assertions.assertThat(result.originMissing()).isEqualTo(1);
@@ -623,8 +645,8 @@ class QuarantineServiceTest {
 		when(movementRepository.findByMovementPublicId(first.getMovementPublicId())).thenReturn(Optional.of(first));
 		when(executionCancellationService.isCancelled(77L)).thenReturn(false, true);
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(first.getMovementPublicId(), second.getMovementPublicId()),
-				null, row, owning());
+		QuarantineRestoreBatchResult result = service.restoreMany(
+				List.of(first.getMovementPublicId(), second.getMovementPublicId()), null, row, owning());
 
 		Assertions.assertThat(result.restored()).isEqualTo(1);
 		Assertions.assertThat(Files.exists(origin.resolve("a.jpg"))).isTrue();
@@ -651,7 +673,8 @@ class QuarantineServiceTest {
 
 		doThrow(new OwnershipLostException("the lease went away")).when(lost).assertMayGoOnWorking();
 
-		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, row, lost);
+		QuarantineRestoreBatchResult result = service.restoreMany(List.of(movement.getMovementPublicId()), null, row,
+				lost);
 
 		Assertions.assertThat(result.restored()).isZero();
 		Assertions.assertThat(Files.exists(origin.resolve("a.jpg"))).isFalse();
@@ -673,7 +696,8 @@ class QuarantineServiceTest {
 
 		Execution row = claimedRow();
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
 		service.restoreMany(List.of(movement.getMovementPublicId()), null, row, owning());
 
@@ -690,7 +714,8 @@ class QuarantineServiceTest {
 
 		Movement movement = quarantineMovement(original, quarantine);
 
-		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId())).thenReturn(Optional.of(movement));
+		when(movementRepository.findByMovementPublicId(movement.getMovementPublicId()))
+				.thenReturn(Optional.of(movement));
 
 		service.restoreMany(List.of(movement.getMovementPublicId()), null, claimedRow(), owning());
 

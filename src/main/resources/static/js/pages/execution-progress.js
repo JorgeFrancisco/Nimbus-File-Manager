@@ -57,6 +57,10 @@
 		if (estimate) document.getElementById("progressText").textContent += " · " + estimate;
 
 		if (!data.finished) {
+			if (data.progressTitle) {
+				document.getElementById("progressTitle").textContent = data.progressTitle;
+			}
+
 			return false;
 		}
 

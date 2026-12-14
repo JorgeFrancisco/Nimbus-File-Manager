@@ -25,8 +25,8 @@ import br.com.jorgemelo.nimbusfilemanager.telemetry.application.dto.Snapshot;
  * <p>
  * <b>Accumulated vs wall-clock:</b> under parallelism the sum of individual
  * durations is expected to exceed the elapsed wall-clock time (several ffmpeg
- * run at once). The report must show both — accumulated ({@code *Nanos} sums)
- * and the real elapsed time ({@link #recordWallClock}) — and never treat the
+ * run at once). The report must show both - accumulated ({@code *Nanos} sums)
+ * and the real elapsed time ({@link #recordWallClock}) - and never treat the
  * raw sum of ffmpeg durations as a direct reduction of total time.
  */
 public class ProcessingMetrics {

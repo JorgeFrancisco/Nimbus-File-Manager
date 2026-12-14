@@ -22,6 +22,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprin
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintFailureRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingPhoto;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
@@ -189,8 +190,8 @@ public class PhashBacklogService
 	}
 
 	@Override
-	public long countExhaustedFailures() {
-		return fingerprintFailureRepository.countExhaustedFailures(KIND, DuplicateConstants.ALGORITHM, MAX_ATTEMPTS);
+	public List<FingerprintFailureCount> exhaustedFailureCounts() {
+		return fingerprintFailureRepository.countExhaustedByReason(KIND, DuplicateConstants.ALGORITHM, MAX_ATTEMPTS);
 	}
 
 	@Override

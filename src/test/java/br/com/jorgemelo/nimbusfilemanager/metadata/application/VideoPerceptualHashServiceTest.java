@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.OptionalDouble;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -18,6 +18,7 @@ import org.junit.jupiter.api.io.TempDir;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.MetadataConstants;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoFrameFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPerceptualFingerprint;
+import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPicture;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegVideoFrameRunner;
 import br.com.jorgemelo.nimbusfilemanager.settings.application.ExternalToolPaths;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.WorkspaceManager;
@@ -158,7 +159,7 @@ class VideoPerceptualHashServiceTest {
 	void aClipWhosePictureStopsEarlyIsSampledOverThePicture() throws Exception {
 		Path file = videoFile();
 
-		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.of(2.5));
+		when(videoPictureEndProbe.picture(file, metrics)).thenReturn(Optional.of(new VideoPicture(2.5, 75)));
 
 		VideoPerceptualHashService service = service(
 				(_, _, plan, _) -> plan.positionsMs().getLast() > 2_500 ? frames(4) : frames(5));
@@ -178,12 +179,13 @@ class VideoPerceptualHashServiceTest {
 	void aPictureThatRunsTheWholeLengthLeavesAShortSetRefused() throws Exception {
 		Path file = videoFile();
 
-		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.of(60.0));
+		when(videoPictureEndProbe.picture(file, metrics)).thenReturn(Optional.of(new VideoPicture(60.0, 1_800)));
 
 		VideoPerceptualHashService service = service((_, _, _, _) -> frames(4));
 
 		assertThatThrownBy(() -> service.compute(file, 60.0, 5, metrics))
-				.isInstanceOf(UnsupportedVideoFingerprintException.class).hasMessageContaining("4 of the 5 frames");
+				.isExactlyInstanceOf(UnsupportedVideoFingerprintException.class)
+				.hasMessageContaining("4 of the 5 frames");
 	}
 
 	/** With no answer from the probe, the short set is refused as it was. */
@@ -191,12 +193,47 @@ class VideoPerceptualHashServiceTest {
 	void aPictureEndNobodyCouldMeasureLeavesAShortSetRefused() throws Exception {
 		Path file = videoFile();
 
-		when(videoPictureEndProbe.pictureEnd(file, metrics)).thenReturn(OptionalDouble.empty());
+		when(videoPictureEndProbe.picture(file, metrics)).thenReturn(Optional.empty());
 
 		VideoPerceptualHashService service = service((_, _, _, _) -> frames(4));
 
 		assertThatThrownBy(() -> service.compute(file, 60.0, 5, metrics))
-				.isInstanceOf(UnsupportedVideoFingerprintException.class).hasMessageContaining("4 of the 5 frames");
+				.isExactlyInstanceOf(UnsupportedVideoFingerprintException.class)
+				.hasMessageContaining("4 of the 5 frames");
+	}
+
+	/**
+	 * A clip of a twentieth of a second shows three frames, and every one of them
+	 * came back. Fewer than the plan compares is the clip's length, not a failed
+	 * sampling, and it is refused as such.
+	 */
+	@Test
+	void aClipWithFewerFramesThanThePlanIsTooShortToCompare() throws Exception {
+		Path file = videoFile();
+
+		when(videoPictureEndProbe.picture(file, metrics)).thenReturn(Optional.of(new VideoPicture(0.05, 3)));
+
+		VideoPerceptualHashService service = service((_, _, _, _) -> frames(3));
+
+		assertThatThrownBy(() -> service.compute(file, 0.05, 5, metrics))
+				.isInstanceOf(VideoTooShortToFingerprintException.class).hasMessageContaining("shows 3 frames");
+	}
+
+	/**
+	 * A clip that shows as many frames as the plan is long enough: a short set
+	 * from it is a sampling that failed, and is refused as one.
+	 */
+	@Test
+	void aClipWithExactlyThePlannedFramesIsNotTooShort() throws Exception {
+		Path file = videoFile();
+
+		when(videoPictureEndProbe.picture(file, metrics)).thenReturn(Optional.of(new VideoPicture(0.05, 5)));
+
+		VideoPerceptualHashService service = service((_, _, _, _) -> frames(3));
+
+		assertThatThrownBy(() -> service.compute(file, 0.05, 5, metrics))
+				.isExactlyInstanceOf(UnsupportedVideoFingerprintException.class)
+				.hasMessageContaining("3 of the 5 frames");
 	}
 
 	/**

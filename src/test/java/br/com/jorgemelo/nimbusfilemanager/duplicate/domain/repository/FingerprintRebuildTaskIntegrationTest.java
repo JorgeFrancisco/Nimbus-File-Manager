@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.application.constants.FingerprintAlgorithm;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.FingerprintRebuildTask;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.shared.CatalogFiles;
 import br.com.jorgemelo.nimbusfilemanager.shared.SharedPostgresIntegrationTest;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
@@ -61,6 +62,9 @@ class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTes
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private MediaFingerprintRepository mediaFingerprintRepository;
 
 	/**
 	 * Asking for the same rebuild twice tops the list back up; it does not build a
@@ -159,6 +163,41 @@ class FingerprintRebuildTaskIntegrationTest extends SharedPostgresIntegrationTes
 	void theFingerprintTableKeptItsColumns() {
 		assertThat(columnsOf("media_fingerprint")).containsExactly("id", "catalog_file_id", "kind", "algorithm",
 				"sample_index", "position_ms", "hash", "hash_bytes", "sample_bytes", "computed_at");
+	}
+
+	/**
+	 * What a backlog calls done and what it calls pending add up to the library:
+	 * a file a rebuild still owes is pending only, and a file in quarantine is
+	 * neither. A debt to another target, and a second sample of the same file,
+	 * change nothing.
+	 */
+	@Test
+	void aFileIsDoneOnlyWhenActiveFingerprintedAndNotOwed() {
+		long settled = catalogued();
+		long owedHere = catalogued();
+		long owedElsewhere = catalogued();
+		long quarantined = catalogued();
+
+		fingerprinted(settled, 0);
+		fingerprinted(settled, 1);
+		fingerprinted(owedHere, 0);
+		fingerprinted(owedElsewhere, 0);
+		fingerprinted(quarantined, 0);
+
+		taskRepository.saveAndFlush(owed(owedHere, FingerprintKind.PHOTO_PHASH, PHOTO_ALGORITHM));
+		taskRepository.saveAndFlush(owed(owedElsewhere, FingerprintKind.PHOTO_PHASH, "ANOTHER_ALGORITHM"));
+
+		CatalogFiles.removedSince(catalogLifecycleWriter, catalogFileRepository.findById(quarantined).orElseThrow(),
+				Instant.now());
+
+		assertThat(mediaFingerprintRepository.countSettledCatalogFiles(FingerprintKind.PHOTO_PHASH, PHOTO_ALGORITHM))
+				.isEqualTo(2);
+	}
+
+	private void fingerprinted(long catalogFileId, int sampleIndex) {
+		mediaFingerprintRepository.saveAndFlush(MediaFingerprint.builder().catalogFileId(catalogFileId)
+				.kind(FingerprintKind.PHOTO_PHASH).algorithm(PHOTO_ALGORITHM).sampleIndex(sampleIndex)
+				.hashBytes(new byte[32]).sampleBytes(new byte[1024]).computedAt(LocalDateTime.now()).build());
 	}
 
 	private FingerprintRebuildTask owed(long catalogFileId, FingerprintKind kind, String algorithm) {

@@ -209,8 +209,8 @@ class DuplicateDeletionServiceTest {
 		CatalogFile file = stubFile(12L, original);
 
 		when(catalogFileRepository.findByCatalogFilePublicIdIn(any())).thenReturn(List.of(file));
-		doThrow(new IllegalStateException("db down")).when(persistence).persistQuarantine(anyLong(), any(), any(), any(), any(),
-				any());
+		doThrow(new IllegalStateException("db down")).when(persistence).persistQuarantine(anyLong(), any(), any(),
+				any(), any(), any());
 
 		DuplicateDeletionResult result = delete(service, List.of(UUID.randomUUID()));
 
@@ -420,7 +420,7 @@ class DuplicateDeletionServiceTest {
 	}
 
 	@Test
-	void refusesTheWholeBatchWhenAnyDeletionPathIsLocked(@TempDir Path tmp) throws Exception {
+	void handsTheWholeBatchBackWhenAnyDeletionPathIsLocked(@TempDir Path tmp) throws Exception {
 		Path trash = tmp.resolve("trash");
 		Path original = Files.writeString(Files.createDirectories(tmp.resolve("library")).resolve("locked.jpg"),
 				"content");
@@ -436,10 +436,11 @@ class DuplicateDeletionServiceTest {
 		when(operationLockService.acquire(eq(ExecutionType.DEDUP_DELETE), any(Path[].class)))
 				.thenThrow(new OperationLockException("busy"));
 
-		DuplicateDeletionResult result = delete(service, List.of(publicId));
+		List<UUID> selected = List.of(publicId);
 
-		Assertions.assertThat(result.moved()).isZero();
-		Assertions.assertThat(result.errors()).isEqualTo(1);
+		// Up to the dispatcher, which queues the request again: answered here, the
+		// execution stayed running at zero until its lease ran out.
+		Assertions.assertThatThrownBy(() -> delete(service, selected)).isInstanceOf(OperationLockException.class);
 		Assertions.assertThat(Files.exists(original)).isTrue();
 
 		verify(persistence, never()).persistQuarantine(anyLong(), any(), any(), any(), any(), any());

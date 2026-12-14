@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for taking the time to report this.
 
-        **Not a bug report:** if what you found is a security problem, do not open an issue —
+        **Not a bug report:** if what you found is a security problem, do not open an issue -
         it is public from the moment you create it. Follow [SECURITY.md](../blob/main/SECURITY.md)
         instead.
 
@@ -51,8 +51,8 @@ body:
     attributes:
       label: Steps to reproduce
       description: |
-        The screen you were on and what you clicked. If it involves files, what kind of files —
-        size, format, where they live — often matters more than the count.
+        The screen you were on and what you clicked. If it involves files, what kind of files -
+        size, format, where they live - often matters more than the count.
       placeholder: |
         1. Open Settings
         2. ...
@@ -65,7 +65,7 @@ body:
     attributes:
       label: Log excerpt
       description: |
-        From `<workspace>/logs/nimbus-file-manager.log` — the tray menu opens that folder. Paste
+        From `<workspace>/logs/nimbus-file-manager.log` - the tray menu opens that folder. Paste
         the lines around the failure, and redact any path you would rather not publish.
       render: text
     validations:

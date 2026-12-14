@@ -1,4 +1,4 @@
-# Auditoria arquitetural completa — Nimbus File Manager
+# Auditoria arquitetural completa - Nimbus File Manager
 
 **Data da auditoria:** 17 de agosto de 2026  
 **Natureza:** auditoria independente e somente leitura  
@@ -36,7 +36,7 @@ Consequências possíveis e concretamente suportadas pelo código:
 - `content_revision` deixa de representar a geração real;
 - mudanças vistas pelo Inventory não deixam evento `CONTENT_CHANGED`.
 
-Classificação: **P0 — risco de corrupção lógica do catálogo**, embora não tenha sido provado que isso já
+Classificação: **P0 - risco de corrupção lógica do catálogo**, embora não tenha sido provado que isso já
 ocorreu nos dados atuais.
 
 Outros resultados principais:
@@ -160,8 +160,8 @@ necessária uma divisão imediata da fila e do histórico.
 - `conversion_item_result`: histórico por item da conversão.
 - `metadata_rebuild_preview/item`: resultado temporário.
 - `app_setting`: configuração global.
-- `app_user`: usuário e credenciais — insubstituível.
-- `user_access_log`: auditoria de acesso — histórico a preservar.
+- `app_user`: usuário e credenciais - insubstituível.
+- `user_access_log`: auditoria de acesso - histórico a preservar.
 - `user_page_preference`: preferência do usuário.
 - Flyway: `flyway_schema_history`, 58 migrations aplicadas até V58, todas `success=true`.
 
@@ -512,7 +512,7 @@ original para mantê-la estritamente observacional.
 | Fingerprint tardio é recusado | `insertForRevision` | `ContentGenerationGuardsIntegrationTest` | Estrutura presente |
 | Location/event pela porta é atômico | SQL functions | `CatalogLocationWriterIntegrationTest` | Único evento real coerente |
 | Um path não tem dois `ACTIVE` no estado atual | Portas + matcher | Integration tests | Zero grupos duplicados |
-| Catálogo atual corresponde ao disco | Inventory/reconcile | — | 146.217 `ACTIVE` presentes; 1 `MISSING` ausente |
+| Catálogo atual corresponde ao disco | Inventory/reconcile | - | 146.217 `ACTIVE` presentes; 1 `MISSING` ausente |
 | Derived result não aparece pela metade | publication protocol | Testes PostgreSQL citados no ADR | Estrutura presente |
 
 ## M. Invariantes apenas assumidas

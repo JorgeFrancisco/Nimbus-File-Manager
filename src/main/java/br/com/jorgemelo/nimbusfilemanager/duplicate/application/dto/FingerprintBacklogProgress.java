@@ -29,13 +29,18 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.EtaEstimate;
  * {@code null} otherwise - context for a backlog that is standing still, added
  * here rather than fetched separately so the poll that already keeps this panel
  * current keeps that line current too
+ * @param leftOut files the comparison leaves out for a known limit, which are
+ * not failures
+ * @param retryable failures a manual retry would return to the queue; the retry
+ * button is offered only when there is one
  */
-public record FingerprintBacklogProgress(long pending, long done, long failed, long total, double percent,
-		EtaEstimate eta, String etaLabel, boolean running, OtherFingerprintProgress other) {
+public record FingerprintBacklogProgress(long pending, long done, long failed, long leftOut, long retryable,
+		long total, double percent, EtaEstimate eta, String etaLabel, boolean running,
+		OtherFingerprintProgress other) {
 
 	public static FingerprintBacklogProgress of(FingerprintBacklogStatus status, EtaEstimate eta, String etaLabel,
 			boolean running, OtherFingerprintProgress other) {
-		return new FingerprintBacklogProgress(status.pending(), status.done(), status.failed(), status.total(),
-				status.percent(), eta, etaLabel, running, other);
+		return new FingerprintBacklogProgress(status.pending(), status.done(), status.failed(), status.leftOut(),
+				status.retryable(), status.total(), status.percent(), eta, etaLabel, running, other);
 	}
 }

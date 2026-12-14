@@ -10,7 +10,7 @@ within fifteen minutes of it being published.
 | Version | Supported |
 | --- | --- |
 | Latest release | Yes |
-| Anything older | No — update to the latest release |
+| Anything older | No - update to the latest release |
 
 ## Reporting a vulnerability
 
@@ -19,10 +19,10 @@ it is created, including to whoever would exploit it.
 
 Report it privately, either way below:
 
-- **GitHub private vulnerability reporting** — the *Security* tab of this repository, "Report a
+- **GitHub private vulnerability reporting** - the *Security* tab of this repository, "Report a
   vulnerability". This is the preferred route: it keeps the report, the discussion and the fix in
   one place, private until it is published.
-- **Email** — <jorgefrancisco.melo@gmail.com>, with `[security]` in the subject.
+- **Email** - <jorgefrancisco.melo@gmail.com>, with `[security]` in the subject.
 
 What helps most, in rough order of usefulness:
 
@@ -41,7 +41,7 @@ notes unless you would rather not be.
 
 Nimbus File Manager is a local-first application: it runs on the machine that owns the files, binds
 its embedded database to loopback, and by default the only thing that leaves the computer is the
-update check. What is in scope is anything that breaks that shape — for example:
+update check. What is in scope is anything that breaks that shape - for example:
 
 - reaching another user's files, catalog or preferences through the web interface;
 - privilege escalation through the update flow, the installer, or the external tools the
@@ -52,4 +52,4 @@ update check. What is in scope is anything that breaks that shape — for exampl
 What is **not** a vulnerability here: anything that requires an attacker to already have
 administrator access to the machine, or that depends on the owner deliberately exposing the port to
 a network the application was never meant to answer on. Reports of that kind are still welcome as
-ordinary issues — they may well be worth fixing — but they will not be handled as embargoed.
+ordinary issues - they may well be worth fixing - but they will not be handled as embargoed.

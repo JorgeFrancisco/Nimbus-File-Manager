@@ -36,6 +36,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprin
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintFailureRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingVideo;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
@@ -45,6 +46,7 @@ import br.com.jorgemelo.nimbusfilemanager.execution.application.Takings;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionStatusNames;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.ExternalToolNotRunnableException;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.UnsupportedVideoFingerprintException;
+import br.com.jorgemelo.nimbusfilemanager.metadata.application.VideoTooShortToFingerprintException;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoFrameFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPerceptualFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.processing.application.ProcessingCoordinator;
@@ -277,18 +279,23 @@ class VideoFingerprintBacklogServiceTest {
 
 	@Test
 	void statusDerivesVideoCountsFromTheTables() {
-		when(mediaFingerprintRepository.countFingerprintedCatalogFiles(FingerprintKind.VIDEO_PHASH, ALGORITHM))
+		when(mediaFingerprintRepository.countSettledCatalogFiles(FingerprintKind.VIDEO_PHASH, ALGORITHM))
 				.thenReturn(6L);
-		when(fingerprintFailureRepository.countExhaustedVideoFailures(eq(FingerprintKind.VIDEO_PHASH), eq(ALGORITHM),
-				anyInt())).thenReturn(1L);
+		when(fingerprintFailureRepository.countExhaustedVideoByReason(eq(FingerprintKind.VIDEO_PHASH), eq(ALGORITHM),
+				anyInt()))
+				.thenReturn(List.of(new FingerprintFailureCount(FingerprintFailureReason.TOO_SHORT_TO_COMPARE, 2),
+						new FingerprintFailureCount(FingerprintFailureReason.UNKNOWN, 1)));
 		when(mediaFingerprintRepository.countPendingVideos(eq(FingerprintKind.VIDEO_PHASH), eq(ALGORITHM), anyInt()))
 				.thenReturn(3L);
 
 		FingerprintBacklogStatus status = service().status();
 
 		assertThat(status.done()).isEqualTo(6);
-		assertThat(status.failed()).isEqualTo(1);
+		assertThat(status.failed()).as("a clip too short to compare is not an error").isEqualTo(1);
+		assertThat(status.leftOut()).isEqualTo(2);
+		assertThat(status.retryable()).as("only the unknown failure can change on a retry").isEqualTo(1);
 		assertThat(status.pending()).isEqualTo(3);
+		assertThat(status.total()).isEqualTo(12);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -303,7 +310,7 @@ class VideoFingerprintBacklogServiceTest {
 		when(fingerprintFailureRepository.findByCatalogFileIdAndKindAndAlgorithm(eq(2L), any(), any()))
 				.thenReturn(Optional.empty());
 
-		service().drainPending(() -> false, (_, _) -> {
+		DrainResult result = service().drainPending(() -> false, (_, _) -> {
 		}, Takings.unfenced(1L), metricsContext);
 
 		ArgumentCaptor<FingerprintFailure> failure = ArgumentCaptor.forClass(FingerprintFailure.class);
@@ -312,6 +319,41 @@ class VideoFingerprintBacklogServiceTest {
 
 		assertThat(failure.getValue().getAttempts()).isEqualTo(VideoFingerprintBacklogService.MAX_ATTEMPTS);
 		assertThat(failure.getValue().getReason()).isEqualTo(FingerprintFailureReason.UNSUPPORTED_FORMAT);
+		assertThat(result.failed()).isEqualTo(1);
+
+		verify(executionErrorService).save(eq(Path.of("/tmp/broken.mp4")), any(), any());
+	}
+
+	/**
+	 * A clip too short to compare is written down with its own reason, so the
+	 * screen can say why it has no fingerprint, and never tried again. It is not
+	 * an error of the run: it moves the run forward and lists nothing to chase.
+	 */
+	@SuppressWarnings("unchecked")
+	@Test
+	void aVideoTooShortToCompareIsRecordedWithoutCountingAsAnError() {
+		PendingVideo video = new PendingVideo(2L, "/tmp/blink.mp4", 0.05, REVISION);
+
+		when(mediaFingerprintRepository.findPendingVideos(eq(FingerprintKind.VIDEO_PHASH), eq(ALGORITHM), anyInt(),
+				any())).thenReturn(List.of(video), List.of());
+		when(algorithm.fingerprint(eq(Path.of("/tmp/blink.mp4")), eq(0.05), any()))
+				.thenThrow(new VideoTooShortToFingerprintException("shows 3 frames"));
+		when(fingerprintFailureRepository.findByCatalogFileIdAndKindAndAlgorithm(eq(2L), any(), any()))
+				.thenReturn(Optional.empty());
+
+		DrainResult result = service().drainPending(() -> false, (_, _) -> {
+		}, Takings.unfenced(1L), metricsContext);
+
+		ArgumentCaptor<FingerprintFailure> failure = ArgumentCaptor.forClass(FingerprintFailure.class);
+
+		verify(fingerprintFailureRepository).save(failure.capture());
+
+		assertThat(failure.getValue().getAttempts()).isEqualTo(VideoFingerprintBacklogService.MAX_ATTEMPTS);
+		assertThat(failure.getValue().getReason()).isEqualTo(FingerprintFailureReason.TOO_SHORT_TO_COMPARE);
+		assertThat(result.failed()).isZero();
+		assertThat(result.processed()).isEqualTo(1);
+
+		verify(executionErrorService, never()).save(any(), any(), any());
 	}
 
 	/**

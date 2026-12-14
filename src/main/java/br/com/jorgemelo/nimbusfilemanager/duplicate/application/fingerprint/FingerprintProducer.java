@@ -5,6 +5,7 @@ import java.util.List;
 
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFailureReason;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetrics;
 
@@ -48,8 +49,8 @@ interface FingerprintProducer<P, R> {
 	/** How many items still need a fingerprint. */
 	long countPending();
 
-	/** How many items exhausted their attempts (excluding terminal unsupported). */
-	long countExhaustedFailures();
+	/** How many items exhausted their attempts, per reason. */
+	List<FingerprintFailureCount> exhaustedFailureCounts();
 
 	/** Exhausted failures with their current path, for the details modal. */
 	List<FingerprintFailureDetail> exhaustedFailures();

@@ -35,10 +35,13 @@
 	</form>
 
 	<th:block th:unless="${phashBlocking}">
-	<div class="alert" th:if="${(activeTab == 'similar' or activeTab == 'videos') and phashFailed> 0}" role="status">
-		<span th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.failed.videos(${phashFailed})} : #{duplicates.fingerprint.failed(${phashFailed})}">0 foto(s) não puderam ter impressão digital gerada.</span>
+	<!-- Failures and files left out are told apart by the backend: a clip too short to
+	     compare is not an error, and the retry is offered only when it can change something. -->
+	<div class="alert" th:if="${(activeTab == 'similar' or activeTab == 'videos') and (phashFailed > 0 or phashLeftOut > 0)}" role="status">
+		<span th:if="${phashFailed > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.failed.videos(${phashFailed})} : #{duplicates.fingerprint.failed(${phashFailed})}">0 foto(s) não puderam ter impressão digital gerada.</span>
+		<span th:if="${phashLeftOut > 0}" th:text="${activeTab == 'videos'} ? #{duplicates.fingerprint.leftOut.videos(${phashLeftOut})} : #{duplicates.fingerprint.leftOut(${phashLeftOut})}">0 foto(s) ficaram fora da comparação visual.</span>
 		<button type="button" class="secondary small fingerprint-failures-open" th:text="#{duplicates.viewFiles}">Ver arquivos</button>
-		<form th:action="@{${retryAction}}" method="post" style="display:inline">
+		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post" style="display:inline">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<button type="submit" class="secondary small" th:text="#{duplicates.retry}">Tentar novamente</button>
 		</form>
@@ -101,7 +104,7 @@
 		<p class="muted" th:text="#{duplicates.similarity.calculating.description}">A análise roda no worker, em segundo plano.</p>
 		<p class="muted" th:text="#{duplicates.similarity.eligible(${similarityEligible})}">0 arquivo(s) elegível(is).</p>
 		<p data-activity-idle-announcement hidden><a class="button secondary" th:href="@{''}"
-				th:text="#{duplicates.similarity.finished}">Análise concluída — ver resultados</a></p>
+				th:text="#{duplicates.similarity.finished}">Análise concluída - ver resultados</a></p>
 	</section>
 
 	<!-- Nothing published for these parameters yet. The screen never computes: it asks for the
@@ -195,6 +198,7 @@
 							<span class="badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
 									th:classappend="${h == 'ORIGINAL' or h == 'BEST_IN_GROUP'} ? 'ok' : (${h == 'REVIEW_NO_CLEAR_ORIGINAL'} ? 'warn' : 'muted')"
 									th:text="${file.highlightLabel()}">Badge</span>
+							<th:block th:if="${file.actionable()}">
 							<input type="checkbox" class="js-delete-checkbox"
 									th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
 									th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()}">
@@ -203,6 +207,12 @@
 									th:title="#{duplicates.exclude.file.title}">
 								<i class="bi bi-eye-slash" aria-hidden="true"></i>
 							</button>
+							</th:block>
+							<!-- Left the library after this analysis: shown as part of the group it was
+							     found in, never offered for an action. -->
+							<span th:unless="${file.actionable()}" class="badge muted js-gone-member"
+									th:attr="data-file-id=${file.id()}" th:title="#{duplicates.member.gone.title}"
+									th:text="#{duplicates.member.gone}">Fora da biblioteca</span>
 						</div>
 					</td>
 					<td>
@@ -228,7 +238,7 @@
 					<td>
 						<div class="duplicate-folder-cell">
 							<span class="path duplicate-folder-path" th:text="${file.currentFolder()}">pasta</span>
-							<button type="button" class="secondary small js-select-folder"
+							<button type="button" class="secondary small js-select-folder" th:if="${file.actionable()}"
 									th:attr="data-folder=${file.currentFolder()},data-group=${group.groupId()}"
 									title="Abrir ações desta pasta" th:title="#{duplicates.folder.options.title}">
 								<span th:text="#{duplicates.folder.actions}">Ações desta pasta</span>
@@ -236,7 +246,7 @@
 						</div>
 					</td>
 					<td th:text="${file.size().formatted()}">0 B</td>
-					<td th:text="${file.resolution()} ?: '—'">—</td>
+					<td th:text="${file.resolution()} ?: '-'">-</td>
 					<td>
 							<div class="duplicate-date-cell">
 								<span th:text="${file.captureDateLabel()}">-</span>
@@ -256,6 +266,7 @@
 				<span class="badge tile-badge" th:with="h=${file.highlight()}" th:title="${file.reason()}"
 						th:classappend="${h == 'ORIGINAL' or h == 'BEST_IN_GROUP'} ? 'ok' : (${h == 'REVIEW_NO_CLEAR_ORIGINAL'} ? 'warn' : 'muted')"
 						th:text="${h == 'ORIGINAL'} ? '📷' : (${h == 'BEST_IN_GROUP'} ? '✅' : (${h == 'WHATSAPP_COPY'} ? '📱' : (${h == 'EDITED_COPY'} ? '🎨' : (${h == 'DERIVATIVE' or h == 'IDENTICAL_COPY'} ? '🗑' : '❓'))))">•</span>
+				<th:block th:if="${file.actionable()}">
 				<input type="checkbox" class="js-delete-checkbox tile-checkbox"
 						th:title="${file.keep()} ? #{duplicates.select.recommendedKeep} : #{duplicates.select.delete}"
 						th:attr="data-group=${group.groupId()},data-file-id=${file.id()},data-size-bytes=${file.size().bytes()},data-path=${file.currentPath()},data-folder=${file.currentFolder()},data-recommended-keep=${file.recommendedKeep()}">
@@ -264,6 +275,10 @@
 						th:title="#{duplicates.exclude.file.title}">
 					<i class="bi bi-eye-slash" aria-hidden="true"></i>
 				</button>
+				</th:block>
+				<span th:unless="${file.actionable()}" class="badge muted tile-checkbox js-gone-member"
+						th:attr="data-file-id=${file.id()}" th:title="#{duplicates.member.gone.title}"
+						th:text="#{duplicates.member.gone}">Fora da biblioteca</span>
 				<a th:if="${file.image() or file.video()}" href="#" class="media-preview-link"
 						th:classappend="${file.video()} ? 'js-lightbox-video' : 'js-lightbox-image'"
 						th:attr="data-public-id=${file.id()},data-name=${file.fileName()}"
@@ -292,8 +307,11 @@
 	<div class="alert warn section" id="deletionBlockedNotice" role="status"
 			th:if="${deletionBlockedMessage != null}" th:text="${deletionBlockedMessage}">Conversão em andamento.</div>
 
+	<!-- data-selection-scope names the published analysis on the similarity tabs: a
+	     selection stored against another one is dropped, because what it marked may no
+	     longer be a duplicate or still be in the library. The exact tab has none. -->
 	<div class="panel section selection-bar" id="selectionBar"
-			th:attr="data-deletion-blocked=${deletionBlockedMessage != null}">
+			th:attr="data-deletion-blocked=${deletionBlockedMessage != null},data-selection-scope=${selectionScope}">
 		<span><strong id="selectionCount">0</strong> <span th:text="#{duplicates.selection.files}">arquivo(s) selecionado(s) -</span> <strong id="selectionSize">0 B</strong> <span class="muted" th:text="#{duplicates.selection.scope}">(nas páginas que você abriu)</span></span>
 		<div class="selection-actions">
 			<span id="deleteStatus" class="muted" role="status" hidden></span>
@@ -314,7 +332,7 @@
 
 	<div class="panel section" id="deletePreviewPanel" hidden>
 		<h2 th:text="#{duplicates.delete.preview.title}">Pré-visualização da exclusão</h2>
-		<p class="muted" th:text="#{duplicates.delete.preview.description}">Os arquivos desta página serão movidos para a pasta de quarentena — saem da biblioteca, mas ficam guardados e podem ser restaurados (desfazer) até o expurgo. Nada é apagado do disco agora.</p>
+		<p class="muted" th:text="#{duplicates.delete.preview.description}">Os arquivos desta página serão movidos para a pasta de quarentena - saem da biblioteca, mas ficam guardados e podem ser restaurados (desfazer) até o expurgo. Nada é apagado do disco agora.</p>
 		<ul id="deletePreviewList"></ul>
 	</div>
 
@@ -326,6 +344,18 @@
 		<div class="delete-confirm-actions">
 			<button type="button" class="secondary js-delete-cancel" th:text="#{action.cancel}">Cancelar</button>
 			<button type="button" class="button danger js-delete-confirm" th:text="#{duplicates.delete.moveToQuarantine}">Mover para a quarentena</button>
+		</div>
+	</dialog>
+
+	<!-- Why some of the files asked for were not moved. The sentence comes from the
+	     deletion's report; closing the dialog reloads the page into the current state. -->
+	<dialog id="deleteNoticeDialog" class="delete-confirm-dialog" aria-labelledby="deleteNoticeTitle">
+		<header class="delete-confirm-header">
+			<h2 id="deleteNoticeTitle" th:text="#{duplicates.delete.notice.title}">Nem todos os arquivos foram movidos</h2>
+		</header>
+		<p id="deleteNoticeText"></p>
+		<div class="delete-confirm-actions">
+			<button type="button" class="button secondary js-delete-notice-close" th:text="#{action.close}">Fechar</button>
 		</div>
 	</dialog>
 	</th:block>
@@ -372,7 +402,7 @@
 				<span th:text="#{duplicates.viewFiles}">Ver arquivos</span>
 			</button>
 		</p>
-		<form th:if="${phashFailed> 0}" th:action="@{${retryAction}}" method="post">
+		<form th:if="${phashRetryable > 0}" th:action="@{${retryAction}}" method="post">
 			<input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 			<button type="submit" class="secondary" th:text="#{duplicates.retryFailures}">Tentar novamente as falhas</button>
 		</form>
@@ -404,7 +434,7 @@
 			</div>
 			<button type="button" class="secondary small js-folder-mark-close" th:text="#{duplicates.close}">Fechar</button>
 		</header>
-		<p class="folder-mark-path"><span class="muted" th:text="#{duplicates.folder.label}">Pasta:</span> <span id="folderMarkPath" class="path">—</span></p>
+		<p class="folder-mark-path"><span class="muted" th:text="#{duplicates.folder.label}">Pasta:</span> <span id="folderMarkPath" class="path">-</span></p>
 		<div class="folder-mark-options">
 			<button type="button" class="folder-mark-option js-folder-mark-apply" data-scope="group">
 				<span class="folder-mark-option-title"><span th:text="#{duplicates.folder.group.title}">Marcar só neste grupo</span> <span class="badge muted folder-mark-default" th:text="#{duplicates.folder.default}">padrão</span></span>

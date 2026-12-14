@@ -46,8 +46,8 @@ class DuplicatesTemplateTest {
 				// about the photo one, and the panel on screen belongs to one of them.
 				.contains("'SIMILARITY_VIDEO' : 'SIMILARITY_PHOTO'")
 				// The backlog is catalog state rather than one execution's progress, so it has
-				// an endpoint of its own instead of a place in the activity snapshot - and, like
-				// the others, no longer asks for this whole page to learn four numbers.
+				// an endpoint of its own instead of a place in the activity snapshot - and,
+				// like the others, no longer asks for this whole page to learn four numbers.
 				.contains("data-backlog-url=${backlogUrl}")
 				// Nothing on this screen refreshes itself by re-rendering the screen.
 				.doesNotContain("data-refresh-ms")
@@ -136,6 +136,74 @@ class DuplicatesTemplateTest {
 				"Object.keys(selection.selected).forEach((id) => selection.deselected.add(id))",
 				"delete selection.selected[id]", "selection.deselected.add(id)", "groupToggle.checked = false",
 				"previewList.replaceChildren()");
+	}
+
+	/**
+	 * A member that left the library after the analysis stays in its group but is
+	 * offered nothing: no checkbox, no exclusion, no folder actions. Its id is
+	 * dropped from the stored selection, or a mark made before it left would go on
+	 * being counted and sent.
+	 */
+	@Test
+	void aMemberThatLeftTheLibraryCannotBeSelected() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
+
+		assertThat(html).contains("<th:block th:if=\"${file.actionable()}\">",
+				"class=\"secondary small js-select-folder\" th:if=\"${file.actionable()}\"",
+				"th:unless=\"${file.actionable()}\" class=\"badge muted js-gone-member\"",
+				"th:unless=\"${file.actionable()}\" class=\"badge muted tile-checkbox js-gone-member\"");
+		assertThat(html.split("<th:block th:if=\"\\$\\{file.actionable\\(\\)\\}\">", -1)).hasSize(3);
+
+		assertThat(javascript).contains("document.querySelectorAll('.js-gone-member').forEach((member) => {",
+				"delete selection.selected[member.dataset.fileId];");
+	}
+
+	/**
+	 * Files the worker skipped are explained in a dialog with the server's own
+	 * sentence; a status line with the counters alone reads as success.
+	 */
+	/**
+	 * A selection belongs to the analysis it was made on. When another one is
+	 * published, the stored marks are dropped instead of being counted and sent
+	 * for files the page no longer shows.
+	 */
+	@Test
+	void aSelectionMadeOnAnotherAnalysisIsDropped() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
+
+		assertThat(html).contains("data-selection-scope=${selectionScope}");
+
+		assertThat(javascript).contains("if (selectionScope !== null && raw.scope !== selectionScope) {",
+				"JSON.stringify({ scope: selectionScope, selected: selection.selected,");
+	}
+
+	/**
+	 * Retry is offered only when it can return something to the queue, and files
+	 * left out of the comparison have a sentence of their own.
+	 */
+	@Test
+	void retryIsOfferedOnlyForFailuresItCanChange() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+
+		assertThat(html).contains(
+				"<form th:if=\"${phashRetryable > 0}\" th:action=\"@{${retryAction}}\" method=\"post\" style=",
+				"<form th:if=\"${phashRetryable > 0}\" th:action=\"@{${retryAction}}\" method=\"post\">",
+				"#{duplicates.fingerprint.leftOut.videos(${phashLeftOut})}")
+				.doesNotContain("<form th:if=\"${phashFailed> 0}\"");
+	}
+
+	@Test
+	void aDeletionThatLeftFilesBehindSaysWhyInADialog() throws Exception {
+		String html = Files.readString(Path.of("src/main/resources/templates/app/duplicates.html"));
+		String javascript = Files.readString(Path.of("src/main/resources/static/js/pages/duplicates.js"));
+
+		assertThat(html).contains("<dialog id=\"deleteNoticeDialog\"", "<p id=\"deleteNoticeText\"></p>");
+
+		assertThat(javascript).contains(
+				"finalizeDelete(progress ? progress.result : null, progress ? progress.notice : null, ids)",
+				"deleteNoticeText.textContent = notice;", "deleteNoticeDialog.showModal();");
 	}
 
 	@Test

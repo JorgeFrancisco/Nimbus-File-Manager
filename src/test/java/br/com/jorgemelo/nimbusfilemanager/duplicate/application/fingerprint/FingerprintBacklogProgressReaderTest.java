@@ -41,8 +41,10 @@ class FingerprintBacklogProgressReaderTest {
 
 	@BeforeEach
 	void setUp() {
-		lenient().when(phashBacklogService.status()).thenReturn(new FingerprintBacklogStatus(58_000, 42_000, 0));
-		lenient().when(videoFingerprintBacklogService.status()).thenReturn(new FingerprintBacklogStatus(5_672, 188, 0));
+		lenient().when(phashBacklogService.status())
+				.thenReturn(new FingerprintBacklogStatus(58_000, 42_000, 0, 0, 0));
+		lenient().when(videoFingerprintBacklogService.status())
+				.thenReturn(new FingerprintBacklogStatus(5_672, 188, 0, 0, 0));
 
 		reader = new FingerprintBacklogProgressReader(mock(EtaLabels.class), phashBacklogService,
 				videoFingerprintBacklogService, fingerprintRunReader);

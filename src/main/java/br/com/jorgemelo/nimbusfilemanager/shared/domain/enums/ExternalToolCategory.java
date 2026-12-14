@@ -7,7 +7,7 @@ package br.com.jorgemelo.nimbusfilemanager.shared.domain.enums;
  * share a single limit.
  *
  * <p>
- * Only the categories actually used today are declared — no dead entries. EXIF
+ * Only the categories actually used today are declared - no dead entries. EXIF
  * is deliberately absent: it runs in-JVM via the {@code metadata-extractor}
  * library, not as an external process, so it is bounded by the worker pool
  * alone.

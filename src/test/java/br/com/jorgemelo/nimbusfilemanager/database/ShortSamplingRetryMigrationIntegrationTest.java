@@ -12,7 +12,8 @@ import java.util.List;
 import java.util.UUID;
 
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import br.com.jorgemelo.nimbusfilemanager.shared.TestPostgres;
@@ -20,10 +21,11 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * V62 forgets the videos refused for a short sampling, so the next pass tries
- * them again. Proven on a database left as V61 left it, with the failures an
- * installation already holds, because that is the only database the migration
- * ever meets.
+ * V62 and V63 forget the videos refused for a short sampling, so the next pass
+ * tries them again - V62 because sampling learned to plan over the picture, V63
+ * because a video too short to compare got a reason of its own. Each is proven
+ * on a database left as the migration before it left it, with the failures an
+ * installation already holds, because that is the only database it ever meets.
  */
 @Testcontainers
 class ShortSamplingRetryMigrationIntegrationTest {
@@ -33,9 +35,13 @@ class ShortSamplingRetryMigrationIntegrationTest {
 	@Container
 	private static final PostgreSQLContainer<?> POSTGRES = TestPostgres.container();
 
-	@Test
-	void onlyTheVideosRefusedForAShortSamplingAreForgotten() throws SQLException {
-		flyway("61").migrate();
+	@ParameterizedTest
+	@CsvSource({ "61, 62", "62, 63" })
+	void onlyTheVideosRefusedForAShortSamplingAreForgotten(String before, String migration) throws SQLException {
+		// Each case starts from an empty schema: the container is shared, and the
+		// rows the other case left would be counted as this one's.
+		flyway(before).clean();
+		flyway(before).migrate();
 
 		try (Connection connection = connection()) {
 			// One transaction, as the catalogue pass writes: a file and the fact that
@@ -50,7 +56,7 @@ class ShortSamplingRetryMigrationIntegrationTest {
 			connection.commit();
 		}
 
-		flyway("62").migrate();
+		flyway(migration).migrate();
 
 		try (Connection connection = connection()) {
 			assertThat(remaining(connection)).containsExactlyInAnyOrder("other-video", "photo");
@@ -59,7 +65,7 @@ class ShortSamplingRetryMigrationIntegrationTest {
 
 	private static Flyway flyway(String target) {
 		return Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
-				.locations("classpath:db/migration").target(target).load();
+				.locations("classpath:db/migration").target(target).cleanDisabled(false).load();
 	}
 
 	private static Connection connection() throws SQLException {

@@ -12,6 +12,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.SimilarityRelationWriter;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
@@ -132,8 +133,8 @@ class ReplaceableChunk implements FingerprintProducer<Long, Integer> {
 	}
 
 	@Override
-	public long countExhaustedFailures() {
-		return 0;
+	public List<FingerprintFailureCount> exhaustedFailureCounts() {
+		return List.of();
 	}
 
 	@Override

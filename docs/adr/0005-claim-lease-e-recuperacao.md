@@ -1,4 +1,4 @@
-# ADR 0005 — Claim, lease, vivacidade e recuperação
+# ADR 0005 - Claim, lease, vivacidade e recuperação
 
 ## Status
 
@@ -13,13 +13,13 @@ fazer com o que foi abandonado.
 A resposta original era memória. O `ExecutionCancellationService` mantinha um `Set<Long>` com as
 execuções iniciadas *naquele* processo e um `isLive(id)` sobre ele; a recuperação de startup da App
 consultava esse conjunto para não declarar interrompido algo que estava vivo. Um `Set` só responde
-pelo processo que o mantém — e, quando o trabalho passou para o Worker, ele ficou permanentemente
+pelo processo que o mantém - e, quando o trabalho passou para o Worker, ele ficou permanentemente
 vazio na App, respondendo sempre "não está vivo" sobre trabalho que estava.
 
 Pior: App e Worker tinham **políticas diferentes de recuperação sobre as mesmas linhas**. A App
 marcava tudo `INTERRUPTED`; o Worker devolvia à fila o que era retomável, fechava o que não era e
 enfileirava um `RECONCILE` para a divergência que a interrupção pudesse ter deixado. Quem subisse
-primeiro decidia — e uma App reiniciando antes do Worker fechava uma organização abandonada sem
+primeiro decidia - e uma App reiniciando antes do Worker fechava uma organização abandonada sem
 nenhum reconcile, deixando disco e catálogo em desacordo sem reparo.
 
 ## Decisão
@@ -34,11 +34,11 @@ mesma resposta, sem conhecer nada que o outro guarde.
 
 **Memória da JVM não decide ciclo de vida.** O `isLive` e o `Set` que o sustentava foram removidos.
 O que restou de memória no serviço de cancelamento é um cache de meio segundo sobre a resposta da
-linha — otimização para um `if` que roda uma vez por arquivo, nunca a verdade. O `forget(id)` que
+linha - otimização para um `if` que roda uma vez por arquivo, nunca a verdade. O `forget(id)` que
 sobrou apenas despeja essa entrada quando a execução acaba.
 
 **Renovação por heartbeat, e só o dono renova.** Um renovador dedicado estende o lease enquanto o
-trabalho corre, e o `UPDATE` de renovação é condicionado ao dono — um segundo Worker não estende um
+trabalho corre, e o `UPDATE` de renovação é condicionado ao dono - um segundo Worker não estende um
 lease que não tem. `lease_until` significa posse, nunca prazo de processamento: um job renovado
 corretamente dura horas.
 
@@ -55,7 +55,7 @@ leases vencidos e decide por execução:
 começar, e **nunca decrementa**.
 
 **Nada escapa da janela entre o claim e a contagem.** Uma falha nesse intervalo que **não** seja
-contenção de caminho também consome a tentativa — não porque o trabalho tenha começado, mas porque a
+contenção de caminho também consome a tentativa - não porque o trabalho tenha começado, mas porque a
 alternativa não tem freio nenhum: a linha volta a `RUNNING` com o contador congelado em zero, o lease
 vence, a recuperação a devolve, ela falha de novo, e o freio nunca engata porque lê justamente o
 contador que não se moveu. Foi o que aconteceu com os dois backlogs de impressão digital durante toda
@@ -92,7 +92,7 @@ cobrá-la gastaria o orçamento em espera.
 
 ## Como isto é verificado
 
-- `ExecutionLivenessIntegrationTest`, com PostgreSQL real e sem transação compartilhada — dois
+- `ExecutionLivenessIntegrationTest`, com PostgreSQL real e sem transação compartilhada - dois
   commits são a visibilidade que um segundo processo tem. Prova que um lease segurado é visto como
   vivo por quem não sabe nada de quem o segura, que só o dono renova, que o vencimento torna a linha
   abandonada para todos, que um processo subindo não perturba o que outro faz, e que um `PENDING`

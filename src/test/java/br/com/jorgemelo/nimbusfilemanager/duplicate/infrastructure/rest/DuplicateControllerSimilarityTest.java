@@ -103,7 +103,7 @@ class DuplicateControllerSimilarityTest {
 	 */
 	@Test
 	void thePhotoBacklogAnswersHowFarItHasGotAndWhetherAnythingIsWorkingOnIt() {
-		when(phashBacklogService.status()).thenReturn(new FingerprintBacklogStatus(30, 70, 0));
+		when(phashBacklogService.status()).thenReturn(new FingerprintBacklogStatus(30, 70, 0, 0, 0));
 		when(fingerprintRunReader.isRunning(ExecutionType.FINGERPRINT_PHOTO)).thenReturn(true);
 		when(fingerprintRunReader.eta(ExecutionType.FINGERPRINT_PHOTO)).thenReturn(EtaEstimate.of(90));
 
@@ -119,7 +119,7 @@ class DuplicateControllerSimilarityTest {
 
 	@Test
 	void theVideoBacklogAnswersForItsOwnRunAndNotForThePhotoOne() {
-		when(videoFingerprintBacklogService.status()).thenReturn(new FingerprintBacklogStatus(5, 5, 1));
+		when(videoFingerprintBacklogService.status()).thenReturn(new FingerprintBacklogStatus(5, 5, 1, 0, 1));
 		when(fingerprintRunReader.isRunning(ExecutionType.FINGERPRINT_VIDEO)).thenReturn(false);
 
 		FingerprintBacklogProgress progress = controller.videoBacklog();
@@ -250,7 +250,7 @@ class DuplicateControllerSimilarityTest {
 	}
 
 	private SimilarityView unpublished() {
-		return new SimilarityView(Page.empty(), false, false, 10, 0, 8000, false);
+		return new SimilarityView(Page.empty(), false, false, 10, 0, 8000, false, null);
 	}
 
 	private SimilarityView published() {
@@ -264,6 +264,6 @@ class DuplicateControllerSimilarityTest {
 				new AnalyzedMember(UUID.randomUUID(), Verdict.DELETE_CANDIDATE, null), null, false);
 
 		return new SimilarityView(new PageImpl<>(List.of(new PublishedGroup("7", 96, 2048L, List.of(keep, gone), 1))),
-				true, false, 10, 10, 8000, true);
+				true, false, 10, 10, 8000, true, null);
 	}
 }

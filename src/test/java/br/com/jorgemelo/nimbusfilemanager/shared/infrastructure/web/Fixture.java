@@ -51,8 +51,8 @@ public final class Fixture {
 	public Fixture() {
 		// Nothing pending, nothing running and nothing published: the neutral screen
 		// every test starts from, so each one stubs only the state it is about.
-		when(phash.status()).thenReturn(new FingerprintBacklogStatus(0, 0, 0));
-		when(videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 0, 0));
+		when(phash.status()).thenReturn(new FingerprintBacklogStatus(0, 0, 0, 0, 0));
+		when(videoBacklog.status()).thenReturn(new FingerprintBacklogStatus(0, 0, 0, 0, 0));
 		when(preferences.find(any(), eq(DuplicateConstants.PAGE_KEY))).thenReturn(Map.of());
 		when(duplicates.candidates(any(), any())).thenReturn(Page.empty());
 		when(similarityView.photos(anyInt(), any())).thenReturn(SimilarityView.none());

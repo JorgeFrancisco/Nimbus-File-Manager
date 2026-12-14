@@ -13,7 +13,7 @@
 
 	// The app shell scrolls the inner .main element, not the window (layout.css:
 	// .shell is height:100vh and .main is overflow-y:auto). So window.scrollY is
-	// always 0 here — track and restore .main.scrollTop instead.
+	// always 0 here - track and restore .main.scrollTop instead.
 	function scrollContainer() {
 		return document.querySelector(".main");
 	}
@@ -41,7 +41,7 @@
 		// Delegated instead of per-form: the operation panels are swapped in place
 		// by refreshOperationPanels(), so listeners attached directly to their forms would
 		// be lost after the first refresh. Applies to every form on the page (the
-		// script only loads on Settings) — earlier it only matched actions under
+		// script only loads on Settings) - earlier it only matched actions under
 		// /app/settings, so buttons that post elsewhere but still reload Settings
 		// (e.g. "Reexibir aviso de localização" -> /app/timeline/geo-notice/restore)
 		// fell through and jumped back to the top.

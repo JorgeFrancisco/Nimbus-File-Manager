@@ -107,9 +107,9 @@ class ConversionCandidateServiceTest {
 
 		Assertions.assertThat(view.sizeBytes()).isZero();
 		Assertions.assertThat(view.codecLabel()).isEqualTo("Desconhecido");
-		Assertions.assertThat(view.containerLabel()).isEqualTo("—");
-		Assertions.assertThat(view.durationLabel()).isEqualTo("—");
-		Assertions.assertThat(view.resolutionLabel()).isEqualTo("—");
+		Assertions.assertThat(view.containerLabel()).isEqualTo("-");
+		Assertions.assertThat(view.durationLabel()).isEqualTo("-");
+		Assertions.assertThat(view.resolutionLabel()).isEqualTo("-");
 	}
 
 	@Test
@@ -117,7 +117,7 @@ class ConversionCandidateServiceTest {
 		stub(candidate(0.0));
 
 		Assertions.assertThat(service.candidates(PageRequest.of(0, 25)).getContent().getFirst().durationLabel())
-				.isEqualTo("—");
+				.isEqualTo("-");
 	}
 
 	@Test

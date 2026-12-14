@@ -2,6 +2,7 @@ package br.com.jorgemelo.nimbusfilemanager.organization.application;
 
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -106,6 +107,21 @@ public class SecureLibraryFiles implements LibraryFileMutations {
 	@Override
 	public void deleteEmptyDirectory(Path path, Long executionId) throws IOException {
 		selfWrittenPathRegistry.vacate(executionId, () -> Files.delete(path), path);
+	}
+
+	@Override
+	public void deleteFolderIfLeftEmpty(Path folder, Long executionId) {
+		if (folder == null || !Files.isDirectory(folder)) {
+			return;
+		}
+
+		try (DirectoryStream<Path> entries = Files.newDirectoryStream(folder)) {
+			if (!entries.iterator().hasNext()) {
+				deleteEmptyDirectory(folder, executionId);
+			}
+		} catch (IOException exception) {
+			log.debug("Could not remove the emptied folder {}", folder, exception);
+		}
 	}
 
 	@Override

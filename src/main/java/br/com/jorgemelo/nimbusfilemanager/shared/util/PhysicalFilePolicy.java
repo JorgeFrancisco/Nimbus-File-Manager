@@ -26,7 +26,7 @@ import java.util.Locale;
  * such as Windows junctions.
  *
  * <p>
- * <b>Windows limitation:</b> junction/reparse detection is best-effort — it
+ * <b>Windows limitation:</b> junction/reparse detection is best-effort - it
  * depends on the JVM being able to resolve the real path and cannot be created
  * portably in tests, so it is only exercised where the OS allows it. Symbolic
  * links, {@code .lnk} files and circular symlinks are fully handled portably.

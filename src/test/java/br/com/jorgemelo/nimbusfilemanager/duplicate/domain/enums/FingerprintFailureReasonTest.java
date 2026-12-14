@@ -29,6 +29,17 @@ class FingerprintFailureReasonTest {
 	void aVerdictAboutTheFileItselfIsNeverRetried() {
 		Assertions.assertThat(FingerprintFailureReason.retryable()).doesNotContain(
 				FingerprintFailureReason.CORRUPTED_FILE, FingerprintFailureReason.NOT_AN_IMAGE,
-				FingerprintFailureReason.UNSUPPORTED_FORMAT, FingerprintFailureReason.DECODER_REFUSED);
+				FingerprintFailureReason.UNSUPPORTED_FORMAT, FingerprintFailureReason.DECODER_REFUSED,
+				FingerprintFailureReason.TOO_SHORT_TO_COMPARE);
+	}
+
+	/**
+	 * Only the known limit of the comparison is left out of a run's errors: every
+	 * other reason is something somebody may have to act on.
+	 */
+	@Test
+	void onlyAClipTooShortToCompareIsNotAnErrorOfTheRun() {
+		Assertions.assertThat(FingerprintFailureReason.values()).filteredOn(reason -> !reason.error())
+				.containsExactly(FingerprintFailureReason.TOO_SHORT_TO_COMPARE);
 	}
 }

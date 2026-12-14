@@ -78,13 +78,13 @@ public class ConversionCandidateService extends LocalizedComponent {
 	}
 
 	private String containerLabel(String extension) {
-		return extension == null || extension.isBlank() ? "—" : extension.trim().toUpperCase(Locale.ROOT);
+		return extension == null || extension.isBlank() ? "-" : extension.trim().toUpperCase(Locale.ROOT);
 	}
 
 	/** {@code 1:04:09} for anything over an hour, {@code 4:09} otherwise. */
 	private String durationLabel(Double durationSeconds) {
 		if (durationSeconds == null || durationSeconds <= 0) {
-			return "—";
+			return "-";
 		}
 
 		long total = Math.round(durationSeconds);
@@ -98,7 +98,7 @@ public class ConversionCandidateService extends LocalizedComponent {
 	}
 
 	private String resolutionLabel(Integer width, Integer height) {
-		return width == null || height == null ? "—" : width + " × " + height;
+		return width == null || height == null ? "-" : width + " × " + height;
 	}
 
 	/**

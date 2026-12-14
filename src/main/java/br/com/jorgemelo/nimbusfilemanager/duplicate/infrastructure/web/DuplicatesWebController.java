@@ -407,6 +407,7 @@ public class DuplicatesWebController extends LocalizedComponent {
 			boolean videos) {
 		model.addAttribute(ATTR_SIMILARITY_COMPUTING, view.analyzing());
 		model.addAttribute("similarityPublished", view.published());
+		model.addAttribute("selectionScope", view.resultId() == null ? "" : view.resultId().toString());
 		model.addAttribute("similarityEligible", view.eligibleCount());
 		model.addAttribute("similarityAnalyzed", view.analyzedCount());
 		model.addAttribute("similarityCandidateLimit", view.candidateLimit());
@@ -446,6 +447,8 @@ public class DuplicatesWebController extends LocalizedComponent {
 		model.addAttribute("phashPending", progress.pending());
 		model.addAttribute("phashDone", progress.done());
 		model.addAttribute("phashFailed", progress.failed());
+		model.addAttribute("phashLeftOut", progress.leftOut());
+		model.addAttribute("phashRetryable", progress.retryable());
 		model.addAttribute("phashTotal", progress.total());
 		model.addAttribute("phashPercent", progress.percent());
 		model.addAttribute("phashEtaLabel", progress.etaLabel());

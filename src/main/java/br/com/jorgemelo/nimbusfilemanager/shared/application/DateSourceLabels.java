@@ -18,7 +18,7 @@ public class DateSourceLabels extends LocalizedComponent {
 	/** The label of a possibly absent source, ready to render. */
 	public String label(DateSource source) {
 		if (source == null) {
-			return "—";
+			return "-";
 		}
 
 		return switch (source) {

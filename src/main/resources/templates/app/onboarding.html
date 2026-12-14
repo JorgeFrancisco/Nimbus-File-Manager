@@ -31,7 +31,7 @@
 	<div class="panel" id="onboardingRestore" th:attr="data-refresh-ms=${restoring} ? 3000">
 		<h2 th:text="#{onboarding.restore.title}">Já tenho um backup</h2>
 		<p class="muted" th:text="#{onboarding.restore.prompt}">Restaurar traz o catálogo de volta inteiro, inclusive a pasta
-			monitorada — não é preciso inventariar nada.</p>
+			monitorada - não é preciso inventariar nada.</p>
 
 		<div class="alert error" th:if="${restoreError}" th:text="${restoreError}">Erro.</div>
 

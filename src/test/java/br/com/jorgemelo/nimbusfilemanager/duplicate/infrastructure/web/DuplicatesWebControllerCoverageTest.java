@@ -396,7 +396,7 @@ class DuplicatesWebControllerCoverageTest {
 				List.of(member("keep.jpg", Verdict.KEEP, Reason.ORIGINAL)), 1);
 
 		when(fixture.similarityView.photos(70, PageRequest.of(0, 50)))
-				.thenReturn(new SimilarityView(new PageImpl<>(List.of(alone)), true, false, 1, 1, 4000, true));
+				.thenReturn(new SimilarityView(new PageImpl<>(List.of(alone)), true, false, 1, 1, 4000, true, null));
 
 		ExtendedModelMap model = new ExtendedModelMap();
 
@@ -548,7 +548,7 @@ class DuplicatesWebControllerCoverageTest {
 						member("candidate.jpg", Verdict.DELETE_CANDIDATE, Reason.IDENTICAL_COPY)),
 				2);
 
-		return new SimilarityView(new PageImpl<>(List.of(group)), true, false, 2, 2, 8000, true);
+		return new SimilarityView(new PageImpl<>(List.of(group)), true, false, 2, 2, 8000, true, null);
 	}
 
 	/** A lone video and a pair of them: one heading of each number. */
@@ -561,7 +561,7 @@ class DuplicatesWebControllerCoverageTest {
 						member("candidate.mp4", Verdict.DELETE_CANDIDATE, Reason.IDENTICAL_COPY)),
 				2);
 
-		return new SimilarityView(new PageImpl<>(List.of(alone, pair)), true, false, 3, 2, 30000, true);
+		return new SimilarityView(new PageImpl<>(List.of(alone, pair)), true, false, 3, 2, 30000, true, null);
 	}
 
 	private static PublishedMember member(String name, Verdict verdict, Reason reason) {

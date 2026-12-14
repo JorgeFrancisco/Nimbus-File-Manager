@@ -1,7 +1,6 @@
 package br.com.jorgemelo.nimbusfilemanager.quarantine.application;
 
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -344,7 +343,7 @@ class QuarantinePurgeService extends LocalizedComponent {
 				return Outcome.SKIPPED;
 			}
 
-			removeEmptyParent(execution, quarantine);
+			libraryFileMutations.deleteFolderIfLeftEmpty(quarantine.getParent(), execution.getId());
 
 			if (!fileWasPresent) {
 				log.info("Quarantine purge reconciled {} - the file was already gone; its record was cleaned",
@@ -374,23 +373,6 @@ class QuarantinePurgeService extends LocalizedComponent {
 					catalogFileId, e);
 
 			return false;
-		}
-	}
-
-	/** Removes the now-empty {@code exec-<id>} folder left behind, best-effort. */
-	private void removeEmptyParent(Execution execution, Path quarantineFile) {
-		Path parent = quarantineFile.getParent();
-
-		if (parent == null || !Files.isDirectory(parent)) {
-			return;
-		}
-
-		try (DirectoryStream<Path> entries = Files.newDirectoryStream(parent)) {
-			if (!entries.iterator().hasNext()) {
-				libraryFileMutations.deleteEmptyDirectory(parent, execution.getId());
-			}
-		} catch (IOException e) {
-			log.debug("Could not remove quarantine subfolder {}", parent, e);
 		}
 	}
 }

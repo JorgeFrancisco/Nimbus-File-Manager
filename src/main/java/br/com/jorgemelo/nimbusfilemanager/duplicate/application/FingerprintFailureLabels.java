@@ -40,7 +40,7 @@ public class FingerprintFailureLabels extends LocalizedComponent {
 		return switch (reason) {
 		case CORRUPTED_FILE -> "error";
 		case DECODER_REFUSED, TOOL_UNAVAILABLE -> "warn";
-		case UNSUPPORTED_FORMAT -> "info";
+		case UNSUPPORTED_FORMAT, TOO_SHORT_TO_COMPARE -> "info";
 		case NOT_AN_IMAGE -> "muted";
 		case UNKNOWN -> "ok";
 		};
@@ -54,6 +54,7 @@ public class FingerprintFailureLabels extends LocalizedComponent {
 		case CORRUPTED_FILE -> "backend.fingerprint.reason.corruptedFile.hint";
 		case NOT_AN_IMAGE -> "backend.fingerprint.reason.notAnImage.hint";
 		case UNSUPPORTED_FORMAT -> "backend.fingerprint.reason.unsupportedFormat.hint";
+		case TOO_SHORT_TO_COMPARE -> "backend.fingerprint.reason.tooShortToCompare.hint";
 		case DECODER_REFUSED -> "backend.fingerprint.reason.decoderRefused.hint";
 		case TOOL_UNAVAILABLE -> "backend.fingerprint.reason.toolUnavailable.hint";
 		case UNKNOWN -> "backend.fingerprint.reason.unknown.hint";
@@ -65,6 +66,7 @@ public class FingerprintFailureLabels extends LocalizedComponent {
 		case CORRUPTED_FILE -> message("backend.fingerprint.reason.corruptedFile");
 		case NOT_AN_IMAGE -> message("backend.fingerprint.reason.notAnImage");
 		case UNSUPPORTED_FORMAT -> message("backend.fingerprint.reason.unsupportedFormat");
+		case TOO_SHORT_TO_COMPARE -> message("backend.fingerprint.reason.tooShortToCompare");
 		case DECODER_REFUSED -> message("backend.fingerprint.reason.decoderRefused");
 		case TOOL_UNAVAILABLE -> message("backend.fingerprint.reason.toolUnavailable");
 		case UNKNOWN -> message("backend.fingerprint.reason.unknown");

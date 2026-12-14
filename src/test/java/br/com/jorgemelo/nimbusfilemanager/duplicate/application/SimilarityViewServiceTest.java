@@ -67,6 +67,7 @@ class SimilarityViewServiceTest {
 		Assertions.assertThat(view.analyzedCount()).isZero();
 		Assertions.assertThat(view.candidateLimit()).as("no medium caps any more")
 				.isEqualTo(SimilarityConstants.NO_CANDIDATE_LIMIT);
+		Assertions.assertThat(view.resultId()).isNull();
 
 		verify(reader, never()).page(any(), any());
 	}
@@ -87,12 +88,15 @@ class SimilarityViewServiceTest {
 	@Test
 	void anAnalysisOfTheCurrentLibraryIsPublishedAndNotOutdated() {
 		photoAnalyzer(CURRENT_COMPOSITION);
-		when(reader.active(any())).thenReturn(Optional.of(grouping(CURRENT_COMPOSITION, 120, 118)));
+		SimilarityGrouping grouping = grouping(CURRENT_COMPOSITION, 120, 118);
+
+		when(reader.active(any())).thenReturn(Optional.of(grouping));
 		when(reader.page(any(), any())).thenReturn(oneGroup());
 
 		SimilarityView view = service.photos(70, PageRequest.of(0, 20));
 
 		Assertions.assertThat(view.published()).isTrue();
+		Assertions.assertThat(view.resultId()).isEqualTo(grouping.getSimilarityGroupingPublicId());
 		Assertions.assertThat(service.outdated(ExecutionType.SIMILARITY_PHOTO, 70)).contains(false);
 		Assertions.assertThat(view.groups()).hasSize(1);
 		Assertions.assertThat(view.eligibleCount()).isEqualTo(120);
@@ -204,8 +208,8 @@ class SimilarityViewServiceTest {
 	}
 
 	private SimilarityGrouping grouping(String compositionDigest, int eligible, int analyzed) {
-		return SimilarityGrouping.builder().id(1L).similarityGroupingPublicId(UUID.randomUUID()).mediaType(FileType.PHOTO)
-				.algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
+		return SimilarityGrouping.builder().id(1L).similarityGroupingPublicId(UUID.randomUUID())
+				.mediaType(FileType.PHOTO).algorithmId(FingerprintAlgorithm.FFMPEG_LANCZOS_PHASH_256_V2)
 				.groupingVersion(SimilarityConstants.GROUPING_VERSION).parametersDigest(PARAMETERS)
 				.compositionDigest(compositionDigest).eligibleCount(eligible).analyzedCount(analyzed)
 				.candidateLimit(8000).selectionPolicy(SimilarityConstants.SELECTION_OLDEST_ELIGIBLE_FIRST)

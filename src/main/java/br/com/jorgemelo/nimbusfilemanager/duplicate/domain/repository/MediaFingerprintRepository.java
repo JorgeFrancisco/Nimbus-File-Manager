@@ -30,18 +30,29 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection
 public interface MediaFingerprintRepository extends JpaRepository<MediaFingerprint, Long> {
 
 	/**
-	 * Count of distinct catalog files that already have a fingerprint - not the raw
-	 * row count. A video stores one row per sampled frame, so counting rows would
-	 * report frames, not videos (inflating "done" past the video total); counting
-	 * distinct {@code catalogFileId} keeps "done" in the same unit as
-	 * {@code countPendingVideos}/{@code countPendingPhotos} for both kinds.
+	 * The files a backlog can call done: active, fingerprinted with this
+	 * algorithm, and not owed by a rebuild of it.
+	 *
+	 * <p>
+	 * Counted in files, not rows - a video stores one row per sampled frame. The
+	 * other two conditions are what keep "done" and "pending" from overlapping, so
+	 * that they add up to the library. A file sent to quarantine keeps its
+	 * fingerprint, and counting it put "done" past the videos there are. A rebuild
+	 * leaves every old fingerprint in place until its replacement lands, so a file
+	 * still owed is pending and only pending - counted as done too, it made the
+	 * total twice the library and started the bar halfway.
 	 */
 	@Query("""
 			SELECT count(DISTINCT f.catalogFileId)
 			FROM MediaFingerprint f
+			JOIN CatalogFile m ON m.id = f.catalogFileId
 			WHERE f.kind = :kind AND f.algorithm = :algorithm
+			  AND m.lifecycleStatus = br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.LifecycleStatus.ACTIVE
+			  AND NOT EXISTS (
+			      SELECT 1 FROM FingerprintRebuildTask t
+			      WHERE t.kind = :kind AND t.algorithm = :algorithm AND t.catalogFileId = f.catalogFileId)
 			""")
-	long countFingerprintedCatalogFiles(@Param("kind") FingerprintKind kind, @Param("algorithm") String algorithm);
+	long countSettledCatalogFiles(@Param("kind") FingerprintKind kind, @Param("algorithm") String algorithm);
 
 	/**
 	 * How many files satisfy every functional rule of a similarity analysis:

@@ -38,7 +38,7 @@
 				<label class="conversion-option" th:if="${hardwareEncoder}">
 					<input type="radio" name="quality" value="FAST_HIGH_QUALITY" th:checked="${quality == 'FAST_HIGH_QUALITY'}">
 					<span>
-						<strong th:text="#{conversion.quality.fastHigh}">Rápido — alta qualidade</strong>
+						<strong th:text="#{conversion.quality.fastHigh}">Rápido - alta qualidade</strong>
 						<small th:text="#{conversion.quality.fastHigh.hint}">A qualidade da opção Alta qualidade, feita na placa de vídeo.</small>
 					</span>
 				</label>
@@ -46,7 +46,7 @@
 					<input type="radio" name="quality" value="FAST_BALANCED" th:checked="${quality == 'FAST_BALANCED'}">
 					<span>
 						<span class="conversion-option-title">
-							<strong th:text="#{conversion.quality.fastBalanced}">Rápido — equilibrado</strong>
+							<strong th:text="#{conversion.quality.fastBalanced}">Rápido - equilibrado</strong>
 							<span class="badge ok" th:if="${recommendedQuality == 'FAST_BALANCED'}" th:text="#{conversion.recommended}">recomendado</span>
 						</span>
 						<small th:text="#{conversion.quality.fastBalanced.hint}">A qualidade da opção Equilibrado, feita na placa de vídeo.</small>
@@ -211,8 +211,8 @@
 					<td><span class="badge info" th:text="${item.codecLabel()}">H264</span></td>
 					<td th:text="${item.containerLabel()}">MP4</td>
 					<td th:text="${item.durationLabel()}">0:00</td>
-					<td th:text="${item.resolutionLabel()}">—</td>
-					<td th:text="${item.sizeLabel()}">—</td>
+					<td th:text="${item.resolutionLabel()}">-</td>
+					<td th:text="${item.sizeLabel()}">-</td>
 				</tr>
 				</tbody>
 			</table>

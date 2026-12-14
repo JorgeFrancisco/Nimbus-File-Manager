@@ -5,7 +5,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.OptionalDouble;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -14,6 +15,7 @@ import br.com.jorgemelo.nimbusfilemanager.metadata.application.constants.Metadat
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoFrameFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoFrameSamplingPlan;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPerceptualFingerprint;
+import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPicture;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegVideoFrameProcessRunner;
 import br.com.jorgemelo.nimbusfilemanager.metadata.infrastructure.FfmpegVideoFrameRunner;
 import br.com.jorgemelo.nimbusfilemanager.processing.application.ExternalToolGate;
@@ -76,6 +78,7 @@ public class VideoPerceptualHashService {
 		VideoFrameSamplingPlan plan = videoFrameSampler.plan(durationSeconds, frameCount);
 
 		byte[] frames = sample(file, plan, metrics);
+		OptionalInt shownFrames = OptionalInt.empty();
 
 		// Some frames but not all: the plan reached past the last frame. The duration
 		// it was drawn over is the catalog's, and a phone clip's picture often stops
@@ -83,10 +86,12 @@ public class VideoPerceptualHashService {
 		// of the plan lands on nothing. Planned again over the picture alone, every
 		// position has a frame. Only the files that come back short pay the probe.
 		if (frames.length > 0 && frames.length < plan.frameCount() * MetadataConstants.SAMPLE_BYTES) {
-			OptionalDouble pictureEnd = videoPictureEndProbe.pictureEnd(file, metrics);
+			Optional<VideoPicture> picture = videoPictureEndProbe.picture(file, metrics);
 
-			if (pictureEnd.isPresent() && pictureEnd.getAsDouble() < durationSeconds) {
-				plan = videoFrameSampler.plan(pictureEnd.getAsDouble(), frameCount);
+			shownFrames = picture.map(found -> OptionalInt.of(found.shownFrames())).orElse(OptionalInt.empty());
+
+			if (picture.isPresent() && picture.get().end() < durationSeconds) {
+				plan = videoFrameSampler.plan(picture.get().end(), frameCount);
 				frames = sample(file, plan, metrics);
 			}
 		}
@@ -115,6 +120,14 @@ public class VideoPerceptualHashService {
 		// a smaller fingerprint; it is a different one, and it must not be stored as
 		// if it were whole.
 		if (frames.length / MetadataConstants.SAMPLE_BYTES != plan.frameCount()) {
+			// Every frame the file has came back, and there are fewer than the plan asks
+			// for: not a sampling that failed, but a clip too short to compare. Told
+			// apart so the person reads that, rather than an error to chase.
+			if (shownFrames.isPresent() && shownFrames.getAsInt() < plan.frameCount()) {
+				throw new VideoTooShortToFingerprintException("Video shows " + shownFrames.getAsInt()
+						+ " frames, fewer than the " + plan.frameCount() + " a fingerprint compares: " + file);
+			}
+
 			throw new UnsupportedVideoFingerprintException("Sampling produced "
 					+ frames.length / MetadataConstants.SAMPLE_BYTES + " of the " + plan.frameCount()
 					+ " frames planned for video: " + file);

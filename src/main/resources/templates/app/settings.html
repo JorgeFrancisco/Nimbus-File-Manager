@@ -11,7 +11,7 @@
 
 		<div th:if="${success}" class="alert ok" th:text="${success}"></div>
 		<div th:if="${error}" class="alert error" th:text="${error}"></div>
-		<div th:if="${activeTab == 'system' and inventoryRunning}" class="alert" role="status" th:text="#{settings.systemLocked}">Sistema bloqueado — inventário em andamento. As configurações não podem ser alteradas até o inventário terminar.</div>
+		<div th:if="${activeTab == 'system' and inventoryRunning}" class="alert" role="status" th:text="#{settings.systemLocked}">Sistema bloqueado - inventário em andamento. As configurações não podem ser alteradas até o inventário terminar.</div>
 
 	<section  th:if="${activeTab == 'system'}" th:attr="data-inventory-running=${inventoryRunning}"
 			th:with="INVENTORY='nimbus-file-manager.inventory.', SECURITY='nimbus-file-manager.security.',
@@ -113,7 +113,7 @@
 			<h2 th:text="#{settings.backup.title}">Backup do catálogo</h2>
 			<p class="muted" th:text="#{settings.backup.intro}">O catálogo guarda o que os arquivos não guardam: metadados extraídos, hashes perceptuais, localizações resolvidas e o histórico que torna a organização reversível.</p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.backup.inventoryBlocked}">Inventário em andamento — restaurar fica bloqueado até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.backup.inventoryBlocked}">Inventário em andamento - restaurar fica bloqueado até ele terminar.</div>
 
 			<dl class="status-grid">
 				<div class="status-directory"><dt th:text="#{settings.backup.folder}">Pasta</dt><dd th:text="${backupFolder}"></dd></div>
@@ -186,7 +186,7 @@
 			<h2 th:text="#{settings.tools.title}">Ferramentas externas</h2>
 			<p class="muted" th:text="#{settings.tools.intro}">FFmpeg e FFprobe são usados na conversão de vídeo, nas miniaturas e no hash perceptual. Sem eles, essas funções ficam indisponíveis.</p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.tools.inventoryBlocked}">Inventário em andamento — a instalação fica bloqueada até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.tools.inventoryBlocked}">Inventário em andamento - a instalação fica bloqueada até ele terminar.</div>
 
 			<div th:if="${toolInstallRunning}" class="operation-status" role="status">
 				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="${toolInstallProgress.extracting()} ? #{settings.tools.extracting} : #{settings.tools.downloading}">Baixando</strong></div>
@@ -202,7 +202,7 @@
 			<dl class="status-grid">
 				<div><dt>FFmpeg</dt><dd th:text="${toolStatus.ffmpegAvailable()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
 				<div><dt>FFprobe</dt><dd th:text="${toolStatus.ffprobeAvailable()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
-				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${toolStatus.version()} ?: '—'"></dd></div>
+				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${toolStatus.version()} ?: '-'"></dd></div>
 				<div><dt th:text="#{settings.tools.origin}">Origem</dt><dd th:text="${toolStatus.bundled()} ? #{settings.tools.originBundled} : #{settings.tools.originSystem}"></dd></div>
 				<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretório</dt><dd th:text="${toolStatus.directory()}"></dd></div>
 			</dl>
@@ -224,7 +224,7 @@
 
 			<dl class="status-grid">
 			<div><dt th:text="#{settings.database.server}">Servidor</dt><dd th:text="${embeddedDatabaseStatus.installed()} ? #{settings.tools.found} : #{settings.tools.missing}"></dd></div>
-			<div><dt th:text="#{statistics.version}">Versao</dt><dd th:text="${embeddedDatabaseStatus.version()} ?: '—'"></dd></div>
+			<div><dt th:text="#{statistics.version}">Versao</dt><dd th:text="${embeddedDatabaseStatus.version()} ?: '-'"></dd></div>
 			<div><dt th:text="#{settings.database.inUse}">Em uso</dt><dd th:text="${embeddedDatabaseStatus.serving()} ? #{settings.database.inUseEmbedded} : #{settings.database.inUseExternal}"></dd></div>
 			<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretorio</dt><dd th:text="${embeddedDatabaseStatus.directory()}"></dd></div>
 			</dl>
@@ -247,7 +247,7 @@
 			<p class="muted" th:text="#{settings.update.intro}">O Nimbus verifica se existe uma versao mais recente publicada.</p>
 
 			<dl class="status-grid">
-			<div><dt th:text="#{settings.update.installed}">Versao instalada</dt><dd th:text="${updateStatus.installed()} ?: '—'"></dd></div>
+			<div><dt th:text="#{settings.update.installed}">Versao instalada</dt><dd th:text="${updateStatus.installed()} ?: '-'"></dd></div>
 			<div><dt th:text="#{settings.update.status}">Situacao</dt>
 				<dd th:if="${updateStatus.available()}" th:text="#{settings.update.available(${updateStatus.published()})}">Versao disponivel</dd>
 				<dd th:if="${not updateStatus.available() and updateStatus.canCheck()}" th:text="#{settings.update.upToDate}">Esta e a versao mais recente</dd>
@@ -255,7 +255,7 @@
 			<div th:if="${updateStatus.canCheck()}"><dt th:text="#{settings.update.lastChecked}">Última verificação</dt>
 				<dd th:text="${updateStatus.lastChecked() != null}
 					? ${#temporals.format(updateStatus.lastChecked(), 'dd/MM HH:mm')}
-					: #{settings.update.neverChecked}">—</dd></div>
+					: #{settings.update.neverChecked}">-</dd></div>
 			</dl>
 
 			<div th:if="${updateStatus.canInstall() and not updateProgress.running()}" class="alert" role="status"
@@ -296,7 +296,7 @@
 			<p class="muted" th:text="#{settings.sys.locationHint}">Resolução de país/estado/cidade a partir do GPS das mídias, totalmente offline.</p>
 			<p class="muted"><span th:text="#{settings.geo.intro.before}">Base offline de limites administrativos usada na resolução de localização (país, estado e município) por contenção geográfica. Dados de</span> <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> <span th:text="#{settings.geo.intro.after}">(CC BY 4.0); a atribuição é obrigatória.</span></p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.geo.inventoryBlocked}">Inventário em andamento — as ações da base geográfica ficam bloqueadas até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.geo.inventoryBlocked}">Inventário em andamento - as ações da base geográfica ficam bloqueadas até ele terminar.</div>
 
 			<div th:if="${geoImportRunning}" class="operation-status" role="status"
 					th:with="downloading=${geoProgress != null and geoProgress.downloading()},importing=${geoProgress != null and geoProgress.importing()}">
@@ -320,13 +320,13 @@
 
 			<dl class="status-grid">
 				<div><dt th:text="#{common.status}">Status</dt><dd th:text="${geoStatus.available()} ? #{settings.geo.available} : #{settings.geo.notInstalled}"></dd></div>
-				<div><dt th:text="#{settings.geo.provider}">Provedor</dt><dd th:text="${geoStatus.provider()} ?: '—'"></dd></div>
-				<div><dt th:text="#{settings.geo.license}">Licença</dt><dd th:text="${geoStatus.license()} ?: '—'"></dd></div>
-				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${geoStatus.version()} ?: '—'"></dd></div>
-				<div><dt th:text="#{settings.geo.polygons}">Polígonos importados</dt><dd th:text="${geoStatus.importedRecords()> 0} ? ${#numbers.formatInteger(geoStatus.importedRecords(), 1, 'POINT')} : '—'"></dd></div>
-				<div><dt th:text="#{settings.geo.diskSize}">Tamanho em disco</dt><dd th:text="${geoStatus.sizeBytes()> 0} ? ${#numbers.formatDecimal(geoStatus.sizeBytes() / 1048576.0, 1, 1, 'COMMA')} + ' MB' : '—'"></dd></div>
-				<div><dt th:text="#{settings.geo.importedAt}">Importada em</dt><dd th:text="${geoStatus.importedAt() != null} ? ${#temporals.format(geoStatus.importedAt(), 'dd/MM/yyyy HH:mm')} : '—'"></dd></div>
-				<div><dt th:text="#{settings.geo.verifiedAt}">Verificada em</dt><dd th:text="${geoVerifiedAt != null} ? ${#temporals.format(geoVerifiedAt, 'dd/MM/yyyy HH:mm')} : '—'"></dd></div>
+				<div><dt th:text="#{settings.geo.provider}">Provedor</dt><dd th:text="${geoStatus.provider()} ?: '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.license}">Licença</dt><dd th:text="${geoStatus.license()} ?: '-'"></dd></div>
+				<div><dt th:text="#{statistics.version}">Versão</dt><dd th:text="${geoStatus.version()} ?: '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.polygons}">Polígonos importados</dt><dd th:text="${geoStatus.importedRecords()> 0} ? ${#numbers.formatInteger(geoStatus.importedRecords(), 1, 'POINT')} : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.diskSize}">Tamanho em disco</dt><dd th:text="${geoStatus.sizeBytes()> 0} ? ${#numbers.formatDecimal(geoStatus.sizeBytes() / 1048576.0, 1, 1, 'COMMA')} + ' MB' : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.importedAt}">Importada em</dt><dd th:text="${geoStatus.importedAt() != null} ? ${#temporals.format(geoStatus.importedAt(), 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
+				<div><dt th:text="#{settings.geo.verifiedAt}">Verificada em</dt><dd th:text="${geoVerifiedAt != null} ? ${#temporals.format(geoVerifiedAt, 'dd/MM/yyyy HH:mm')} : '-'"></dd></div>
 				<div class="status-directory"><dt th:text="#{settings.geo.directory}">Diretório</dt><dd th:text="${geoStatus.directory()}"></dd></div>
 				<div><dt th:text="#{settings.geo.cache}">Cache de resoluções</dt><dd th:text="#{settings.geo.cacheEntries(${#numbers.formatInteger(geoCacheSize, 1, 'POINT')})}"></dd></div>
 				<div><dt th:text="#{settings.geo.resolved}">Localizações resolvidas</dt><dd th:text="${#numbers.formatInteger(geoResolvedCount, 1, 'POINT')}"></dd></div>
@@ -421,7 +421,7 @@
 			<h2 th:text="#{settings.metadata.title}">Reconstrução de metadados</h2>
 			<p class="muted" th:text="#{settings.metadata.intro}">Reprocessa os metadados dos arquivos já catalogados, relendo cada arquivo em disco. Use depois de mudar regras de classificação ou de data.</p>
 
-			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.metadata.inventoryBlocked}">Inventário em andamento — a reconstrução de metadados fica bloqueada até ele terminar.</div>
+			<div th:if="${inventoryRunning}" class="alert" role="status" th:text="#{settings.metadata.inventoryBlocked}">Inventário em andamento - a reconstrução de metadados fica bloqueada até ele terminar.</div>
 
 			<div th:if="${metadataRebuildRunning}" class="operation-status" role="status">
 				<div class="operation-heading"><span class="operation-spinner" aria-hidden="true"></span><strong th:text="#{settings.metadata.rebuildRunning}">Reconstrução de metadados em andamento</strong></div>

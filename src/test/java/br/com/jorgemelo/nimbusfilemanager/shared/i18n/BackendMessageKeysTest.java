@@ -26,7 +26,7 @@ import org.junit.jupiter.api.Test;
  *
  * <p>
  * {@link LocalizedComponent#message(String, Object...)} no longer carries a
- * hard-coded fallback string — the text is resolved exclusively from the
+ * hard-coded fallback string - the text is resolved exclusively from the
  * {@code messages*.properties} bundles. That only stays safe if a key can never
  * go missing from a bundle, so this test turns a missing key into a build
  * failure instead of a {@code NoSuchMessageException} in front of a user or,

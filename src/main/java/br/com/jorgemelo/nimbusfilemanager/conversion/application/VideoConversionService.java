@@ -37,7 +37,6 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.application.EligibilityAnnou
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionCancellationService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionProgressService;
-import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockException;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.OperationLockService;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.constants.ExecutionMessages;
 import br.com.jorgemelo.nimbusfilemanager.execution.application.dto.ExecutionMessage;
@@ -123,6 +122,10 @@ public class VideoConversionService extends LocalizedComponent {
 			Optional<Path> configured = conversionCommitService.quarantineRoot();
 
 			if (configured.isEmpty()) {
+				// Ending the execution is the point: returning quietly left it running at
+				// zero of everything until its lease ran out, and nobody was told why.
+				executionProgressService.fail(ownership, ConversionMessages.quarantineNotConfigured());
+
 				return ConversionResult.refused(message("backend.conversion.quarantineNotConfigured"));
 			}
 
@@ -136,14 +139,13 @@ public class VideoConversionService extends LocalizedComponent {
 		// The batch waits rather than refusing on the spot: what it collides with is
 		// almost always background maintenance that finishes on its own, and the user
 		// has no way to see it - being told "busy" for that reads as a broken button.
+		// Still busy after the wait, the refusal goes up to the dispatcher, which puts
+		// the batch back on the queue to be taken again once the paths are free.
+		// Answering it here left the execution running at zero until its lease ran
+		// out, converting nothing and telling nobody.
 		try (var _ = operationLockService.acquireWithin(ConversionConstants.LOCK_WAIT, ExecutionType.CONVERSION,
 				lockedPaths(files, quarantineRoot))) {
 			return convertLocked(publicIds, files, effective, quarantineRoot, execution, ownership);
-		} catch (OperationLockException lockError) {
-			log.warn("Conversion blocked after waiting {}: another operation is using one of its paths: {}",
-					ConversionConstants.LOCK_WAIT, lockError.getMessage());
-
-			return ConversionResult.empty(message("backend.conversion.locked"));
 		}
 	}
 
@@ -393,8 +395,8 @@ public class VideoConversionService extends LocalizedComponent {
 
 	private ConversionFileResult failed(CatalogFile file, TranscodeResult transcode) {
 		return new ConversionFileResult(file.getCatalogFilePublicId(), file.getLocation().fileName(),
-				ConversionOutcome.FAILED, sizeOf(file), 0, 0, SizeFormatter.format(0), transcode.elapsedMillis(), adjustmentsOf(transcode), false, false,
-				failureMessage(transcode.failure()));
+				ConversionOutcome.FAILED, sizeOf(file), 0, 0, SizeFormatter.format(0), transcode.elapsedMillis(),
+				adjustmentsOf(transcode), false, false, failureMessage(transcode.failure()));
 	}
 
 	private ConversionAdjustments adjustmentsOf(TranscodeResult transcode) {
@@ -404,13 +406,14 @@ public class VideoConversionService extends LocalizedComponent {
 
 	private ConversionFileResult cancelledItem(CatalogFile file) {
 		return new ConversionFileResult(file.getCatalogFilePublicId(), file.getLocation().fileName(),
-				ConversionOutcome.CANCELLED, sizeOf(file), 0, 0, SizeFormatter.format(0), 0, ConversionAdjustments.none(), false, false,
-				message("backend.conversion.cancelled"));
+				ConversionOutcome.CANCELLED, sizeOf(file), 0, 0, SizeFormatter.format(0), 0,
+				ConversionAdjustments.none(), false, false, message("backend.conversion.cancelled"));
 	}
 
 	private ConversionFileResult skipped(CatalogFile file, String messageKey) {
 		return new ConversionFileResult(file.getCatalogFilePublicId(), file.getLocation().fileName(),
-				ConversionOutcome.SKIPPED, sizeOf(file), 0, 0, SizeFormatter.format(0), 0, ConversionAdjustments.none(), false, false, message(messageKey));
+				ConversionOutcome.SKIPPED, sizeOf(file), 0, 0, SizeFormatter.format(0), 0, ConversionAdjustments.none(),
+				false, false, message(messageKey));
 	}
 
 	/**

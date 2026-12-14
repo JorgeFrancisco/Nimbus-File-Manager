@@ -1,5 +1,7 @@
 package br.com.jorgemelo.nimbusfilemanager.duplicate.application.dto;
 
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 
 /**
@@ -23,9 +25,13 @@ import org.springframework.data.domain.Page;
  * @param eligibleCount how many files satisfied every rule at the time of the
  * analysis; with {@code analyzedCount} it is what keeps the screen from implying
  * the whole library was looked at
+ * @param resultId which published analysis the groups come from, or null when
+ * none was published. A selection belongs to the result it was made on: once
+ * another is published, the files marked in the old one may no longer be
+ * duplicates, or may no longer be in the library
  */
 public record SimilarityView(Page<PublishedGroup> groups, boolean published, boolean analyzing,
-		int eligibleCount, int analyzedCount, int candidateLimit, boolean coverageComplete) {
+		int eligibleCount, int analyzedCount, int candidateLimit, boolean coverageComplete, UUID resultId) {
 
 	/**
 	 * The neutral view, for a screen where similarity is not the subject. It exists
@@ -33,6 +39,6 @@ public record SimilarityView(Page<PublishedGroup> groups, boolean published, boo
 	 * was never set - which fails when the page renders, not when it compiles.
 	 */
 	public static SimilarityView none() {
-		return new SimilarityView(Page.empty(), false, false, 0, 0, 0, true);
+		return new SimilarityView(Page.empty(), false, false, 0, 0, 0, true, null);
 	}
 }

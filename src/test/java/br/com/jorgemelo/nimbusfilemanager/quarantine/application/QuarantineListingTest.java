@@ -179,7 +179,7 @@ class QuarantineListingTest {
 		QuarantineItemResponse item = listing.list(PageRequest.of(0, 50)).getContent().get(0);
 
 		Assertions.assertThat(item.sizeBytes()).isNull();
-		Assertions.assertThat(item.sizeLabel()).isEqualTo("—");
+		Assertions.assertThat(item.sizeLabel()).isEqualTo("-");
 		Assertions.assertThat(item.presentInQuarantine()).isFalse();
 	}
 

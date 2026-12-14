@@ -51,7 +51,7 @@
 				<tbody>
 				<tr th:each="row : ${movementSummary}">
 					<td><span class="badge" th:classappend="${row.status() == 'MOVED' ? 'ok' : (row.status() == 'SKIPPED' ? 'warn' : ((row.status() == 'ERROR' or row.status() == 'UNDO_ERROR') ? 'error' : 'info'))}" th:text="${movementStatusLabels.get(row.status())}">MOVED</span></td>
-					<td th:text="${row.reason() != null ? movementReasonLabels.get(row.reason()) :'—'}">—</td>
+					<td th:text="${row.reason() != null ? movementReasonLabels.get(row.reason()) :'-'}">-</td>
 					<td th:text="${row.count()}">0</td>
 				</tr>
 				</tbody>
@@ -69,7 +69,7 @@
 					<td th:text="${movementStatusLabels.get(movement.status())}">MOVED</td>
 					<td class="path" th:text="${movement.sourcePath()}">source</td>
 					<td class="path" th:text="${movement.targetPath()}">target</td>
-					<td th:text="${movement.reason() != null ? movementReasonLabels.get(movement.reason()) : '—'}">—</td>
+					<td th:text="${movement.reason() != null ? movementReasonLabels.get(movement.reason()) : '-'}">-</td>
 				</tr>
 				</tbody>
 			</table>

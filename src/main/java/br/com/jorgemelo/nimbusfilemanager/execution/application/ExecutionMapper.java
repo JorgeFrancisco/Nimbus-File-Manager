@@ -53,12 +53,41 @@ public class ExecutionMapper extends LocalizedComponent {
 				execution.getSourcePath(), execution.getTargetPath(), execution.getFilesFound(),
 				execution.getFilesAnalyzed(), execution.getCacheHits(), execution.getFilesMoved(),
 				execution.getSimulatedFiles(), execution.getErrors(), execution.getTotalExpected(),
-				percentComplete(execution), currentItemPercent(execution), eta(execution),
-				resolve(execution.getStatusMessage()),
+				percentComplete(execution), currentItemPercent(execution), eta(execution), message(execution),
 				execution.getExecuteFlag(),
 				executionLabels.status(status), status.isTerminal(), executionLabels.type(execution.getExecutionType()),
 				triggerLabel(execution.getTriggerEvent()), DateTimeFormatUtils.human(execution.getStartedAt()),
-				DateTimeFormatUtils.human(execution.getFinishedAt()));
+				DateTimeFormatUtils.human(execution.getFinishedAt()), progressTitle(status));
+	}
+
+	/**
+	 * The heading of the progress screen while the run is not over. A queued row
+	 * is waiting for a worker - for the first time, or again after a restart cut
+	 * it short - and calling that "processing" described work nobody was doing.
+	 */
+	private String progressTitle(ExecutionStatus status) {
+		if (status.isTerminal()) {
+			return null;
+		}
+
+		return message(status == ExecutionStatus.PENDING ? "execution.waitingTurn" : "execution.processing");
+	}
+
+	/**
+	 * What the run says about itself, except for one interrupted and queued again:
+	 * its own message still announces the work it was doing, so the screen says
+	 * instead where it stopped, which is the part of its counters still true.
+	 */
+	private String message(Execution execution) {
+		Integer done = execution.getFilesAnalyzed();
+		Integer total = execution.getTotalExpected();
+
+		if (execution.getStatus() == ExecutionStatus.PENDING && done != null && done > 0 && total != null
+				&& total > 0) {
+			return message("backend.execution.stoppedAt", done, total);
+		}
+
+		return resolve(execution.getStatusMessage());
 	}
 
 	ExecutionStepResponse toStepResponse(ExecutionStep step) {
@@ -129,7 +158,10 @@ public class ExecutionMapper extends LocalizedComponent {
 	 * where the user happened to look.
 	 */
 	Double percentComplete(Execution execution) {
-		return progress.percent(execution);
+		// Not for a queued row, for the reason the item percentage is not: a run cut
+		// short and queued again keeps the counters it had, and a bar drawn from them
+		// is a number nobody is producing any more.
+		return execution.getStatus() == ExecutionStatus.PENDING ? null : progress.percent(execution);
 	}
 
 	/**

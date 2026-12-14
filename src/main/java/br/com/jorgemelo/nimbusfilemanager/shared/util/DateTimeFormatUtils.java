@@ -18,7 +18,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.ClockHolder;
 public final class DateTimeFormatUtils {
 
 	private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss.SSS");
-	private static final String EMPTY = "—";
+	private static final String EMPTY = "-";
 
 	private DateTimeFormatUtils() {
 	}

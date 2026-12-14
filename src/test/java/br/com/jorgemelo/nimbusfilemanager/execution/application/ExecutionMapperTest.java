@@ -86,6 +86,60 @@ class ExecutionMapperTest {
 		assertThat(response.finished()).isFalse();
 	}
 
+	/**
+	 * A run cut short by a restart goes back to the queue with the counters it
+	 * had. Its screen says it is waiting and where it stopped, and draws no bar
+	 * from numbers nobody is producing any more.
+	 */
+	@Test
+	void aRunQueuedAgainSaysItIsWaitingAndWhereItStopped() {
+		Execution execution = execution(ExecutionStatus.PENDING, ExecutionMessages.PROCESSING_FILES, null);
+
+		execution.setFilesFound(799);
+		execution.setFilesAnalyzed(799);
+		execution.setTotalExpected(5_900);
+
+		LocaleContextHolder.setLocale(PT_BR);
+
+		ExecutionResponse response = mapper().toResponse(execution);
+
+		assertThat(response.progressTitle()).isEqualTo("Aguardando a vez");
+		assertThat(response.message()).isEqualTo("Aguardando a vez - parou em 799 de 5.900.");
+		assertThat(response.percentComplete()).isNull();
+	}
+
+	/** Queued for the first time, there is no stopping point to tell. */
+	@Test
+	void aRunNeverStartedKeepsItsOwnMessageWhileWaiting() {
+		Execution execution = execution(ExecutionStatus.PENDING, ExecutionMessages.INVENTORY_STARTED, null);
+
+		LocaleContextHolder.setLocale(Locale.ENGLISH);
+
+		ExecutionResponse response = mapper().toResponse(execution);
+
+		assertThat(response.progressTitle()).isEqualTo("Waiting for its turn");
+		assertThat(response.message()).isEqualTo("Inventory started.");
+	}
+
+	/** Running, it is processing and has a bar; over, it has no heading. */
+	@Test
+	void aRunningRowProcessesAndAFinishedOneHasNoHeading() {
+		Execution running = execution(ExecutionStatus.RUNNING, ExecutionMessages.PROCESSING_FILES, null);
+		Execution finished = execution(ExecutionStatus.FINISHED, ExecutionMessages.INVENTORY_COMPLETED, null);
+
+		running.setFilesFound(5);
+		running.setFilesAnalyzed(5);
+		running.setTotalExpected(10);
+
+		LocaleContextHolder.setLocale(PT_BR);
+
+		ExecutionResponse response = mapper().toResponse(running);
+
+		assertThat(response.progressTitle()).isEqualTo("Processando...");
+		assertThat(response.percentComplete()).isNotNull();
+		assertThat(mapper().toResponse(finished).progressTitle()).isNull();
+	}
+
 	@Test
 	void resolvesEveryStatusLabelInPortuguese() {
 		LocaleContextHolder.setLocale(PT_BR);

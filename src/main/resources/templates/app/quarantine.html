@@ -6,7 +6,7 @@
 <section th:with="thumbWidth=${viewMode == 'xlarge' or viewMode == 'large' ? 640 : 320}">
 	<div class="panel">
 		<h2 th:text="#{quarantine.title}">Quarentena</h2>
-		<p class="muted" th:text="#{quarantine.intro}">Os arquivos que você removeu na tela de Duplicados foram movidos para a pasta de quarentena — saíram da biblioteca, mas continuam guardados no disco. Aqui você pode restaurá-los de volta ao local de origem, um a um ou vários de uma vez. Nada é apagado por esta tela.</p>
+		<p class="muted" th:text="#{quarantine.intro}">Os arquivos que você removeu na tela de Duplicados foram movidos para a pasta de quarentena - saíram da biblioteca, mas continuam guardados no disco. Aqui você pode restaurá-los de volta ao local de origem, um a um ou vários de uma vez. Nada é apagado por esta tela.</p>
 		<p class="muted" th:text="#{quarantine.count(${totalElements})}">0 arquivo(s) em quarentena.</p>
 	</div>
 
@@ -91,7 +91,7 @@
 					</td>
 					<td class="path" th:text="${item.originalFolder()}" th:title="${item.originalPath()}">pasta</td>
 					<td class="path" th:text="${item.quarantineFolder()}" th:title="${item.quarantinePath()}">quarentena</td>
-					<td th:text="${item.sizeLabel()}">—</td>
+					<td th:text="${item.sizeLabel()}">-</td>
 					<td th:text="${#temporals.format(item.quarantinedAt(), 'dd/MM/yyyy HH:mm')}">data</td>
 					<td>
 						<span class="badge error" th:unless="${item.presentInQuarantine()}" th:text="#{quarantine.status.absent}">Ausente na quarentena</span>

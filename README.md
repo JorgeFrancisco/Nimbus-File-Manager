@@ -86,7 +86,7 @@ click: the application lands in Programs and Features and in the Start menu, and
 the same place.
 
 Nothing has to be installed first. The bundled runtime takes Java off the list, and PostgreSQL and
-FFmpeg are fetched into the workspace by the first start that finds them missing — which is why
+FFmpeg are fetched into the workspace by the first start that finds them missing - which is why
 that first start takes minutes, and why it reports its progress through the tray icon rather than
 through a window that does not exist yet.
 
@@ -97,7 +97,7 @@ Checking the download against the published checksum, in PowerShell:
 ```
 
 A machine that answers the double click with **2502 and 2503 followed by 1603** is not describing a
-broken package — those codes mean "called out of sequence", which is the symptom of the `msiexec`
+broken package - those codes mean "called out of sequence", which is the symptom of the `msiexec`
 server failing to elevate, and the cause is local. Any other MSI is the cheapest way to tell the
 two apart: one that fails the same way proves the machine is at fault. The case seen here was the
 `Users` group having no write permission on `C:\Windows\Temp`, where that server creates its own
@@ -107,14 +107,14 @@ progress") until it is killed.
 
 ## Updating
 
-An installed copy checks whether a newer version has been published — a couple of minutes after it
-starts, then every fifteen minutes — and the settings screen has a *Check now* alongside it. When
+An installed copy checks whether a newer version has been published - a couple of minutes after it
+starts, then every fifteen minutes - and the settings screen has a *Check now* alongside it. When
 one is found it is announced where it will actually be seen: a badge next to the version in the top
 bar of every screen, and the tray icon's tooltip and a balloon. Once per version, not once per
-check — the same notice four times an hour is not a reminder, it is a reason to turn notifications
+check - the same notice four times an hour is not a reminder, it is a reason to turn notifications
 off.
 
-The screen also shows when the endpoint was last asked — including when the answer was that nothing
+The screen also shows when the endpoint was last asked - including when the answer was that nothing
 could be reached, because otherwise "nothing newer" and "the check stopped running" look identical,
 and only one of them is good news. That distinction is not hypothetical: the check was written as a
 Spring `@Scheduled` method, this application has no `@EnableScheduling`, and it therefore never
@@ -123,7 +123,7 @@ runs on its own daemon thread, the way every other periodic task here does.
 
 Fifteen minutes is four requests an hour against an endpoint that allows sixty from an address that
 does not authenticate. A minute would sit exactly on that ceiling, and the first thing to share the
-address would push it over — after which the answer is a refusal and updates silently stop being
+address would push it over - after which the answer is a refusal and updates silently stop being
 found. The interval is `nimbus-file-manager.update.check-interval`, so a test can lower it.
 
 Installing asks first, saying the application will close and reopen. The download then runs in the
@@ -133,7 +133,7 @@ published beside the installer, and only then is it started. A file that does no
 rather than kept, because an installer of unknown provenance sitting under the name of a real
 release is worse than no download at all.
 
-The run then ends, because the MSI replaces the files it is executing from — through the same
+The run then ends, because the MSI replaces the files it is executing from - through the same
 graceful path the tray's *Exit* uses, so the embedded PostgreSQL is stopped rather than left
 behind. What survives the process is a small script: it waits for the installer, deletes it, and
 **opens the application again**. Neither half is a nicety. Without the relaunch an update ends with
@@ -142,7 +142,7 @@ another hundred-megabyte installer in the workspace forever.
 
 **Only releases whose `MAJOR.MINOR.PATCH` moved are offered.** Windows Installer records three
 fields, so two releases differing only in the build are the same version to the machine that would
-install them — announcing one would offer an upgrade that cannot be applied. This costs nothing:
+install them - announcing one would offer an upgrade that cannot be applied. This costs nothing:
 by the versioning policy a build-only bump is refactoring, documentation or a test, which has
 nothing to deliver to anyone.
 
@@ -155,7 +155,7 @@ nimbus-file-manager.update.enabled=false
 nimbus-file-manager.update.release-url=https://your-mirror/releases/latest
 ```
 
-Nothing identifying is sent — no installation id, and not even the installed version, which never
+Nothing identifying is sent - no installation id, and not even the installed version, which never
 leaves the machine because the comparison happens locally. A run with no manifest of its own (from
 the IDE, from Maven) does not check at all, so a development machine never contacts the endpoint.
 
@@ -203,7 +203,7 @@ Windows and by the package manager elsewhere.
 
 ### Pointing it at a PostgreSQL of your own
 
-Supported, and the rest of this section is about that case only — setting
+Supported, and the rest of this section is about that case only - setting
 `NIMBUS_FILE_MANAGER_DB_HOST` or `SPRING_DATASOURCE_URL` is what keeps the embedded cluster down,
 because a database somebody configured by hand is one whose data they mean to keep.
 
@@ -615,7 +615,7 @@ it again nearly instant, deleting them reclaims the space. Nothing is removed wi
 
 An update never leaves the installation worse than it found it. Downloaded files are staged and only
 replace the ones resolution reads after the import succeeds, and the import itself runs in a
-transaction that starts by clearing the previous rows — so a failure at any point leaves the previous
+transaction that starts by clearing the previous rows - so a failure at any point leaves the previous
 dataset intact on disk and in the database, still answering queries. A successful update replaces the
 old files in place, leaving no earlier copy behind.
 
@@ -623,14 +623,14 @@ What is installed **says what it is**, in a row written by the same transaction 
 boundaries: which version, where it came from and when it was imported. That row also carries the point
 at which an installation counts as finished, and it is marked only after the levels, the dependent
 territories and the file publication have all succeeded. Importing the levels, completing the
-territories and publishing the files cannot share one transaction — a territory the source has no data
-for must not roll back a worldwide import — so the presence of boundaries never meant the installation
+territories and publishing the files cannot share one transaction - a territory the source has no data
+for must not roll back a worldwide import - so the presence of boundaries never meant the installation
 had completed. A run that dies anywhere in between leaves a dataset the next run rebuilds, and it
 rebuilds from the files already on disk rather than downloading them again.
 
-Resolution works by administrative containment (point-in-polygon): the application downloads the [geoBoundaries](https://www.geoboundaries.org/) CGAZ global GeoJSON files (ADM0 countries, ADM1 states/provinces, ADM2 municipalities) into `workspace/geodata` and imports them into PostgreSQL. CGAZ dissolves dependent territories into their sovereign state (e.g. Aruba becomes anonymous Netherlands area), so after the main import the application automatically detects every ISO country left without a polygon of its own, fetches each one individually through the geoBoundaries gbOpen API and imports it additively — the smaller territory polygon then wins resolution over the sovereign's. No hardcoded territory list; the download URLs, the API URL and the auto-completion toggle are runtime settings, in the offline-location section of the settings screen. For development, tests or fully air-gapped installs, `nimbus-file-manager.location.boundary.local-dir` (or `NIMBUS_FILE_MANAGER_BOUNDARY_LOCAL_DIR`) points at a local folder with the GeoJSON files instead of downloading. Downloads and extracted files are runtime data and are not versioned. Updates are conditional twice over: the ETag of each file is remembered, so a file the server reports unchanged is not downloaded again — and when *every* level comes back unchanged over an installation that is complete, nothing is imported either. That second half used to be missing, and it was expensive: the update parsed roughly a gigabyte of GeoJSON and replaced every boundary in the database to arrive at exactly the rows it started with, once a day and again after every restart. An update that finds nothing new now ends normally, saying so, having written nothing. Only an update that actually installs something invalidates the resolution cache; existing automatic locations can then be rebuilt for pending, low-confidence or all media.
+Resolution works by administrative containment (point-in-polygon): the application downloads the [geoBoundaries](https://www.geoboundaries.org/) CGAZ global GeoJSON files (ADM0 countries, ADM1 states/provinces, ADM2 municipalities) into `workspace/geodata` and imports them into PostgreSQL. CGAZ dissolves dependent territories into their sovereign state (e.g. Aruba becomes anonymous Netherlands area), so after the main import the application automatically detects every ISO country left without a polygon of its own, fetches each one individually through the geoBoundaries gbOpen API and imports it additively - the smaller territory polygon then wins resolution over the sovereign's. No hardcoded territory list; the download URLs, the API URL and the auto-completion toggle are runtime settings, in the offline-location section of the settings screen. For development, tests or fully air-gapped installs, `nimbus-file-manager.location.boundary.local-dir` (or `NIMBUS_FILE_MANAGER_BOUNDARY_LOCAL_DIR`) points at a local folder with the GeoJSON files instead of downloading. Downloads and extracted files are runtime data and are not versioned. Updates are conditional twice over: the ETag of each file is remembered, so a file the server reports unchanged is not downloaded again - and when *every* level comes back unchanged over an installation that is complete, nothing is imported either. That second half used to be missing, and it was expensive: the update parsed roughly a gigabyte of GeoJSON and replaced every boundary in the database to arrive at exactly the rows it started with, once a day and again after every restart. An update that finds nothing new now ends normally, saying so, having written nothing. Only an update that actually installs something invalidates the resolution cache; existing automatic locations can then be rebuilt for pending, low-confidence or all media.
 
-The daily check is likewise remembered where it survives a restart. Whether today's check has happened is read from the execution history — a run that finished successfully today, by hand or by the timer, discharges the day — rather than from a field in memory that a restart cleared and that used to buy a second full rebuild minutes after the first.
+The daily check is likewise remembered where it survives a restart. Whether today's check has happened is read from the execution history - a run that finished successfully today, by hand or by the timer, discharges the day - rather than from a field in memory that a restart cleared and that used to buy a second full rebuild minutes after the first.
 
 Organization can optionally subdivide the selected layout by country, country/state or country/state/city, with a minimum-confidence rule and an optional `SEM_LOCALIZACAO_CONFIAVEL` fallback folder.
 
@@ -701,11 +701,11 @@ NIMBUS_FILE_MANAGER_ADMIN_PASSWORD=change-me
 
 A configured password wins over the generated one, and nothing is written to `first-access.txt`.
 
-The first administrator is created only when the `app_user` table is empty. Changing `NIMBUS_FILE_MANAGER_ADMIN_USERNAME` or `NIMBUS_FILE_MANAGER_ADMIN_PASSWORD` after a user already exists does not update or reset that existing account — a restart must never undo a password its owner has since chosen. After the first login, use the Account screen to change the password and the Users screen to create additional users.
+The first administrator is created only when the `app_user` table is empty. Changing `NIMBUS_FILE_MANAGER_ADMIN_USERNAME` or `NIMBUS_FILE_MANAGER_ADMIN_PASSWORD` after a user already exists does not update or reset that existing account - a restart must never undo a password its owner has since chosen. After the first login, use the Account screen to change the password and the Users screen to create additional users.
 
 ### Locked out
 
-For an administrator account whose password is gone — forgotten, saved wrong by a browser, or
+For an administrator account whose password is gone - forgotten, saved wrong by a browser, or
 never known on this machine in the first place, which is what a restored backup leaves behind
 when it brings the users of the installation it was taken on. The way back in is a property of
 its own:
@@ -715,7 +715,7 @@ NIMBUS_FILE_MANAGER_ADMIN_PASSWORD_RESET=temporary-value
 ```
 
 The next start resets the administrator to it, clears any lockout, and requires a change at
-sign-in. Clear the value afterwards — while it is set, every start resets the account again. It
+sign-in. Clear the value afterwards - while it is set, every start resets the account again. It
 grants nothing new: whoever can write the configuration of an installation can already read the
 database password sitting next to it.
 
@@ -924,7 +924,7 @@ started from a build or from an installed copy:
   tools/
 ```
 
-`logs/` holds **one file per process**, named after the role that writes it —
+`logs/` holds **one file per process**, named after the role that writes it -
 `nimbus-file-manager-app.log` and `nimbus-file-manager-worker.log`, or
 `nimbus-file-manager-combined.log` when both roles run in one JVM for development. They are separate
 because a rolling file is not safe to share between two JVMs; see
@@ -932,7 +932,7 @@ because a rolling file is not safe to share between two JVMs; see
 
 One location on purpose: while a build wrote beside the project instead, the layout that ships was
 exercised only by the packaged copy, and its bugs were found by running it rather than by any test.
-It is also the folder that is guaranteed writable — an installation may not be.
+It is also the folder that is guaranteed writable - an installation may not be.
 
 An external database is a separate PostgreSQL instance and is not stored under `workspace/`; the
 embedded one is, under `database/`. See the connection environment variables in the Running section.
@@ -1247,7 +1247,7 @@ If `refresh` is empty or omitted, only `DATE` is rebuilt by default. The REST ca
 
 ## Duplicates
 
-Three tabs: byte-identical duplicates (SHA-256), visually **similar photos** (256-bit DCT pHash confirmed by SSIM) and visually **similar videos**. Video similarity samples several frames at deterministic relative positions, hashes each with the same pHash as photos, and matches videos frame-for-frame with a trimmed-mean aggregation plus a concordant-frame quorum — robust to re-encoding, bitrate, resolution, small duration differences and compression. Both similarity kinds are derived off-inventory by a shared fingerprint backlog, itself a queued execution the worker drains, and new algorithms plug in via the `VideoSimilarityAlgorithm` contract without touching the orchestrator.
+Three tabs: byte-identical duplicates (SHA-256), visually **similar photos** (256-bit DCT pHash confirmed by SSIM) and visually **similar videos**. Video similarity samples several frames at deterministic relative positions, hashes each with the same pHash as photos, and matches videos frame-for-frame with a trimmed-mean aggregation plus a concordant-frame quorum - robust to re-encoding, bitrate, resolution, small duration differences and compression. Both similarity kinds are derived off-inventory by a shared fingerprint backlog, itself a queued execution the worker drains, and new algorithms plug in via the `VideoSimilarityAlgorithm` contract without touching the orchestrator.
 
 Each sampled frame is reached by **seeking straight to it** (`FFMPEG_LANCZOS_PHASH_256_FRAMES_V2`). The
 previous family decoded the file sequentially and selected the frames on the way past, which meant
@@ -1265,7 +1265,7 @@ as before. After an upgrade every photo counts as pending once, until the backlo
 ([ADR 0012](docs/adr/0012-capacidade-de-processamento-pela-maquina.md)).
 
 Photo and video fingerprinting **do not run at the same time**. Measured on a real library, a photo
-batch degrades 14,8× when a video batch runs beside it while the video batch barely notices — the two
+batch degrades 14,8× when a video batch runs beside it while the video batch barely notices - the two
 compete for the same decoder and the same disk, and sharing them made both slow. The queue now admits
 one kind at a time, photos first, and the effect on a first full pass was a photo backlog that went
 from a projected ~30 h to ~6 h. There is no preemption: whichever is running finishes its batch. While
@@ -1481,7 +1481,7 @@ curl "http://localhost:8088/api/statistics/errors/files/details"
 The backup tab of the settings screen creates a backup, restores one, deletes one, and cancels a
 run in progress. Files land in `<workspace>/backup` as `nimbus-catalog-<timestamp>.zip`.
 
-What it protects is not the media — those are on disk, and a filesystem backup already covers them.
+What it protects is not the media - those are on disk, and a filesystem backup already covers them.
 It is the catalog: extracted metadata, perceptual hashes that cost hours of ffmpeg, resolved
 locations, the movement history that makes an organization undoable, and the duplicate decisions
 taken by hand. Losing the database with every file intact still means starting all of that over,
@@ -1494,7 +1494,7 @@ forward from there. Rows alone could only ever load into tables shaped exactly a
 day the dump was taken.
 
 The dump and restore shell out to `pg_dump`/`pg_restore` from the same PostgreSQL the application
-manages, so the client always matches the server — a client older than the server refuses to read
+manages, so the client always matches the server - a client older than the server refuses to read
 what it wrote.
 
 A backup is checked three times before it is kept, and the three answer different questions. The
@@ -1503,7 +1503,7 @@ one is discarded while taking it again is still an option. The finished archive 
 read to the end of every entry: the first pass proves the archive has the index a restore will look
 for, and the second confronts the CRC-32 each entry stores, which is what catches a byte that
 changed after it was written. Only then is it delivered, and the delivery compares the SHA-256 of
-what left with the SHA-256 of what arrived — when the destination is another disk, the move is a
+what left with the SHA-256 of what arrived - when the destination is another disk, the move is a
 copy that nothing else would verify. An archive that fails any of these is discarded in staging: the
 previous backup stays where it is, and nothing that looks like a backup is left behind.
 
@@ -1511,20 +1511,20 @@ previous backup stays where it is, and nothing that looks like a backup is left 
 
 Flyway applies schema changes at startup. The schema was squashed into a single consolidated
 baseline (`V1__initial_schema.sql`, on 2026-07-12 for a fresh-database reset); every later change is
-a new version on top of it, and the folder `src/main/resources/db/migration` is the current list —
+a new version on top of it, and the folder `src/main/resources/db/migration` is the current list -
 reading it beats any count repeated here.
 
 A migration that changes the shape of a column carries the data across in the same file, rather than
 running the DDL alone: an installation being upgraded has a populated catalog, and structure-only
 changes pass a clean test database while silently discarding years of work on a real one. Several
 of the versions on top of the baseline exist only to re-queue rows for reprocessing after a bug was
-fixed (`V10`, `V12`, `V13`, `V14`), which is the same idea seen from the other side — the migration
+fixed (`V10`, `V12`, `V13`, `V14`), which is the same idea seen from the other side - the migration
 knows how yesterday's data becomes today's.
 
 The one kind of data a migration may discard instead of carrying is the kind the application can
 produce again on its own. The geographic dataset and the caches derived from it are downloaded from
 their source exactly as they are on a fresh installation, so a migration that reshapes how they are
-recorded may reset them and let the next update rebuild — at the cost of one import. The catalog, the
+recorded may reset them and let the next update rebuild - at the cost of one import. The catalog, the
 perceptual hashes and the resolved locations are the opposite: nothing outside this installation can
 produce them again, and they are always carried across.
 
@@ -1555,11 +1555,11 @@ not used: photo EXIF is read in-process by metadata-extractor.
 
 On **Windows**, nothing has to be fetched by hand. Every start that finds this installation
 without its own copy downloads one in the background, and the external-tools section of the
-settings screen has an install/update button for forcing it — including over an existing build,
+settings screen has an install/update button for forcing it - including over an existing build,
 which the automatic run never touches. Either way the official FFmpeg package is downloaded, the
 executables and their DLLs are kept under `<workspace>/tools/ffmpeg/bin` and the rest is dropped.
-The package is GPL-licensed and is downloaded by the machine that runs the application — it is
-never shipped inside this project — and its `LICENSE.txt` is stored next to the binaries as
+The package is GPL-licensed and is downloaded by the machine that runs the application - it is
+never shipped inside this project - and its `LICENSE.txt` is stored next to the binaries as
 `FFMPEG-LICENSE.txt`.
 
 On **Linux and macOS**, install them with the package manager (`apt install ffmpeg`,
@@ -1602,7 +1602,7 @@ DLLs are missing) and place the executables together with their DLLs directly un
 
 ## Packaging a native application
 
-The `installer` profile builds a self-contained application with the JDK's own `jpackage` — the
+The `installer` profile builds a self-contained application with the JDK's own `jpackage` - the
 bundled runtime removes Java from the list of things to install first:
 
 ```bash
@@ -1617,7 +1617,7 @@ workspace, which means the machine building the installer needs neither - a pipe
 - and an installation that lands in a read-only folder still works, because nothing is ever written
 back into it.
 
-A real installer instead of a folder — an entry in Programs and Features, a Start menu
+A real installer instead of a folder - an entry in Programs and Features, a Start menu
 shortcut and an uninstaller:
 
 ```bash
@@ -1625,22 +1625,22 @@ shortcut and an uninstaller:
 ```
 
 It is a second profile rather than a switch on the first because it needs tooling the image
-does not. Three prerequisites, on the machine that builds — never on the machine that runs:
+does not. Three prerequisites, on the machine that builds - never on the machine that runs:
 
 | | | |
 | --- | --- | --- |
-| **WiX 5** | `winget install --id WiXToolset.WiXCLI --version 5.0.2.0` | `jpackage` accepts WiX v3 (`light.exe`/`candle.exe`) or v4/v5 (`wix.exe`). v5 is the cheapest of the three: v3 drags in the .NET Framework 3.5 Windows feature, and v6+ asks you to accept the Open Source Maintenance Fee EULA — a licensing decision this project has not taken. |
+| **WiX 5** | `winget install --id WiXToolset.WiXCLI --version 5.0.2.0` | `jpackage` accepts WiX v3 (`light.exe`/`candle.exe`) or v4/v5 (`wix.exe`). v5 is the cheapest of the three: v3 drags in the .NET Framework 3.5 Windows feature, and v6+ asks you to accept the Open Source Maintenance Fee EULA - a licensing decision this project has not taken. |
 | **`WixToolset.Util.wixext`** | bundled with the WiX 5 install | |
 | **`WixToolset.UI.wixext`** | bundled with the WiX 5 install | |
 
 The two extensions are the non-obvious part: `jpackage` invokes `wix build` with `-ext
 WixToolset.Util.wixext -ext WixToolset.UI.wixext` and does not install them, so on a WiX 4+
 toolchain that has only the base tool the build fails inside `wix` with no mention of what is
-missing. The WiX 5 installer ships them, so nothing else is needed — but `wix extension list
+missing. The WiX 5 installer ships them, so nothing else is needed - but `wix extension list
 --global` is what confirms it, and their version has to match the toolset: adding them by name
 alone fetches the newest from NuGet, which a v5 `wix.exe` then refuses.
 
-On a machine without `winget` — a CI runner, for one — the same toolset comes from the .NET tool
+On a machine without `winget` - a CI runner, for one - the same toolset comes from the .NET tool
 feed, and there the extensions are **not** bundled, so all three are named explicitly and pinned to
 the same version:
 
@@ -1658,8 +1658,8 @@ is absent.
 
 Building it by hand is not how it reaches anyone, though. Pushing a tag `v*` runs the
 `release.yml` workflow on a Windows runner, which builds the MSI exactly as above, refuses to go
-on if the tag disagrees with `<version>` — a release whose name contradicts the installer under it
-is worse than no release — and publishes both the installer and its SHA-256 under a release named
+on if the tag disagrees with `<version>` - a release whose name contradicts the installer under it
+is worse than no release - and publishes both the installer and its SHA-256 under a release named
 after the tag. Running the same workflow from the Actions tab builds without publishing and leaves
 the MSI as a workflow artifact, which is how a change to the packaging gets tried before a tag is
 spent on it: a tag cannot be pushed a second time. Installing what comes out is
@@ -1668,23 +1668,23 @@ spent on it: a tag cannot be pushed a second time. Installing what comes out is
 ### No console, an icon by the clock
 
 The packaged application opens no window of its own. What it opens is a tray icon, installed from
-`main` before Spring exists — which is the point of it, because a first start spends minutes
+`main` before Spring exists - which is the point of it, because a first start spends minutes
 fetching a database server before anything is listening, and a program with no sign of life reads
 as one that failed to open. The tooltip carries every bootstrap step; a notification is raised
 twice only, at the first step and when the application is ready, the second one carrying the
 address that opens it.
 
-Its menu names the running build — the version is read from the jar manifest, so it answers "which
-one is installed?" without opening anything — and opens the application, the log folder and the
+Its menu names the running build - the version is read from the jar manifest, so it answers "which
+one is installed?" without opening anything - and opens the application, the log folder and the
 workspace, and ends the run. A double click on the icon opens the application too, which is the
 gesture Windows treats as an icon's default action. Ending from
 the menu matters more than it looks: the embedded PostgreSQL is stopped by the application's own
 shutdown, so leaving through the task manager left a server behind, and until now the only way to
 close properly was Ctrl+C in a console somebody had to keep open. Everything the menu opens is
-handed to `explorer.exe` rather than to `java.awt.Desktop` — this process may be running elevated
+handed to `explorer.exe` rather than to `java.awt.Desktop` - this process may be running elevated
 to read the USN journal, and a browser started from it would inherit that.
 
-Where there is no tray — a container, a Linux server, a session without one — every call is a
+Where there is no tray - a container, a Linux server, a session without one - every call is a
 no-op and the application runs exactly as it did before.
 
 ### The embedded database
@@ -1694,25 +1694,25 @@ Every run manages its own PostgreSQL: the cluster lives in
 listens on 127.0.0.1 only. The port it bound and that password are kept in
 `<workspace>/database/cluster.properties`, so a restart reuses what worked.
 
-Whether a run manages its own server is decided in one place —
-`EmbeddedDatabaseActivation` — from three signals, in this order:
+Whether a run manages its own server is decided in one place -
+`EmbeddedDatabaseActivation` - from three signals, in this order:
 
 | Order | Signal | Effect |
 | --- | --- | --- |
 | 1 | `nimbus-file-manager.database.embedded` | wins in both directions; anything that is not `true` counts as off |
 | 2 | `NIMBUS_FILE_MANAGER_DB_HOST` or `SPRING_DATASOURCE_URL` | a database configured by hand keeps its data; the cluster stays down |
-| 3 | — | on: nobody who runs this application installed a server first |
+| 3 | - | on: nobody who runs this application installed a server first |
 
 Running from the IDE takes the same path as the installed copy, and on purpose: it is the
 only way the packaged behaviour gets exercised before it is packaged, and it is what lets a
 fresh clone start without anyone installing PostgreSQL. Both open the **same** cluster under
-the user's home, so the IDE and the installed application cannot run at the same time — the
+the user's home, so the IDE and the installed application cannot run at the same time - the
 second one to start finds the port taken. The suite is the exception and says so explicitly
 (`nimbus-file-manager.database.embedded=false`, set by Surefire): every `@SpringBootTest`
 brings its own throwaway container, and a cluster beside it would be a second server for
 nothing.
 
-The resolved `spring.datasource.url` deliberately decides nothing — the packaged properties
+The resolved `spring.datasource.url` deliberately decides nothing - the packaged properties
 always define one, so its presence distinguishes nothing. Only a value somebody set counts.
 
 The major version is pinned. A cluster written by another one is refused and left exactly as
@@ -1721,7 +1721,7 @@ is its own decision, to be taken when it comes.
 
 The server binaries are neither in the repository nor in the installer. They live in
 `<workspace>/tools/postgresql/bin` (`initdb`, `pg_ctl`, `postgres`, `createdb`, and the client
-programs the backup uses), and the first start that finds them missing downloads them —
+programs the backup uses), and the first start that finds them missing downloads them -
 before the context opens, because there is no application without a database. Shipping them
 would put the installer's size and its licensing on this project; fetching them at first start
 leaves both where they belong.
@@ -1734,7 +1734,7 @@ beside its own executable, and having a build write somewhere else would mean th
 actually use is never the one being developed against. It is decided once at startup by
 `WorkspaceLocation` and published as `nimbus-file-manager.workspace` before Logback opens its
 file, so everything downstream reads one answer. `NIMBUS_FILE_MANAGER_WORKSPACE` (or the
-property) wins over it — which is what the suite uses to keep its writes inside `target/`.
+property) wins over it - which is what the suite uses to keep its writes inside `target/`.
 
 ## Organization Safety Notes
 
@@ -1756,14 +1756,14 @@ Run unit/integration tests with JaCoCo:
 Most recent clean local build (PostgreSQL, on Linux):
 
 ```text
-Tests:       4500 run, 0 failures, 0 errors, 17 skipped
-JaCoCo:      98.53% instruction, 92.96% branch, 97.90% line, 99.12% method, 99.84% class
+Tests:       4521 run, 0 failures, 0 errors, 17 skipped
+JaCoCo:      98.54% instruction, 93.00% branch, 97.90% line, 99.12% method, 99.84% class
 ```
 
 **These numbers assume a complete test environment.** They are comparable only when every
 environment-dependent integration test applicable to the platform actually ran. A test that
-skips because a prerequisite the product manages is missing — the PostgreSQL tools,
-FFmpeg/FFprobe, the boundary dataset — does not make the measurement vary, it makes it
+skips because a prerequisite the product manages is missing - the PostgreSQL tools,
+FFmpeg/FFprobe, the boundary dataset - does not make the measurement vary, it makes it
 invalid: restore the prerequisite and measure again rather than compare. OS-specific skips
 are expected and invalidate nothing, because the other supported CI platform runs them. The
 run above is a complete Linux environment - the VM `scripts/test-in-vm.ps1` drives when no
@@ -1777,7 +1777,7 @@ compare like with like. See *A medição só vale com o ambiente completo* in `A
 Coverage never regresses. The **floor** below is the contract every task has to clear
 before it can be considered done; the **goal** is what the floor is being pushed
 toward. When a run comes in above the floor, the floor is raised to the new values in
-the same commit — that is what makes the ratchet advance. See *Piso de cobertura* in
+the same commit - that is what makes the ratchet advance. See *Piso de cobertura* in
 `AGENTS.md` for the policy.
 
 ```text
@@ -2027,37 +2027,37 @@ coverage to earn it: the tool paths leaving the catalog **deleted** a fully cove
 (`ExternalToolPathRefresh`), a properties record, a seeding helper and the eleven tests that
 exercised them. Removing code that sat above the project average lowers the average, which is the
 denominator moving rather than a regression. It was verified class by class in the JaCoCo report
-before the floor was touched — every class the change touched is at zero missed instructions and
+before the floor was touched - every class the change touched is at zero missed instructions and
 zero missed branches, except two gaps that predate it: the `catch (InterruptedException)` of
 `FfmpegBuildSource`, which only a thread interrupted mid-download reaches. The one branch the
-change did add uncovered — a download URL that is null rather than blank — was covered instead of
+change did add uncovered - a download URL that is null rather than blank - was covered instead of
 declared, since an address the configuration never declared has to be refused with a reason, and
 that is worth asserting on its own. Two consecutive clean runs of the same code returned the same
 reading, so this is not the between-run spread described below.
 
 Instruction and branch rose; line and method held. The tray arrived as 272 uncovered instructions
-of AWT glue — there is no `SystemTray` on the headless CI, so every call there is a no-op — and
+of AWT glue - there is no `SystemTray` on the headless CI, so every call there is a no-op - and
 that glue is now excluded by package, the same treatment the process runners and the native FFM
 code already get. What is not excluded is the part that decides anything: the menu's words and the
 address it opens live in `TrayText`, which is unit-tested, including the two ways it refuses to
-guess — a key that is not in the bundle, and a bundle that is not on the classpath.
+guess - a key that is not in the bundle, and a bundle that is not on the classpath.
 
 That still left instruction a hundredth short, and the missing hundredth was real: seven
 instructions of a `catch` that only a broken classpath stream reaches. *Recalcular o piso* asks for
 the honest harvest first, so it was taken before touching the floor, in the quarantine listing that
-had the two branches worth asserting — a file whose name carries no extension is offered no preview
+had the two branches worth asserting - a file whose name carries no extension is offered no preview
 rather than a lightbox with nothing in it, and a recorded original path with no folder above it is
 refused with a reason instead of restoring into nowhere.
 
 Branch and line keep the floor a few hundredths under the reading, set from the lower of two
 consecutive runs of the same code (98.06 and 98.08 for line): branch is the metric that moves most
 between runs, and pinning either floor to the higher reading would fail the next task for no reason
-— see *A medição varia entre execuções* below for where that spread comes from.
+- see *A medição varia entre execuções* below for where that spread comes from.
 
 Branch, method and class rose; instruction and line were recalculated downward, by 0.03 and 0.05,
 after the embedded-database and backup domains landed. The rule that allows this is *Recalcular o
 piso* in `AGENTS.md`, and it was applied in that order: coverage was first harvested wherever it
-could be earned honestly — the account lock refusing a blank username, a destination name that
+could be earned honestly - the account lock refusing a blank username, a destination name that
 climbs out of the target folder, a boundary name already in real Unicode, a catalog record deleted
 between reconcile and pairing, an inventory that hands its folder lock back when the scan cannot
 start, a geographic import keeping the reason it failed, and the one statistics endpoint missing
@@ -2065,17 +2065,17 @@ from the delegation sweep. That pass moved branch and method above the old floor
 the missing lines; what it could not reach is what the floor was then set to.
 
 Of the 237 lines still uncovered, 141 are I/O `catch` blocks, 28 are the anti-instantiation guards
-of utility classes, and the remainder is largely unreachable by construction — a `continue` or
+of utility classes, and the remainder is largely unreachable by construction - a `continue` or
 `break` the compiler reaches only through a condition that cannot occur, a symlink branch that
 needs the operating system to refuse something. 29 of the 237 are in the two newest domains. None
-of it is coverable by a test that asserts real behaviour, and the alternative — instantiating
-private constructors by reflection — is what *Piso de cobertura* forbids by name.
+of it is coverable by a test that asserts real behaviour, and the alternative - instantiating
+private constructors by reflection - is what *Piso de cobertura* forbids by name.
 
 The goals above are the next step the ratchet asks for, set from the numbers actually
 measured rather than from a round figure: the previous branch goal had been lowered
 from 95% to 90% precisely because a target nobody can reach orients nobody, and 90%
 landed two passes later. All five metrics had reached their goal once, before the
-embedded database and the pg_dump backup arrived — the two features that put the most
+embedded database and the pg_dump backup arrived - the two features that put the most
 untestable I/O in the project.
 
 Where the remaining work is: the classes furthest from the goal are the ones that
@@ -2176,7 +2176,7 @@ Run SpotBugs with the find-sec-bugs detectors:
 ./mvnw -Pspotbugs verify
 ```
 
-Sonar reads the source; this reads the bytecode. What justifies it here is find-sec-bugs —
+Sonar reads the source; this reads the bytecode. What justifies it here is find-sec-bugs -
 taint analysis for path traversal, injection, weak cryptography and XXE, over an application
 that takes paths from the user, runs external processes and downloads and verifies files.
 The `check` goal fails the build on the first finding, so the profile is expected to stay

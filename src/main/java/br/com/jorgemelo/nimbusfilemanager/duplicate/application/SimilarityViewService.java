@@ -76,7 +76,7 @@ public class SimilarityViewService {
 
 		if (active.isEmpty()) {
 			return new SimilarityView(Page.empty(pageable), false, analyzing, analyzer.eligibleCount(), 0,
-					SimilarityConstants.NO_CANDIDATE_LIMIT, false);
+					SimilarityConstants.NO_CANDIDATE_LIMIT, false, null);
 		}
 
 		SimilarityGrouping grouping = active.get();
@@ -84,7 +84,7 @@ public class SimilarityViewService {
 		Page<PublishedGroup> groups = reader.page(grouping, pageable);
 
 		return new SimilarityView(groups, true, analyzing, grouping.getEligibleCount(), grouping.getAnalyzedCount(),
-				grouping.getCandidateLimit(), grouping.coverageComplete());
+				grouping.getCandidateLimit(), grouping.coverageComplete(), grouping.getSimilarityGroupingPublicId());
 	}
 
 	/**

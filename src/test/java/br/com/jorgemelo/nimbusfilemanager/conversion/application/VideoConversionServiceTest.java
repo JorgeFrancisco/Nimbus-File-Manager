@@ -30,6 +30,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.constants.ConversionConstants;
+import br.com.jorgemelo.nimbusfilemanager.conversion.application.constants.ConversionMessages;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.dto.CommitResult;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.dto.ConversionFileResult;
 import br.com.jorgemelo.nimbusfilemanager.conversion.application.dto.ConversionOptions;
@@ -117,6 +118,7 @@ class VideoConversionServiceTest {
 
 		Assertions.assertThat(result.configured()).isFalse();
 
+		verify(executionProgressService).fail(ownership, ConversionMessages.quarantineNotConfigured());
 		verify(catalogFileRepository, never()).findByCatalogFilePublicIdIn(any());
 		verify(videoTranscoder, never()).transcode(any(), any(), any(), any());
 	}
@@ -428,8 +430,13 @@ class VideoConversionServiceTest {
 		Assertions.assertThat(locked.getValue()).containsExactlyInAnyOrder(quarantineRoot, source);
 	}
 
+	/**
+	 * Paths still busy after the wait go back to the dispatcher, which queues the
+	 * batch again. Answering the refusal here left the execution running at zero
+	 * until its lease ran out.
+	 */
 	@Test
-	void refusesToRunWhenAnotherOperationHoldsThePaths(@TempDir Path tmp) throws Exception {
+	void handsTheBatchBackWhenAnotherOperationHoldsThePaths(@TempDir Path tmp) throws Exception {
 		Path source = Files.writeString(tmp.resolve("clip.mp4"), "data");
 
 		stubFile(source, 4L);
@@ -437,10 +444,11 @@ class VideoConversionServiceTest {
 		when(operationLockService.acquireWithin(eq(ConversionConstants.LOCK_WAIT), eq(ExecutionType.CONVERSION),
 				any(Path[].class))).thenThrow(new OperationLockException("busy"));
 
-		ConversionResult result = service.convert(List.of(mediaId), ConversionOptions.defaults(), execution, ownership);
+		List<UUID> selected = List.of(mediaId);
+		ConversionOptions options = ConversionOptions.defaults();
 
-		Assertions.assertThat(result.total()).isZero();
-		Assertions.assertThat(result.message()).contains("Outra opera");
+		Assertions.assertThatThrownBy(() -> service.convert(selected, options, execution, ownership))
+				.isInstanceOf(OperationLockException.class);
 
 		verify(videoTranscoder, never()).transcode(any(), any(), any(), any());
 	}

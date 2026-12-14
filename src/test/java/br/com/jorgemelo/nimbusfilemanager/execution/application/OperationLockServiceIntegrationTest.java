@@ -165,6 +165,27 @@ class OperationLockServiceIntegrationTest {
 	 * production, once the server restarted and dropped every advisory lock - it
 	 * must be no, because that is what stops files being moved without exclusion.
 	 */
+	/**
+	 * A lock refused inside an operation costs that operation nothing. A quarantine
+	 * restore takes each file's paths inside the session holding the whole run;
+	 * when one file's folder was being scanned, the refusal used to release every
+	 * lock in the session, and the run stopped for having lost its own.
+	 */
+	@Test
+	void aRefusalInsideAnOperationKeepsTheOperationsOwnLocks(@TempDir Path folder) throws Exception {
+		Path quarantine = folder.resolve("quarantine");
+		Path library = folder.resolve("library");
+
+		try (OperationLock run = operationLockService.acquire(ExecutionType.QUARANTINE_RESTORE, quarantine);
+				var _ = holdElsewhere(ExecutionType.RECONCILE, library)) {
+			assertThatExceptionOfType(OperationLockException.class)
+					.isThrownBy(() -> operationLockService.acquire(ExecutionType.QUARANTINE_RESTORE,
+							quarantine.resolve("a.mp4"), library.resolve("a.mp4")));
+
+			assertThat(operationLockService.stillHolds(run)).isTrue();
+		}
+	}
+
 	@Test
 	void confirmsOwnershipWhileHeldAndDeniesItAfterwards(@TempDir Path folder) {
 		OperationLock lock = operationLockService.acquire(ExecutionType.INVENTORY, folder);

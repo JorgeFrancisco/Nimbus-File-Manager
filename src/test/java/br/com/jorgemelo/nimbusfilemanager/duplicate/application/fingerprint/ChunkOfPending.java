@@ -10,6 +10,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintFail
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.enums.FingerprintKind;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.telemetry.application.ProcessingMetrics;
 
@@ -91,8 +92,8 @@ class ChunkOfPending implements FingerprintProducer<Long, byte[]> {
 	}
 
 	@Override
-	public long countExhaustedFailures() {
-		return 0;
+	public List<FingerprintFailureCount> exhaustedFailureCounts() {
+		return List.of();
 	}
 
 	@Override

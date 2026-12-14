@@ -88,7 +88,7 @@ public class QuarantineListing {
 				original.getFileName().toString(), PathUtils.normalize(original),
 				originFolder == null ? null : PathUtils.normalize(originFolder), PathUtils.normalize(quarantine),
 				quarantineFolder == null ? null : PathUtils.normalize(quarantineFolder), sizeBytes,
-				sizeBytes == null ? "—" : SizeFormatter.format(sizeBytes), quarantinedAt(movement), present,
+				sizeBytes == null ? "-" : SizeFormatter.format(sizeBytes), quarantinedAt(movement), present,
 				originFolder != null && Files.isDirectory(originFolder), Files.exists(original), typeName,
 				FileTypeIcon.iconClass(typeName), FileTypeIcon.iconLabelKey(typeName), kind == Kind.IMAGE,
 				kind == Kind.VIDEO, kind == Kind.PDF, kind == Kind.TEXT, kind == Kind.AUDIO, previewUrl);

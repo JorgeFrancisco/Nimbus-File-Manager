@@ -68,6 +68,25 @@ class DuplicateDeletionProgressServiceTest {
 		Assertions.assertThat(progress.result().skipped()).isEqualTo(1);
 		Assertions.assertThat(progress.result().errors()).isZero();
 		Assertions.assertThat(progress.result().message()).isEqualTo("done");
+		Assertions.assertThat(progress.notice())
+				.isEqualTo("1 arquivo(s) não foram movidos porque já não estavam na biblioteca: foram para a "
+						+ "quarentena, foram excluídos ou sumiram do disco depois que a página foi aberta. "
+						+ "Recarregue a página para ver o estado atual.");
+	}
+
+	/**
+	 * Every file moved, so there is nothing to explain and the screen interrupts
+	 * nobody.
+	 */
+	@Test
+	void hasNothingToSayWhenEveryFileAskedForWasMoved() {
+		Execution finished = latest(ExecutionStatus.FINISHED, 2, 2);
+
+		finished.setFilesMoved(2);
+		finished.setCacheHits(0);
+		finished.setErrors(0);
+
+		Assertions.assertThat(service().snapshot().notice()).isNull();
 	}
 
 	/**

@@ -47,8 +47,11 @@ class FingerprintFailureLedger {
 	/**
 	 * Records one failed attempt, inside the caller's pinned transaction, so the
 	 * failure, its budget and the error the execution shows commit together.
+	 *
+	 * @return whether the run counts it as an error - see
+	 *         {@link FingerprintFailureReason#error()}
 	 */
-	<P, R> void record(FingerprintProducer<P, R> producer, P item, Exception error, long executionId) {
+	<P, R> boolean record(FingerprintProducer<P, R> producer, P item, Exception error, long executionId) {
 		long catalogFileId = producer.catalogFileId(item);
 
 		FingerprintFailure failure = fingerprintFailureRepository
@@ -68,8 +71,10 @@ class FingerprintFailureLedger {
 
 		fingerprintFailureRepository.save(failure);
 
-		executionErrorService.save(Path.of(producer.path(item)), error,
-				executionRepository.getReferenceById(executionId));
+		if (reason.error()) {
+			executionErrorService.save(Path.of(producer.path(item)), error,
+					executionRepository.getReferenceById(executionId));
+		}
 
 		// A rebuild owes a file until something is written down about it, and a spent
 		// budget is an answer: this one will not decode, and no later pass is going to
@@ -79,6 +84,8 @@ class FingerprintFailureLedger {
 		if (failure.getAttempts() >= producer.maxAttempts()) {
 			fingerprintRebuildTaskRepository.consume(producer.kind(), producer.algorithm(), catalogFileId);
 		}
+
+		return reason.error();
 	}
 
 	/** A prior failed attempt that later succeeds must not linger as a failure. */

@@ -52,7 +52,7 @@ import jakarta.annotation.PreDestroy;
  *
  * <p>
  * <b>Contract for callers:</b> the {@link Worker} runs on a pool thread and
- * must not touch JPA — no {@code EntityManager}, managed entity or repository.
+ * must not touch JPA - no {@code EntityManager}, managed entity or repository.
  * It must return an immutable/isolated result; persistence stays on the calling
  * thread.
  */

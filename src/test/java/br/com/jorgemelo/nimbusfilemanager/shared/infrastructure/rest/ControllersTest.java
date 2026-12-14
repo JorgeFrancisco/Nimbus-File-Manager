@@ -347,6 +347,6 @@ class ControllersTest {
 
 	/** A published analysis with no groups: the endpoint answers 200, not 202. */
 	private static SimilarityView publishedView() {
-		return new SimilarityView(Page.empty(), true, false, 0, 0, 8000, true);
+		return new SimilarityView(Page.empty(), true, false, 0, 0, 8000, true, null);
 	}
 }

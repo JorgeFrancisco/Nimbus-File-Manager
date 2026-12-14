@@ -38,6 +38,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprin
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintFailureRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingPhoto;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
@@ -543,10 +544,12 @@ class PhashBacklogServiceTest {
 
 	@Test
 	void statusDerivesCountsFromTheTables() {
-		when(mediaFingerprintRepository.countFingerprintedCatalogFiles(PhashBacklogService.KIND,
+		when(mediaFingerprintRepository.countSettledCatalogFiles(PhashBacklogService.KIND,
 				DuplicateConstants.ALGORITHM)).thenReturn(10L);
-		when(fingerprintFailureRepository.countExhaustedFailures(PhashBacklogService.KIND, DuplicateConstants.ALGORITHM,
-				PhashBacklogService.MAX_ATTEMPTS)).thenReturn(2L);
+		when(fingerprintFailureRepository.countExhaustedByReason(PhashBacklogService.KIND, DuplicateConstants.ALGORITHM,
+				PhashBacklogService.MAX_ATTEMPTS)).thenReturn(
+						List.of(new FingerprintFailureCount(FingerprintFailureReason.DECODER_REFUSED, 1),
+								new FingerprintFailureCount(FingerprintFailureReason.UNKNOWN, 1)));
 		when(mediaFingerprintRepository.countPendingPhotos(PhashBacklogService.KIND, DuplicateConstants.ALGORITHM,
 				PhashBacklogService.MAX_ATTEMPTS)).thenReturn(5L);
 
@@ -554,6 +557,8 @@ class PhashBacklogServiceTest {
 
 		Assertions.assertThat(status.done()).isEqualTo(10);
 		Assertions.assertThat(status.failed()).isEqualTo(2);
+		Assertions.assertThat(status.leftOut()).isZero();
+		Assertions.assertThat(status.retryable()).as("a decoder refusal is terminal").isEqualTo(1);
 		Assertions.assertThat(status.pending()).isEqualTo(5);
 		Assertions.assertThat(status.total()).isEqualTo(17);
 		Assertions.assertThat(status.blocking()).isTrue();

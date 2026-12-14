@@ -43,8 +43,8 @@
 					<tr th:each="codec : ${codecs}">
 						<td th:text="${codec.codec()}">H265</td>
 						<td th:text="${codec.files()}">0</td>
-						<td th:text="${codec.missing() == 0} ? '—' : ${codec.missing()}"
-								th:title="#{statistics.codec.missing.title}">—</td>
+						<td th:text="${codec.missing() == 0} ? '-' : ${codec.missing()}"
+								th:title="#{statistics.codec.missing.title}">-</td>
 						<td th:text="${#numbers.formatDecimal(codec.percentage(), 1, 2, 'COMMA')} + '%'">0%</td>
 						<td th:text="${codec.totalSize().formatted()}">0 B</td>
 					</tr>
@@ -54,11 +54,11 @@
 		</section>
 
 		<section class="panel section">
-			<h2 th:text="#{statistics.performance}">Execuções — desempenho</h2>
+			<h2 th:text="#{statistics.performance}">Execuções - desempenho</h2>
 			<p class="muted" th:text="#{statistics.performanceHint}">Telemetria persistida de cada inventário/organização: duração, velocidade, configuração e fases.</p>
 
 			<div class="chart-block" th:if="${latestExecution != null}">
-				<h3 class="chart-title" th:text="#{statistics.phaseTimeTitle}">Tempo por fase — última execução</h3>
+				<h3 class="chart-title" th:text="#{statistics.phaseTimeTitle}">Tempo por fase - última execução</h3>
 				<p class="chart-caption muted" th:if="${latestExecution.startedAt() != null}"
 						th:text="#{statistics.phaseCaptionDated(${executionTypeLabels.get(latestExecution.executionType())}, ${#temporals.format(latestExecution.startedAt(), 'dd/MM/yyyy HH:mm')})}">
 					Duração de cada etapa da execução mais recente.</p>
@@ -79,9 +79,9 @@
 				<p class="chart-caption muted" th:text="#{statistics.filesPerSecHint}">Velocidade de processamento das execuções mais recentes (barra maior = mais rápida). Rótulo = data de início.</p>
 				<div class="chart">
 					<div class="chart-row" th:each="row : ${perfSeries}">
-						<span class="chart-label" th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM HH:mm') : '—'}">—</span>
+						<span class="chart-label" th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM HH:mm') : '-'}">-</span>
 						<span class="chart-track"><span class="chart-bar videos" th:style="'width:' + ${(row.filesPerSecond() != null ? row.filesPerSecond() : 0) * 100.0 / maxFilesPerSecond} + '%'"></span></span>
-						<span class="chart-value" th:text="${row.filesPerSecond() != null ? #numbers.formatDecimal(row.filesPerSecond(), 1, 1, 'COMMA') : '—'}">—</span>
+						<span class="chart-value" th:text="${row.filesPerSecond() != null ? #numbers.formatDecimal(row.filesPerSecond(), 1, 1, 'COMMA') : '-'}">-</span>
 					</div>
 				</div>
 			</div>
@@ -91,9 +91,9 @@
 				<p class="chart-caption muted" th:text="#{statistics.durationHint}">Tempo total das execuções mais recentes (barra maior = demorou mais). Rótulo = data de início.</p>
 				<div class="chart">
 					<div class="chart-row" th:each="row : ${perfSeries}">
-						<span class="chart-label" th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM HH:mm') : '—'}">—</span>
+						<span class="chart-label" th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM HH:mm') : '-'}">-</span>
 						<span class="chart-track"><span class="chart-bar" th:style="'width:' + ${(row.durationMillis() != null ? row.durationMillis() : 0) * 100.0 / maxDurationMillis} + '%'"></span></span>
-						<span class="chart-value" th:text="${row.durationMillis() != null ? #numbers.formatDecimal(row.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '—'}">—</span>
+						<span class="chart-value" th:text="${row.durationMillis() != null ? #numbers.formatDecimal(row.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}">-</span>
 					</div>
 				</div>
 			</div>
@@ -125,15 +125,15 @@
 							<td><span class="badge"
 									th:classappend="${row.status().name() == 'FINISHED' ? 'ok' : (row.status().name() == 'FINISHED_WITH_ERRORS' ? 'warn' : (row.status().name() == 'CANCELLED' ? 'info' : 'error'))}"
 									th:text="${executionStatusLabels.get(row.status())}">FINISHED</span></td>
-							<td th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM/yyyy HH:mm') : '—'}">—</td>
-							<td th:text="${row.durationMillis() != null ? #numbers.formatDecimal(row.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '—'}">—</td>
-							<td th:text="${row.filesPerSecond() != null ? #numbers.formatDecimal(row.filesPerSecond(), 1, 1, 'COMMA') : '—'}">—</td>
+							<td th:text="${row.startedAt() != null ? #temporals.format(row.startedAt(), 'dd/MM/yyyy HH:mm') : '-'}">-</td>
+							<td th:text="${row.durationMillis() != null ? #numbers.formatDecimal(row.durationMillis() / 1000.0, 1, 1, 'COMMA') + ' s' : '-'}">-</td>
+							<td th:text="${row.filesPerSecond() != null ? #numbers.formatDecimal(row.filesPerSecond(), 1, 1, 'COMMA') : '-'}">-</td>
 							<td th:text="${row.filesFound()}">0</td>
 							<td th:text="${row.errors()}">0</td>
-							<td th:text="${row.workers() != null ? row.workers() : '—'}">—</td>
-							<td th:text="${row.chunkSize() != null ? row.chunkSize() : '—'}">—</td>
-							<td th:text="${row.ffmpegPhotoHashLimit() != null ? row.ffmpegPhotoHashLimit() : '—'}">—</td>
-							<td th:text="${row.ffprobeVideoLimit() != null ? row.ffprobeVideoLimit() : '—'}">—</td>
+							<td th:text="${row.workers() != null ? row.workers() : '-'}">-</td>
+							<td th:text="${row.chunkSize() != null ? row.chunkSize() : '-'}">-</td>
+							<td th:text="${row.ffmpegPhotoHashLimit() != null ? row.ffmpegPhotoHashLimit() : '-'}">-</td>
+							<td th:text="${row.ffprobeVideoLimit() != null ? row.ffprobeVideoLimit() : '-'}">-</td>
 							<td><a class="button secondary small" th:href="@{/app/statistics/executions/{id}(id=${row.id()})}" th:text="#{statistics.phases}">Fases</a></td>
 						</tr>
 						<tr th:if="${telemetry.isEmpty()}"><td colspan="14" th:text="#{statistics.noTelemetry}">Nenhuma execução medida ainda.</td></tr>

@@ -32,6 +32,7 @@ class FingerprintFailureLabelsTest {
 		assertThat(describe(FingerprintFailureReason.CORRUPTED_FILE).tone()).isEqualTo("error");
 		assertThat(describe(FingerprintFailureReason.DECODER_REFUSED).tone()).isEqualTo("warn");
 		assertThat(describe(FingerprintFailureReason.UNSUPPORTED_FORMAT).tone()).isEqualTo("info");
+		assertThat(describe(FingerprintFailureReason.TOO_SHORT_TO_COMPARE).tone()).isEqualTo("info");
 		assertThat(describe(FingerprintFailureReason.NOT_AN_IMAGE).tone()).isEqualTo("muted");
 		assertThat(describe(FingerprintFailureReason.UNKNOWN).tone()).isEqualTo("ok");
 	}

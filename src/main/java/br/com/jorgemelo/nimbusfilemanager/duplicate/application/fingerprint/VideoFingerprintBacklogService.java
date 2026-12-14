@@ -22,6 +22,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.model.MediaFingerprin
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintFailureRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.FingerprintRebuildTaskRepository;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.MediaFingerprintRepository;
+import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureCount;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.FingerprintFailureDetail;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.domain.repository.projection.PendingVideo;
 import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.FingerprintWriter;
@@ -29,6 +30,7 @@ import br.com.jorgemelo.nimbusfilemanager.duplicate.infrastructure.persistence.S
 import br.com.jorgemelo.nimbusfilemanager.execution.application.ExecutionOwnership;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.ExternalToolNotRunnableException;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.UnsupportedVideoFingerprintException;
+import br.com.jorgemelo.nimbusfilemanager.metadata.application.VideoTooShortToFingerprintException;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoFrameFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.metadata.application.dto.VideoPerceptualFingerprint;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PathUtils;
@@ -157,8 +159,8 @@ public class VideoFingerprintBacklogService
 	}
 
 	@Override
-	public long countExhaustedFailures() {
-		return fingerprintFailureRepository.countExhaustedVideoFailures(kind(), algorithm(), MAX_ATTEMPTS);
+	public List<FingerprintFailureCount> exhaustedFailureCounts() {
+		return fingerprintFailureRepository.countExhaustedVideoByReason(kind(), algorithm(), MAX_ATTEMPTS);
 	}
 
 	@Override
@@ -222,6 +224,10 @@ public class VideoFingerprintBacklogService
 		// with the file, and a decoder that never started has not looked at one.
 		if (error instanceof ExternalToolNotRunnableException) {
 			return FingerprintFailureReason.TOOL_UNAVAILABLE;
+		}
+
+		if (error instanceof VideoTooShortToFingerprintException) {
+			return FingerprintFailureReason.TOO_SHORT_TO_COMPARE;
 		}
 
 		if (error instanceof UnsupportedVideoFingerprintException) {

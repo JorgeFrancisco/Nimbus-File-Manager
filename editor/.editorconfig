@@ -1,4 +1,4 @@
-# Estilo de código canônico do nimbus-file-manager — fonte de verdade para todo código novo.
+# Estilo de código canônico do nimbus-file-manager - fonte de verdade para todo código novo.
 # Derivado do código existente (medido estatisticamente), não presumido. Ao propor uma
 # regra nova que conflite com o código atual, decidir explicitamente antes de adicioná-la.
 root = true

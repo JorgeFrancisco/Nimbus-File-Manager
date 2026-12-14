@@ -44,6 +44,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	const deleteProgressFill = document.getElementById('deleteProgressFill');
 	const deleteConfirmDialog = document.getElementById('deleteConfirmDialog');
 	const deleteConfirmCount = document.getElementById('deleteConfirmCount');
+	const deleteNoticeDialog = document.getElementById('deleteNoticeDialog');
+	const deleteNoticeText = document.getElementById('deleteNoticeText');
 	const folderMarkDialog = document.getElementById('folderMarkDialog');
 	const folderMarkPath = document.getElementById('folderMarkPath');
 	const failuresDialog = document.getElementById('fingerprintFailuresDialog');
@@ -55,10 +57,19 @@ document.addEventListener('DOMContentLoaded', () => {
 	// ---- Cross-page selection store (localStorage, per tab) --------------------
 	const selectionTab = new URLSearchParams(window.location.search).get('tab') || 'exact';
 	const SELECTION_KEY = 'mm-duplicates-selection-' + selectionTab;
+	// The published analysis this page shows (similarity tabs only). A selection made on an
+	// earlier one is not carried over: its files may have left the library since.
+	const selectionScope = selectionBar && selectionBar.hasAttribute('data-selection-scope')
+		? selectionBar.dataset.selectionScope : null;
 
 	function loadSelection() {
 		try {
 			const raw = JSON.parse(window.localStorage.getItem(SELECTION_KEY) || '{}');
+
+			if (selectionScope !== null && raw.scope !== selectionScope) {
+				return { selected: {}, deselected: new Set() };
+			}
+
 			return { selected: raw.selected || {}, deselected: new Set(raw.deselected || []) };
 		} catch (error) {
 			return { selected: {}, deselected: new Set() };
@@ -72,7 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	function saveSelection() {
 		try {
 			window.localStorage.setItem(SELECTION_KEY,
-				JSON.stringify({ selected: selection.selected, deselected: Array.from(selection.deselected) }));
+				JSON.stringify({ scope: selectionScope, selected: selection.selected,
+					deselected: Array.from(selection.deselected) }));
 		} catch (error) {
 			// Storage unavailable/full: keep the in-memory selection, just skip persisting.
 		}
@@ -158,6 +170,13 @@ document.addEventListener('DOMContentLoaded', () => {
 	// seed the template's default candidate marks (th:checked) into the store the first time an
 	// id is seen so the default still applies but only once.
 	function applyStoredSelection() {
+		// A file the server reports as no longer in the library has no checkbox, but an id
+		// stored before it left would still be counted and sent: drop it from the store.
+		document.querySelectorAll('.js-gone-member').forEach((member) => {
+			delete selection.selected[member.dataset.fileId];
+			selection.deselected.delete(member.dataset.fileId);
+		});
+
 		checkboxes.forEach((checkbox) => {
 			const id = checkbox.dataset.fileId;
 			if (!id) {
@@ -212,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						badge.textContent = failure.reasonLabel || '';
 						badge.title = failure.reasonHint || '';
 
-						path.textContent = failure.path || '—';
+						path.textContent = failure.path || '-';
 						reason.appendChild(badge);
 						error.textContent = failure.error || t('js.duplicates.errorUnknown');
 						row.append(path, reason, error);
@@ -334,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			folderMarkDialog.dataset.folderPath = folderButton.dataset.folder || '';
 
 			if (folderMarkPath) {
-				folderMarkPath.textContent = folderButton.dataset.folder || '—';
+				folderMarkPath.textContent = folderButton.dataset.folder || '-';
 			}
 
 			folderMarkDialog.showModal();
@@ -580,7 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			return;
 		}
 
-		finalizeDelete(progress ? progress.result : null, ids);
+		finalizeDelete(progress ? progress.result : null, progress ? progress.notice : null, ids);
 	}
 
 	function pollDeleteProgress(ids) {
@@ -595,7 +614,20 @@ document.addEventListener('DOMContentLoaded', () => {
 			});
 	}
 
-	function finalizeDelete(result, ids) {
+	// The server's sentence on why some files were not moved, in a dialog: a status line
+	// reading "0 moved" is read as success. Closing it runs whatever comes next.
+	function showDeleteNotice(notice, onClose) {
+		if (!deleteNoticeDialog || !deleteNoticeText) {
+			onClose();
+			return;
+		}
+
+		deleteNoticeText.textContent = notice;
+		deleteNoticeDialog.addEventListener('close', onClose, { once: true });
+		deleteNoticeDialog.showModal();
+	}
+
+	function finalizeDelete(result, notice, ids) {
 		confirmDeleteButton.disabled = false;
 		setDeleteProgress(null);
 
@@ -619,12 +651,25 @@ document.addEventListener('DOMContentLoaded', () => {
 			removeDeletedRows(ids);
 			updateSummary();
 			setDeleteStatus(t('js.duplicates.moved', result.moved), false);
-			window.setTimeout(() => window.location.reload(), 1200);
+
+			if (notice) {
+				showDeleteNotice(notice, () => window.location.reload());
+			} else {
+				window.setTimeout(() => window.location.reload(), 1200);
+			}
+
 			return;
 		}
 
 		setDeleteStatus(t('js.duplicates.movedWithErrors', result.moved, result.errors), true);
+
+		if (notice) {
+			showDeleteNotice(notice, () => {});
+		}
 	}
+
+	deleteNoticeDialog?.querySelector('.js-delete-notice-close')
+		?.addEventListener('click', () => deleteNoticeDialog.close());
 
 	if (confirmDeleteButton && deleteConfirmDialog) {
 		confirmDeleteButton.addEventListener('click', () => {

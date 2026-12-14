@@ -70,7 +70,7 @@
 			<label th:title="#{org.allowConflictsTitle}" title="Conflito = o arquivo já existe no destino, ou dois arquivos iriam para o mesmo lugar. Desmarcado, a organização é cancelada se houver qualquer conflito. Marcado, ela continua e trata cada conflito (pula, ou sobrescreve se 'Sobrescrever existentes' estiver marcado)."><input type="checkbox" name="allowConflicts" th:checked="${allowConflicts}"> <span th:text="#{organization.allowConflicts}">Continuar mesmo com conflitos</span></label>
 			<label th:title="#{org.overwriteTitle}" title="Ao encontrar um arquivo já existente no destino, substitui pelo novo. Desmarcado, o arquivo em conflito é apenas pulado (fica onde está). Só tem efeito junto com 'Continuar mesmo com conflitos'."><input type="checkbox" name="overwriteExisting" th:checked="${overwriteExisting}"> <span th:text="#{organization.overwrite}">Sobrescrever existentes</span></label>
 		</div>
-		<p class="muted" th:text="#{org.conflictNote}">Conflitoé quando o arquivo já existe no destino ou dois iriam para o mesmo lugar. Sem "Continuar mesmo com conflitos", a organização é cancelada se houver algum. Com ele, ela segue: pula os conflitos — ou os substitui, se "Sobrescrever existentes" estiver marcado.</p>
+		<p class="muted" th:text="#{org.conflictNote}">Conflitoé quando o arquivo já existe no destino ou dois iriam para o mesmo lugar. Sem "Continuar mesmo com conflitos", a organização é cancelada se houver algum. Com ele, ela segue: pula os conflitos - ou os substitui, se "Sobrescrever existentes" estiver marcado.</p>
 		<div class="actions">
 			<button type="submit" th:formaction="@{/app/organization/preview}" th:text="#{org.preview}">Preview</button>
 			<button class="secondary" type="submit" th:formaction="@{/app/organization/execute}"
@@ -119,9 +119,9 @@
 					<td th:text="${item.fileName()}">file.jpg</td>
 					<td class="path" th:text="${item.sourcePath()}">source</td>
 					<td class="path" th:text="${item.targetPath()}">target</td>
-					<td th:text="${item.location()} ?: '—'">-</td>
-					<td th:text="${item.locationConfidence()} ?: '—'">-</td>
-					<td th:text="${item.conflictType() != null ? conflictTypeLabels.get(item.conflictType()) : '—'}">-</td>
+					<td th:text="${item.location()} ?: '-'">-</td>
+					<td th:text="${item.locationConfidence()} ?: '-'">-</td>
+					<td th:text="${item.conflictType() != null ? conflictTypeLabels.get(item.conflictType()) : '-'}">-</td>
 				</tr>
 				<tr th:if="${#lists.isEmpty(previewItems)}">
 					<td colspan="6" th:text="${onlyConflicts} ? #{org.noConflicts} : #{org.noItems}">Nenhum item.</td>

@@ -1,4 +1,4 @@
-# ADR 0007 — Resultados derivados duráveis, e como são publicados
+# ADR 0007 - Resultados derivados duráveis, e como são publicados
 
 ## Status
 
@@ -6,13 +6,13 @@ Aceita.
 
 ## Contexto
 
-Parte do que o produto mostra não é dado do usuário nem contador: é **resultado derivado** — algo
+Parte do que o produto mostra não é dado do usuário nem contador: é **resultado derivado** - algo
 caro de calcular, que a tela lê e sobre o qual o usuário decide. Os grupos de fotos semelhantes, o
 plano de uma organização antes de executá-la, a simulação de um rebuild de metadados.
 
 Antes, esses resultados viviam na memória de quem os calculou: um cache de cinco entradas, um
 `LinkedHashMap`, um `AtomicReference`. Isso trazia três problemas ao mesmo tempo. Sumiam no restart,
-justamente quando tinham custado mais caro. Só existiam para o processo que calculou — e o cálculo
+justamente quando tinham custado mais caro. Só existiam para o processo que calculou - e o cálculo
 mudou de processo. E, pior, produzir um deles exigia que a App compusesse as classes capazes de mover
 os arquivos do usuário, o que mantinha viva a última exceção da fronteira de mutação.
 
@@ -40,11 +40,11 @@ só depois dela:
 
 Publicar um resultado novo **supersede** o anterior em vez de apagá-lo: o antigo continua visível e
 utilizável enquanto o novo é calculado, e depois de um cálculo que falhou ou foi cancelado. Como a
-supersessão é a própria publicação, um cálculo que não chega até ela não custa nada ao usuário — é o
+supersessão é a própria publicação, um cálculo que não chega até ela não custa nada ao usuário - é o
 que torna o cancelamento seguro onde ele existe.
 
 **Os parâmetros fazem parte da identidade do resultado.** Um agrupamento pedido a 85% não pode ser
-respondido com um calculado a 90%. O que o resultado responde é gravado com ele, de forma injetiva —
+respondido com um calculado a 90%. O que o resultado responde é gravado com ele, de forma injetiva -
 serialização canônica com prefixo de comprimento, para que duas listas de parâmetros diferentes não
 possam produzir a mesma assinatura.
 
@@ -63,7 +63,7 @@ que vai produzi-lo, em vez de calcular dentro da requisição.
 - **A App deixou de compor o que move arquivos** para produzir um preview, o que fechou a última
   exceção da fronteira de mutação ([ADR 0006](0006-concorrencia-de-mutacao-do-filesystem.md)).
 - **Custo em disco e em migrations.** Cada resultado derivado novo é uma tabela e uma migration, com
-  a política de retenção que lhe couber — o plano de organização, por exemplo, expira sozinho, muito
+  a política de retenção que lhe couber - o plano de organização, por exemplo, expira sozinho, muito
   antes do histórico da execução que o gerou.
 - **A tela precisa saber dizer "isto está desatualizado"**, o que é mais trabalho de interface do que
   simplesmente não mostrar nada.
