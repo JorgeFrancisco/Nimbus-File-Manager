@@ -24,6 +24,7 @@ import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.Api;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.Inventory;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.NimbusFileManagerProperties;
+import br.com.jorgemelo.nimbusfilemanager.statistics.application.dto.CategoryShare;
 import br.com.jorgemelo.nimbusfilemanager.statistics.domain.repository.StatisticsRepository;
 import br.com.jorgemelo.nimbusfilemanager.statistics.domain.repository.projection.CodecStatisticsRawResponse;
 import br.com.jorgemelo.nimbusfilemanager.statistics.domain.repository.projection.ExtensionStatisticsRawResponse;
@@ -52,6 +53,18 @@ class StatisticsServiceTest {
 		Assertions.assertThat(summary.totalFiles()).isEqualTo(10);
 		Assertions.assertThat(summary.totalSize().formatted()).isEqualTo("2.00 KB");
 		Assertions.assertThat(summary.photoSize().bytes()).isEqualTo(1024);
+		Assertions.assertThat(summary.shares()).containsExactly(new CategoryShare("photos", "Fotos", 4, 40.0),
+				new CategoryShare("videos", "Vídeos", 3, 30.0), new CategoryShare("audios", "Áudios", 1, 10.0),
+				new CategoryShare("documents", "Documentos", 1, 10.0), new CategoryShare("others", "Outros", 1, 10.0));
+	}
+
+	/** An empty library has no proportion to draw. */
+	@Test
+	void anEmptyLibraryHasNoShares() {
+		when(statisticsRepository.summary())
+				.thenReturn(new StatisticsSummaryRawResponse(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+
+		Assertions.assertThat(service().summary().shares()).isEmpty();
 	}
 
 	@Test

@@ -17,10 +17,12 @@ import br.com.jorgemelo.nimbusfilemanager.settings.application.AppSettingService
 import br.com.jorgemelo.nimbusfilemanager.settings.application.constants.SettingsConstants;
 import br.com.jorgemelo.nimbusfilemanager.shared.application.dto.SizeResponse;
 import br.com.jorgemelo.nimbusfilemanager.shared.domain.enums.FileType;
+import br.com.jorgemelo.nimbusfilemanager.shared.i18n.LocalizedComponent;
 import br.com.jorgemelo.nimbusfilemanager.shared.infrastructure.config.properties.dto.NimbusFileManagerProperties;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.NumberUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.PageUtils;
 import br.com.jorgemelo.nimbusfilemanager.shared.util.TextUtils;
+import br.com.jorgemelo.nimbusfilemanager.statistics.application.dto.CategoryShare;
 import br.com.jorgemelo.nimbusfilemanager.statistics.application.dto.CodecStatisticsResponse;
 import br.com.jorgemelo.nimbusfilemanager.statistics.application.dto.ExtensionStatisticsResponse;
 import br.com.jorgemelo.nimbusfilemanager.statistics.application.dto.FolderStatisticsResponse;
@@ -31,7 +33,7 @@ import br.com.jorgemelo.nimbusfilemanager.statistics.domain.repository.projectio
 
 @Service
 @Transactional(readOnly = true)
-public class StatisticsService {
+public class StatisticsService extends LocalizedComponent {
 
 	private static final String SORT_FILES = "files";
 
@@ -73,7 +75,28 @@ public class StatisticsService {
 				summary.documents(), summary.others(), summary.deleted(),
 
 				size(summary.totalSizeBytes()), size(summary.photoSizeBytes()), size(summary.videoSizeBytes()),
-				size(summary.audioSizeBytes()), size(summary.documentSizeBytes()), size(summary.otherSizeBytes()));
+				size(summary.audioSizeBytes()), size(summary.documentSizeBytes()), size(summary.otherSizeBytes()),
+
+				shares(summary));
+	}
+
+	/** Each category's part of the library, or none for an empty one. */
+	private List<CategoryShare> shares(StatisticsSummaryRawResponse summary) {
+		long total = summary.totalFiles();
+
+		if (total <= 0) {
+			return List.of();
+		}
+
+		return List.of(share("photos", message("category.photos"), summary.photos(), total),
+				share("videos", message("category.videos"), summary.videos(), total),
+				share("audios", message("category.audios"), summary.audios(), total),
+				share("documents", message("category.documents"), summary.documents(), total),
+				share("others", message("category.others"), summary.others(), total));
+	}
+
+	private static CategoryShare share(String category, String label, long files, long total) {
+		return new CategoryShare(category, label, files, files * 100.0 / total);
 	}
 
 	public List<CodecStatisticsResponse> codecs() {

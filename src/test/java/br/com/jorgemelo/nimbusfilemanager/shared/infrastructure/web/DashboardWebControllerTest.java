@@ -90,7 +90,7 @@ class DashboardWebControllerTest {
 
 	private StatisticsSummaryResponse summary() {
 		return new StatisticsSummaryResponse(1, 1, 0, 0, 0, 0, 0, SizeResponse.of(10), SizeResponse.of(10),
-				SizeResponse.of(0), SizeResponse.of(0), SizeResponse.of(0), SizeResponse.of(0));
+				SizeResponse.of(0), SizeResponse.of(0), SizeResponse.of(0), SizeResponse.of(0), List.of());
 	}
 
 	private ExecutionResponse execution() {

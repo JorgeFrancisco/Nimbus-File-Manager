@@ -18,43 +18,15 @@
 		<div class="panel"><div class="metric" th:text="#{category.others}"></div><div class="value" th:text="${summary.others()}"></div></div>
 		<div class="panel"><div class="metric" th:text="#{library.totalSize}"></div><div class="value" th:text="${summary.totalSize().formatted()}"></div></div>
 	</div>
-	<div class="chart-block" th:if="${summary.totalFiles()> 0}" th:with="total=${summary.totalFiles()}">
+	<div class="chart-block" th:if="${!summary.shares().isEmpty()}">
 		<h3 class="chart-title" th:text="#{library.proportionTitle}"></h3>
 		<p class="chart-caption muted" th:text="#{library.proportionCaption}"></p>
 		<div class="prop-chart">
-			<div class="prop-row">
-				<span class="prop-label" th:text="#{category.photos}"></span>
+			<div class="prop-row" th:each="share : ${summary.shares()}">
+				<span class="prop-label" th:text="${share.label()}"></span>
 				<span class="prop-track">
-					<span class="prop-fill photos" th:style="'width:' + ${summary.photos() * 100.0 / total} + '%'"></span>
-					<span class="prop-value" th:text="${summary.photos()} + ' (' + ${#numbers.formatDecimal(summary.photos() * 100.0 / total, 1, 1, 'COMMA')} + '%)'"></span>
-				</span>
-			</div>
-			<div class="prop-row">
-				<span class="prop-label" th:text="#{category.videos}"></span>
-				<span class="prop-track">
-					<span class="prop-fill videos" th:style="'width:' + ${summary.videos() * 100.0 / total} + '%'"></span>
-					<span class="prop-value" th:text="${summary.videos()} + ' (' + ${#numbers.formatDecimal(summary.videos() * 100.0 / total, 1, 1, 'COMMA')} + '%)'"></span>
-				</span>
-			</div>
-			<div class="prop-row">
-				<span class="prop-label" th:text="#{category.audios}"></span>
-				<span class="prop-track">
-					<span class="prop-fill audios" th:style="'width:' + ${summary.audios() * 100.0 / total} + '%'"></span>
-					<span class="prop-value" th:text="${summary.audios()} + ' (' + ${#numbers.formatDecimal(summary.audios() * 100.0 / total, 1, 1, 'COMMA')} + '%)'"></span>
-				</span>
-			</div>
-			<div class="prop-row">
-				<span class="prop-label" th:text="#{category.documents}"></span>
-				<span class="prop-track">
-					<span class="prop-fill documents" th:style="'width:' + ${summary.documents() * 100.0 / total} + '%'"></span>
-					<span class="prop-value" th:text="${summary.documents()} + ' (' + ${#numbers.formatDecimal(summary.documents() * 100.0 / total, 1, 1, 'COMMA')} + '%)'"></span>
-				</span>
-			</div>
-			<div class="prop-row">
-				<span class="prop-label" th:text="#{category.others}"></span>
-				<span class="prop-track">
-					<span class="prop-fill others" th:style="'width:' + ${summary.others() * 100.0 / total} + '%'"></span>
-					<span class="prop-value" th:text="${summary.others()} + ' (' + ${#numbers.formatDecimal(summary.others() * 100.0 / total, 1, 1, 'COMMA')} + '%)'"></span>
+					<span class="prop-fill" th:classappend="${share.category()}" th:style="'width:' + ${share.percent()} + '%'"></span>
+					<span class="prop-value" th:text="${share.files()} + ' (' + ${#numbers.formatDecimal(share.percent(), 1, 1, 'COMMA')} + '%)'"></span>
 				</span>
 			</div>
 		</div>
